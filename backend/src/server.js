@@ -7,6 +7,7 @@ const authRoutes = require('./routes/authRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const transactionRoutes = require('./routes/transactionRoutes');
 const insightRoutes = require('./routes/insightRoutes');
+const budgetRoutes = require('./routes/budgetRoutes');
 const prisma = require('./lib/prisma');
 
 // Sem a chave dos tokens o login nem funciona: melhor falhar já na partida
@@ -69,6 +70,7 @@ app.use('/auth', authRoutes);
 app.use('/categories', apiLimiter, categoryRoutes);
 app.use('/transactions', apiLimiter, transactionRoutes);
 app.use('/insights', apiLimiter, insightRoutes);
+app.use('/budgets', apiLimiter, budgetRoutes);
 
 // Rota leve só para manter o servidor acordado (não toca no banco)
 app.get('/ping', (req, res) => {

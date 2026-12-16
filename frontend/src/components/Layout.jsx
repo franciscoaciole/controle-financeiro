@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import { LayoutDashboard, Receipt, Tags, LogOut, Eye, EyeOff, Keyboard, FlaskConical } from 'lucide-react';
+import { LayoutDashboard, Receipt, Tags, CalendarClock, LogOut, Eye, EyeOff, Keyboard, FlaskConical } from 'lucide-react';
 import { toggleHidden } from '../lib/privacy';
 import { shortcutFor } from '../lib/shortcuts';
 import { useHideValues } from '../hooks/useHideValues';
@@ -53,6 +53,7 @@ function Layout({ children }) {
   const navItems = [
     { to: '/dashboard', label: 'Início', icon: LayoutDashboard },
     { to: '/transactions', label: 'Transações', icon: Receipt },
+    { to: '/planning', label: 'Planejamento', icon: CalendarClock },
     { to: '/categories', label: 'Categorias', icon: Tags },
   ];
 
@@ -209,7 +210,7 @@ function Layout({ children }) {
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-bg/90 backdrop-blur-xl border-t border-panel-border"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <div className="grid grid-cols-3">
+        <div className="grid grid-cols-4">
           {navItems.map((item) => {
             const isActive = location.pathname === item.to;
             const Icon = item.icon;

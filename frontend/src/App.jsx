@@ -8,6 +8,7 @@ import Register from './pages/Register';
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Transactions = lazy(() => import('./pages/Transactions'));
 const Categories = lazy(() => import('./pages/Categories'));
+const Planning = lazy(() => import('./pages/Planning'));
 import Layout from './components/Layout';
 import Toaster from './components/Toaster';
 
@@ -109,6 +110,14 @@ function App() {
           element={
             <PrivateRoute>
               <Categories />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/planning"
+          element={
+            <PrivateRoute>
+              <Planning />
             </PrivateRoute>
           }
         />

@@ -36,6 +36,14 @@ const DAILY = [
   ['Bar com amigos', 'Lazer', 45, 140, 2],
 ];
 
+// Limite mensal por categoria: [categoria, valor]
+const BUDGETS = [
+  ['Alimentação', 1000],
+  ['Transporte', 420],
+  ['Entretenimento', 100],
+  ['Lazer', 250],
+];
+
 const FREELAS = ['Freela: landing page', 'Freela: ajuste em site', 'Freela: planilha automatizada'];
 
 function rng(seed) {
@@ -107,5 +115,13 @@ export function buildDemoData(now = new Date()) {
   }
 
   transactions.sort((a, b) => b.date.localeCompare(a.date));
-  return { categories, transactions, nextId: next };
+
+  // Limites mensais: uns folgados, um apertado e um estourado, para a tela ter o que mostrar
+  const budgets = BUDGETS.map(([categoryName, amount]) => ({
+    categoryId: byName[categoryName].id,
+    amount: amount.toFixed(2),
+    userId: 'demo',
+  }));
+
+  return { categories, transactions, budgets, nextId: next };
 }
