@@ -1,18 +1,23 @@
 import api from './api';
+import { contracts, checkInput, checkResponse } from './contracts';
+
+const { input, response } = contracts;
 
 export async function getCategories() {
-  const response = await api.get('/categories');
-  return response.data;
+  const { data } = await api.get('/categories');
+  return checkResponse(response.categoryList, data, 'categorias');
 }
 
-export async function createCategory(data) {
-  const response = await api.post('/categories', data);
-  return response.data;
+export async function createCategory(payload) {
+  checkInput(input.categoryCreate, payload);
+  const { data } = await api.post('/categories', payload);
+  return checkResponse(response.category, data, 'categoria criada');
 }
 
-export async function updateCategory(id, data) {
-  const response = await api.put(`/categories/${id}`, data);
-  return response.data;
+export async function updateCategory(id, payload) {
+  checkInput(input.categoryUpdate, payload);
+  const { data } = await api.put(`/categories/${id}`, payload);
+  return checkResponse(response.category, data, 'categoria editada');
 }
 
 export async function deleteCategory(id) {

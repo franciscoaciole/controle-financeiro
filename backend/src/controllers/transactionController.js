@@ -1,15 +1,11 @@
 const prisma = require('../lib/prisma');
 const {
-  parseDescription,
-  parseAmount,
   parseDate,
   parseImportBatch,
   MAX_TRANSACTIONS_PER_USER,
-  AMOUNT_RANGE_TEXT,
 } = require('../lib/validators');
 const { parseMonth } = require('../lib/monthSummary');
-
-const AMOUNT_ERROR = `O valor deve estar entre ${AMOUNT_RANGE_TEXT}.`;
+const { input, firstError } = require('../lib/contracts');
 
 const LIMIT_ERROR = {
   error: `Limite de ${MAX_TRANSACTIONS_PER_USER.toLocaleString('pt-BR')} transações por conta atingido. Exclua lançamentos antigos para continuar.`,
@@ -22,25 +18,14 @@ async function hasRoomFor(userId, adding) {
 }
 
 async function create(req, res) {
-  const { description, amount, date, categoryId } = req.body;
   const userId = req.userId;
 
-  const parsedDescription = parseDescription(description);
-  const parsedAmount = parseAmount(amount);
-  const parsedDate = parseDate(date);
-
-  if (!parsedDescription) {
-    return res.status(400).json({ error: 'Informe uma descrição de até 100 caracteres.' });
+  // Contrato compartilhado com o app: mesma regra e mesma frase dos dois lados
+  const parsed = input.transactionCreate.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: firstError(parsed) });
   }
-  if (parsedAmount === null) {
-    return res.status(400).json({ error: AMOUNT_ERROR });
-  }
-  if (!parsedDate) {
-    return res.status(400).json({ error: 'Data inválida.' });
-  }
-  if (typeof categoryId !== 'string' || !categoryId) {
-    return res.status(400).json({ error: 'Categoria é obrigatória.' });
-  }
+  const { description: parsedDescription, amount: parsedAmount, date: parsedDate, categoryId } = parsed.data;
 
   try {
     // categoria existe E pertence ao usuário
@@ -234,35 +219,14 @@ async function summary(req, res) {
 
 async function update(req, res) {
   const { id } = req.params;
-  const { description, amount, date, categoryId } = req.body;
   const userId = req.userId;
 
   // Valida só o que foi enviado; o que não veio fica como está
-  const data = {};
-
-  if (description !== undefined) {
-    const parsed = parseDescription(description);
-    if (!parsed) {
-      return res.status(400).json({ error: 'Informe uma descrição de até 100 caracteres.' });
-    }
-    data.description = parsed;
+  const parsed = input.transactionUpdate.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: firstError(parsed) });
   }
-
-  if (amount !== undefined) {
-    const parsed = parseAmount(amount);
-    if (parsed === null) {
-      return res.status(400).json({ error: AMOUNT_ERROR });
-    }
-    data.amount = parsed;
-  }
-
-  if (date !== undefined) {
-    const parsed = parseDate(date);
-    if (!parsed) {
-      return res.status(400).json({ error: 'Data inválida.' });
-    }
-    data.date = parsed;
-  }
+  const { categoryId, ...data } = parsed.data;
 
   try {
     const transaction = await prisma.transaction.findFirst({
@@ -274,9 +238,6 @@ async function update(req, res) {
     }
 
     if (categoryId !== undefined) {
-      if (typeof categoryId !== 'string' || !categoryId) {
-        return res.status(400).json({ error: 'Categoria inválida.' });
-      }
       // a nova categoria também precisa existir e ser do mesmo usuário
       const category = await prisma.category.findFirst({
         where: { id: categoryId, userId },

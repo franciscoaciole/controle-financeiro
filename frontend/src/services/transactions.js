@@ -1,27 +1,32 @@
 import api from './api';
 import { isDemo } from '../lib/demo/session';
 import { runDemoRequest } from '../lib/demo/adapter';
+import { contracts, checkInput, checkResponse } from './contracts';
+
+const { input, response: contract } = contracts;
 
 export async function getSummary() {
-  const response = await api.get('/transactions/summary');
-  return response.data;
+  const { data } = await api.get('/transactions/summary');
+  return checkResponse(contract.summary, data, 'resumo');
 }
 
 // Sem filtros traz tudo (exportação e busca). Filtros:
 // { month: 'AAAA-MM' }, { from, to } (AAAA-MM-DD) e { limit: N } (até 200)
 export async function getTransactions(params) {
-  const response = await api.get('/transactions', params ? { params } : undefined);
-  return response.data;
+  const { data } = await api.get('/transactions', params ? { params } : undefined);
+  return checkResponse(contract.transactionList, data, 'lançamentos');
 }
 
-export async function createTransaction(data) {
-  const response = await api.post('/transactions', data);
-  return response.data;
+export async function createTransaction(payload) {
+  checkInput(input.transactionCreate, payload);
+  const { data } = await api.post('/transactions', payload);
+  return checkResponse(contract.transaction, data, 'lançamento criado');
 }
 
-export async function updateTransaction(id, data) {
-  const response = await api.put(`/transactions/${id}`, data);
-  return response.data;
+export async function updateTransaction(id, payload) {
+  checkInput(input.transactionUpdate, payload);
+  const { data } = await api.put(`/transactions/${id}`, payload);
+  return checkResponse(contract.transaction, data, 'lançamento editado');
 }
 
 export async function deleteTransaction(id) {
@@ -50,6 +55,6 @@ export function deleteTransactionOnUnload(id) {
 }
 
 export async function importTransactions(transactions) {
-  const response = await api.post('/transactions/import', { transactions });
-  return response.data;
+  const { data } = await api.post('/transactions/import', { transactions });
+  return checkResponse(contract.import, data, 'importação');
 }

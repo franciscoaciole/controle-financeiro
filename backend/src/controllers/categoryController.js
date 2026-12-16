@@ -1,22 +1,15 @@
 const prisma = require('../lib/prisma');
-const {
-  parseCategoryName: parseName,
-  VALID_TYPES,
-  MAX_CATEGORIES_PER_USER,
-} = require('../lib/validators');
+const { MAX_CATEGORIES_PER_USER } = require('../lib/validators');
+const { input, firstError } = require('../lib/contracts');
 
 async function create(req, res) {
-  const { name, type } = req.body;
   const userId = req.userId;
 
-  const parsedName = parseName(name);
-
-  if (!parsedName) {
-    return res.status(400).json({ error: 'Informe um nome de até 40 caracteres.' });
+  const parsed = input.categoryCreate.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: firstError(parsed) });
   }
-  if (!VALID_TYPES.includes(type)) {
-    return res.status(400).json({ error: 'O tipo deve ser INCOME ou EXPENSE.' });
-  }
+  const { name: parsedName, type } = parsed.data;
 
   try {
     const current = await prisma.category.count({ where: { userId } });
@@ -53,25 +46,13 @@ async function list(req, res) {
 
 async function update(req, res) {
   const { id } = req.params;
-  const { name, type } = req.body;
   const userId = req.userId;
 
-  const data = {};
-
-  if (name !== undefined) {
-    const parsed = parseName(name);
-    if (!parsed) {
-      return res.status(400).json({ error: 'Informe um nome de até 40 caracteres.' });
-    }
-    data.name = parsed;
+  const parsed = input.categoryUpdate.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: firstError(parsed) });
   }
-
-  if (type !== undefined) {
-    if (!VALID_TYPES.includes(type)) {
-      return res.status(400).json({ error: 'O tipo deve ser INCOME ou EXPENSE.' });
-    }
-    data.type = type;
-  }
+  const data = parsed.data;
 
   try {
     // Confere se a categoria existe E pertence a esse usuário
