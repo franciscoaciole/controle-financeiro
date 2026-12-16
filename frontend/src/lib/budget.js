@@ -3,7 +3,7 @@
 import { formatCurrency } from './format.js';
 
 export const STATUS_STYLE = {
-  ok: { bar: 'bg-text/50', text: 'text-muted', label: 'Dentro do limite' },
+  ok: { bar: 'bg-muted', text: 'text-muted', label: 'Dentro do limite' },
   warning: { bar: 'bg-warn', text: 'text-warn', label: 'Perto do limite' },
   over: { bar: 'bg-neg', text: 'text-neg', label: 'Acima do limite' },
 };
@@ -33,7 +33,7 @@ export const RISK = {
   over: { order: 0, tone: 'neg', bar: 'bg-neg', text: 'text-neg', dash: 'text-neg', label: 'Passou do limite' },
   soon: { order: 1, tone: 'warn', bar: 'bg-warn', text: 'text-warn', dash: 'text-warn', label: 'Vai passar do limite no ritmo atual' },
   tight: { order: 2, tone: 'warn', bar: 'bg-warn', text: 'text-warn', dash: 'text-warn', label: 'Perto do limite' },
-  calm: { order: 3, tone: 'calm', bar: 'bg-text/50', text: 'text-muted', dash: 'text-text/40', label: 'Dentro do limite' },
+  calm: { order: 3, tone: 'calm', bar: 'bg-muted', text: 'text-muted', dash: 'text-text/40', label: 'Dentro do limite' },
 };
 
 export function budgetRisk(item) {

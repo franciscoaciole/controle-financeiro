@@ -1,6 +1,9 @@
 // Cabeçalho das seções do Mês e do Mais.
 // compact: a aba já diz o assunto, então o título fica só para leitores de tela e o texto de apoio some
 function SectionHeader({ id, icon: Icon, title, description, compact = false, children }) {
+  if (compact && !children) {
+    return <h2 id={id} className="sr-only">{title}</h2>;
+  }
   if (compact) {
     return (
       <div className="flex items-center justify-between gap-4 mb-4">
