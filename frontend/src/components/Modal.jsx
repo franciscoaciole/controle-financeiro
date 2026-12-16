@@ -8,7 +8,15 @@ const FOCUSABLE =
 // - role="dialog" + aria-modal: leitores de tela sabem que é uma janela por cima
 // - ao abrir, o foco vai para o primeiro campo; ao fechar, volta para quem abriu
 // - Tab fica preso dentro do modal; Esc fecha
-function Modal({ title, onClose, children, className = 'max-w-md p-6', headerClassName = 'mb-6' }) {
+// variant="sheet": no celular sobe de baixo (ao alcance do polegar); no computador fica no centro
+function Modal({
+  title,
+  onClose,
+  children,
+  className = 'max-w-md p-6',
+  headerClassName = 'mb-6',
+  variant = 'center',
+}) {
   const titleId = useId();
   const panelRef = useRef(null);
 
@@ -51,14 +59,23 @@ function Modal({ title, onClose, children, className = 'max-w-md p-6', headerCla
   }, []);
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center px-4 z-50">
+    <div
+      className={`fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center z-50 ${
+        variant === 'sheet' ? 'items-end sm:items-center sm:px-4' : 'items-center px-4'
+      }`}
+    >
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`w-full bg-panel backdrop-blur-xl border border-panel-border rounded-[18px] outline-none ${className}`}
+        className={`w-full backdrop-blur-xl border border-panel-border outline-none ${
+          variant === 'sheet'
+            ? 'bg-[#101015] rounded-t-[22px] sm:rounded-[18px] sheet-in max-h-[92dvh] overflow-y-auto'
+            : 'bg-panel rounded-[18px]'
+        } ${className}`}
+        style={variant === 'sheet' ? { paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 1.25rem)' } : undefined}
       >
         <div className={`flex justify-between items-center gap-2 ${headerClassName}`}>
           <h2
@@ -71,7 +88,7 @@ function Modal({ title, onClose, children, className = 'max-w-md p-6', headerCla
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="text-muted hover:text-text transition"
+            className="text-muted hover:text-text transition p-[13px] -m-[13px] rounded-full"
           >
             <X size={18} />
           </button>

@@ -17,6 +17,7 @@ import {
 } from '../lib/pendingDeletes';
 import { getCategories } from '../services/categories';
 import TransactionModal from '../components/TransactionModal';
+import QuickAddSheet from '../components/QuickAddSheet';
 import TransactionList from '../components/TransactionList';
 import QuickEntry from '../components/QuickEntry';
 import ImportStatement from '../components/ImportStatement';
@@ -63,6 +64,8 @@ function Transactions() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  // Nova transação: registro por botões e voz. O modal antigo fica só para editar.
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [filter, setFilter] = useState('ALL');
@@ -128,10 +131,7 @@ function Transactions() {
   const [handledKey, setHandledKey] = useState(null);
   if (shortcut && handledKey !== location.key) {
     setHandledKey(location.key);
-    if (shortcut === 'new-transaction') {
-      setEditingTransaction(null);
-      setModalOpen(true);
-    }
+    if (shortcut === 'new-transaction') setQuickAddOpen(true);
   }
 
   // Dar foco num campo é efeito colateral (mexe no DOM): fica no efeito
@@ -144,8 +144,7 @@ function Transactions() {
   }, [shortcut, location.key, location.pathname, location.search, navigate]);
 
   function openCreateModal() {
-    setEditingTransaction(null);
-    setModalOpen(true);
+    setQuickAddOpen(true);
   }
 
   function openEditModal(transaction) {
@@ -478,6 +477,15 @@ function Transactions() {
         categories={categories}
         transaction={editingTransaction}
       />
+
+      {quickAddOpen && (
+        <QuickAddSheet
+          categories={categories}
+          transactions={transactions}
+          onClose={() => setQuickAddOpen(false)}
+          onSaved={reload}
+        />
+      )}
     </div>
   );
 }
