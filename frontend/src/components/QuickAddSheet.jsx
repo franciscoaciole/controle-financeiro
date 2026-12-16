@@ -188,8 +188,8 @@ function QuickAddSheet({
     <Modal title={title} onClose={onClose} variant="sheet" className="max-w-md px-5 pt-5 sm:p-6" headerClassName="mb-4">
       {step === 'amount' && (
         <div>
-          {/* Gasto ou receita */}
-          <div role="radiogroup" aria-label="Tipo" className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-white/[0.04] border border-panel-border mb-5">
+          {/* Gasto ou receita: abas de texto, sem pílula, para o creme ficar só no botão principal */}
+          <div role="radiogroup" aria-label="Tipo" className="flex gap-6 mb-5 -mt-1">
             {[
               ['EXPENSE', 'Gasto'],
               ['INCOME', 'Receita'],
@@ -200,8 +200,10 @@ function QuickAddSheet({
                 role="radio"
                 aria-checked={type === value}
                 onClick={() => changeType(value)}
-                className={`min-h-11 rounded-[9px] text-[13px] font-semibold transition ${
-                  type === value ? 'bg-accent text-bg' : 'text-muted hover:text-text'
+                className={`min-h-11 border-b-2 text-[15px] transition ${
+                  type === value
+                    ? 'border-accent text-text font-semibold'
+                    : 'border-transparent text-muted font-medium hover:text-text'
                 }`}
               >
                 {label}
@@ -210,52 +212,57 @@ function QuickAddSheet({
           </div>
 
           {/* Valor ou o que está sendo ouvido */}
-          <div className="text-center min-h-[96px] flex flex-col items-center justify-center mb-4" aria-live="polite">
+          <div className="min-h-[92px] flex flex-col justify-center mb-4" aria-live="polite">
             {speech.listening ? (
               <>
-                <p className="text-[13px] text-muted mb-2">Ouvindo…</p>
-                <p className="text-[17px] font-medium min-h-[26px] px-2">
+                <p className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted mb-2">Ouvindo</p>
+                <p className="text-[17px] font-medium min-h-[26px]">
                   {speech.interim || 'Fale algo como “gastei 25 no mercado”'}
                 </p>
               </>
             ) : (
-              <p className={`money num font-semibold tracking-tight leading-none ${amountText ? 'text-text' : 'text-muted'}`}>
-                <span className="text-[20px] align-top mr-1.5">R$</span>
-                <span className="text-[48px]">{displayAmount(amountText)}</span>
+              <p className={`money num font-medium tracking-[-0.04em] leading-none ${amountText ? 'text-text' : 'text-muted'}`}>
+                <span className="text-[22px] tracking-normal align-top mr-1.5 text-muted">R$</span>
+                <span className="text-[56px]">{displayAmount(amountText)}</span>
                 <span className="sr-only">{` ${formatCurrency(amount)}`}</span>
               </p>
             )}
             {speech.error && !speech.listening && (
-              <p role="alert" className="text-[12.5px] text-warn mt-3 max-w-[300px]">
+              <p role="alert" className="text-[12.5px] text-warn mt-3 max-w-[320px]">
                 {speech.error}
               </p>
             )}
           </div>
 
           {/* Valores mais usados: um toque e já vai para a categoria */}
-          <div className="grid grid-cols-4 gap-2 mb-3">
-            {quickAmounts.map((value) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => pickAmount(value)}
-                aria-label={`Usar ${formatCurrency(value)}`}
-                className="min-h-11 rounded-full border border-panel-border bg-white/[0.03] text-[12.5px] font-semibold num active:scale-95 transition hover:border-accent/50"
-              >
-                {formatCurrency(value).replace(',00', '')}
-              </button>
-            ))}
-          </div>
+          {quickAmounts.length > 0 && (
+            <>
+              <p className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted mb-2">Mais usados</p>
+              <div className="grid grid-cols-4 gap-2 mb-4">
+                {quickAmounts.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => pickAmount(value)}
+                    aria-label={`Usar ${formatCurrency(value)}`}
+                    className="min-h-11 rounded-[10px] border border-panel-border text-[14px] num transition active:bg-white/[0.05] hover:border-accent/50"
+                  >
+                    {formatCurrency(value).replace(/^R\$\s*/, '').replace(',00', '')}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
-          {/* Teclado de botões */}
-          <div className="grid grid-cols-3 gap-2 mb-4">
+          {/* Teclado em grade, como calculadora: só os números, separados por linhas finas */}
+          <div className="grid grid-cols-3 border-b border-panel-border mb-4">
             {KEYS.map((key) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => press(key)}
                 aria-label={key === 'back' ? 'Apagar último número' : key === ',' ? 'Vírgula' : key}
-                className="h-14 rounded-[14px] bg-white/[0.045] text-[22px] font-medium num flex items-center justify-center active:scale-95 active:bg-white/10 transition select-none"
+                className="h-[58px] border-t border-panel-border text-[24px] num flex items-center justify-center transition active:bg-white/[0.06] select-none"
               >
                 {key === 'back' ? <Delete size={22} aria-hidden="true" /> : key}
               </button>
@@ -269,8 +276,8 @@ function QuickAddSheet({
                 onClick={() => (speech.listening ? speech.stop() : speech.start())}
                 aria-label={speech.listening ? 'Parar de ouvir' : 'Falar o valor'}
                 aria-pressed={speech.listening}
-                className={`h-14 w-14 shrink-0 rounded-full flex items-center justify-center transition active:scale-95 ${
-                  speech.listening ? 'bg-neg text-bg mic-pulse' : 'bg-white/[0.06] text-text border border-panel-border'
+                className={`h-14 w-14 shrink-0 rounded-[14px] border-[1.5px] border-accent text-accent flex items-center justify-center transition active:scale-95 ${
+                  speech.listening ? 'bg-accent/10 mic-pulse' : ''
                 }`}
               >
                 {speech.listening ? <Square size={18} aria-hidden="true" /> : <Mic size={22} aria-hidden="true" />}
@@ -313,15 +320,11 @@ function QuickAddSheet({
                   type="button"
                   onClick={() => pickCategory(c.id)}
                   aria-pressed={c.id === categoryId}
-                  className={`min-h-[84px] rounded-[14px] border flex flex-col items-center justify-center gap-2 px-1.5 py-3 transition active:scale-95 ${
-                    c.id === categoryId
-                      ? 'border-accent bg-accent/10'
-                      : 'border-panel-border bg-white/[0.03] hover:border-accent/40'
+                  className={`min-h-[84px] rounded-[12px] border flex flex-col items-center justify-center gap-2.5 px-1.5 py-3 transition active:bg-white/[0.05] ${
+                    c.id === categoryId ? 'border-accent text-text' : 'border-panel-border hover:border-accent/40'
                   }`}
                 >
-                  <span className="w-9 h-9 rounded-full bg-white/[0.06] flex items-center justify-center">
-                    <CategoryIcon name={c.name} size={18} aria-hidden="true" />
-                  </span>
+                  <CategoryIcon name={c.name} size={20} aria-hidden="true" />
                   <span className="text-[12px] leading-tight text-center line-clamp-2">{c.name}</span>
                 </button>
               ))}
@@ -332,79 +335,84 @@ function QuickAddSheet({
 
       {step === 'confirm' && category && (
         <div>
-          <div className="rounded-[16px] border border-panel-border bg-white/[0.03] p-5 mb-4">
-            <div className="flex items-center gap-3 mb-4">
-              <span className="w-11 h-11 rounded-full bg-white/[0.06] flex items-center justify-center shrink-0">
-                <CategoryIcon name={category.name} size={20} aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[12px] text-muted">{isExpense ? 'Gasto' : 'Receita'} em</p>
-                <p className="text-[15px] font-semibold truncate">{category.name}</p>
-              </div>
+          <p className={`money num font-medium tracking-[-0.04em] leading-none mb-5 ${isExpense ? 'text-text' : 'text-pos'}`}>
+            <span className="text-[22px] tracking-normal align-top mr-1.5 text-muted">{isExpense ? 'R$' : '+ R$'}</span>
+            <span className="text-[56px]">{formatCurrency(amount).replace(/^R\$\s*/, '')}</span>
+          </p>
+
+          {/* Tudo o que vai ser salvo, em linhas, como num extrato */}
+          <dl className="border-t border-panel-border mb-5 text-[14px]">
+            <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
+              <dt className="text-[13px] text-muted">Categoria</dt>
+              <dd className="flex items-center gap-2 font-medium min-w-0">
+                <CategoryIcon name={category.name} size={16} aria-hidden="true" />
+                <span className="truncate">{category.name}</span>
+              </dd>
             </div>
-            <p className={`money num text-[40px] font-semibold tracking-tight leading-none ${isExpense ? 'text-text' : 'text-pos'}`}>
-              {isExpense ? '' : '+ '}
-              {formatCurrency(amount)}
-            </p>
+
+            <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
+              <dt className="text-[13px] text-muted" id="quick-date-label">Quando</dt>
+              <dd role="radiogroup" aria-labelledby="quick-date-label" className="flex gap-1">
+                {DATE_OPTIONS.map(({ label, offset }) => {
+                  const value = daysAgo(offset);
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      role="radio"
+                      aria-checked={date === value}
+                      onClick={() => setDate(value)}
+                      className={`min-h-11 px-3 rounded-[8px] text-[13px] transition ${
+                        date === value ? 'bg-white/[0.07] text-text font-semibold' : 'text-muted hover:text-text'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+                {!DATE_OPTIONS.some(({ offset }) => daysAgo(offset) === date) && (
+                  <span className="min-h-11 px-3 rounded-[8px] bg-white/[0.07] text-text font-semibold text-[13px] inline-flex items-center">
+                    {date.split('-').reverse().slice(0, 2).join('/')}
+                  </span>
+                )}
+              </dd>
+            </div>
+
             {heard && (
-              <p className="text-[12px] text-muted mt-3">
-                Você disse: “{heard}”
-              </p>
+              <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
+                <dt className="text-[13px] text-muted shrink-0">Você disse</dt>
+                <dd className="text-[13px] text-right truncate">“{heard}”</dd>
+              </div>
             )}
-          </div>
 
-          <p className="text-[12px] text-muted mb-2" id="quick-date-label">Quando</p>
-          <div role="radiogroup" aria-labelledby="quick-date-label" className="flex flex-wrap gap-2 mb-4">
-            {DATE_OPTIONS.map(({ label, offset }) => {
-              const value = daysAgo(offset);
-              return (
-                <button
-                  key={label}
-                  type="button"
-                  role="radio"
-                  aria-checked={date === value}
-                  onClick={() => setDate(value)}
-                  className={`min-h-11 px-4 rounded-full border text-[13px] font-medium transition ${
-                    date === value
-                      ? 'border-accent bg-accent text-bg'
-                      : 'border-panel-border text-muted hover:text-text'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-            {!DATE_OPTIONS.some(({ offset }) => daysAgo(offset) === date) && (
-              <span className="min-h-11 px-4 rounded-full border border-accent bg-accent text-bg text-[13px] font-medium inline-flex items-center">
-                {date.split('-').reverse().slice(0, 2).join('/')}
-              </span>
-            )}
-          </div>
-
-          {showDescription ? (
-            <div className="mb-5">
-              <label htmlFor="quick-description" className="block text-[12px] text-muted mb-2">
-                Descrição (opcional)
-              </label>
-              <input
-                id="quick-description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                maxLength={100}
-                placeholder={category.name}
-                className="w-full min-h-11 rounded-[12px] bg-white/[0.04] border border-panel-border px-3.5 text-[14px] outline-none focus:border-accent/60"
-              />
+            <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
+              <dt className="text-[13px] text-muted shrink-0">
+                {showDescription ? <label htmlFor="quick-description">Descrição</label> : 'Descrição'}
+              </dt>
+              <dd className="min-w-0 flex-1 flex justify-end">
+                {showDescription ? (
+                  <input
+                    id="quick-description"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    maxLength={100}
+                    placeholder={category.name}
+                    autoFocus
+                    className="w-full max-w-[220px] min-h-11 bg-transparent text-right text-[14px] outline-none placeholder:text-muted"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowDescription(true)}
+                    className="min-h-11 inline-flex items-center gap-1 text-[13px] text-muted hover:text-text"
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                    Adicionar
+                  </button>
+                )}
+              </dd>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowDescription(true)}
-              className="flex items-center gap-1.5 min-h-11 mb-3 text-[13px] text-muted hover:text-text"
-            >
-              <Plus size={15} aria-hidden="true" />
-              Adicionar descrição (opcional)
-            </button>
-          )}
+          </dl>
 
           <div className="grid grid-cols-[auto_1fr] gap-2">
             <button
