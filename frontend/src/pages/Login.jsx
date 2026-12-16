@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import AuthLayout from '../components/AuthLayout';
 import ServerStatus from '../components/ServerStatus';
 import { useServerStatus } from '../hooks/useServerStatus';
+import { getPasswordResetStatus } from '../services/passwordReset';
 
 const inputClass =
   'w-full bg-panel-strong border border-panel-border rounded-[10px] px-4 py-3 text-base sm:text-[13px] text-text placeholder:text-muted outline-none transition focus:border-accent/60';
@@ -13,10 +14,22 @@ function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  // "Esqueci a senha" só aparece quando o servidor consegue mandar o e-mail
+  const [canReset, setCanReset] = useState(false);
 
   const { login, startDemo } = useAuth();
   const navigate = useNavigate();
   const serverStatus = useServerStatus();
+
+  useEffect(() => {
+    let active = true;
+    getPasswordResetStatus().then((enabled) => {
+      if (active) setCanReset(enabled);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function handleDemo() {
     if (startDemo()) navigate('/dashboard');
@@ -73,7 +86,17 @@ function Login() {
         </label>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] text-muted">Senha</span>
+          <span className="flex items-center justify-between text-[11px] text-muted">
+            Senha
+            {canReset && (
+              <Link
+                to="/esqueci-senha"
+                className="-my-3 py-3 text-accent hover:underline underline-offset-4"
+              >
+                Esqueci a senha
+              </Link>
+            )}
+          </span>
           <input
             type="password"
             autoComplete="current-password"
