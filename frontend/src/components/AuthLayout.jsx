@@ -17,7 +17,7 @@ function AuthLayout({ title, subtitle, children, footer }) {
             className="inline-flex items-center gap-2.5 mb-12 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             aria-label="Finan+, voltar para a página inicial"
           >
-            <img src="/logo.jpg" alt="" className="w-9 h-9 mix-blend-screen" />
+            <img src="/logo.svg" alt="" className="w-9 h-9" />
             <span className="font-display text-[15px] font-semibold">Finan+</span>
           </Link>
 
@@ -44,7 +44,7 @@ function AuthLayout({ title, subtitle, children, footer }) {
         />
 
         <div className="relative flex flex-col items-center text-center">
-          <img src="/logo.jpg" alt="Finan+" className="w-40 h-40 mix-blend-screen" />
+          <img src="/logo.svg" alt="Finan+" className="w-40 h-40" />
           <h2 className="font-display text-[34px] font-semibold tracking-tight mt-6">
             Finan+
           </h2>
