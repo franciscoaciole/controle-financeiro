@@ -24,11 +24,6 @@ function parseMonth(value) {
   };
 }
 
-function currentMonthKey(now = new Date()) {
-  const month = String(now.getUTCMonth() + 1).padStart(2, '0');
-  return `${now.getUTCFullYear()}-${month}`;
-}
-
 const round2 = (n) => Math.round(n * 100) / 100;
 
 function totals(transactions) {
@@ -246,7 +241,6 @@ function buildSummaryText(monthKey, stats, { ongoing = false } = {}) {
 
 module.exports = {
   parseMonth,
-  currentMonthKey,
   buildMonthStats,
   buildSummaryText,
 };

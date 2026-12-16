@@ -1,11 +1,14 @@
 const prisma = require('../lib/prisma');
 const {
   parseMonth,
-  currentMonthKey,
   buildMonthStats,
   buildSummaryText,
 } = require('../lib/monthSummary');
 const { generateAiSummary } = require('../lib/aiSummary');
+const { todayInAppZone, monthKeyOf } = require('../lib/dates');
+
+// Mês de hoje no fuso do app (o mesmo usado no resto do back)
+const thisMonthKey = () => monthKeyOf(todayInAppZone());
 
 // "2026-10" -> "outubro de 2026"
 function monthLabel(monthKey) {
@@ -20,7 +23,7 @@ function monthLabel(monthKey) {
 // POST /insights/month  { "month": "2026-10" }  (sem month = mês atual)
 async function monthInsight(req, res) {
   const userId = req.userId;
-  const monthKey = req.body?.month ?? currentMonthKey();
+  const monthKey = req.body?.month ?? thisMonthKey();
   const range = parseMonth(monthKey);
 
   if (!range) {
@@ -47,7 +50,7 @@ async function monthInsight(req, res) {
 
     const stats = buildMonthStats(current, previous);
     // Mês atual (ou futuro) ainda não fechou: o texto fala em "até agora"
-    const ongoing = monthKey >= currentMonthKey();
+    const ongoing = monthKey >= thisMonthKey();
     const localSummary = buildSummaryText(monthKey, stats, { ongoing });
 
     // A IA só redige a partir dos totais; se falhar, o texto local é a resposta
