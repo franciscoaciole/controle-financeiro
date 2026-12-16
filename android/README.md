@@ -18,9 +18,9 @@ chaves que assinam o app.
 | `set-assetlinks.mjs` | Grava o `assetlinks.json` com as impressões digitais. |
 | `.gitignore` | Garante que chave, `.aab` e projeto gerado nunca entrem no repositório. |
 
-**Nome do pacote: `app.web.meufinanmais`.** Depois do primeiro envio à Play
-Store ele **não muda nunca mais**. Se preferir outro (ex.: `br.com.finanmais.app`
-quando tiver o domínio), troque `packageId` no `twa-manifest.json` antes de gerar.
+**Nome do pacote: `br.com.finanmais.app`.** Depois do primeiro envio à Play
+Store ele **não muda nunca mais**. Segue o domínio finanmais.com.br (o site pode
+mudar de endereço; o pacote não), e o `set-assetlinks.mjs` lê o nome daqui.
 
 ## Antes de começar
 

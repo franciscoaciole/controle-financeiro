@@ -25,6 +25,21 @@ Liga sozinho quando o Render tiver as duas variáveis: `RESEND_API_KEY` e `MAIL_
 6. Salve. O Render reinicia, o link "Esqueci a senha" aparece no login e o
    resumo semanal também passa a sair com o remetente novo.
 
+## E-mail de contato (contato@finanmais.com.br), grátis
+
+A política de privacidade já mostra `contato@finanmais.com.br`. Para ele
+receber mensagens sem pagar caixa de e-mail:
+
+1. Crie uma conta grátis no Cloudflare e adicione `finanmais.com.br`.
+2. No registro.br, troque os servidores DNS do domínio pelos dois que o
+   Cloudflare mostrar. (Daí em diante, os registros do Resend do passo 3 acima
+   vão no DNS do Cloudflare, não no do registro.br.)
+3. Cloudflare → **Email → Email Routing** → crie `contato@finanmais.com.br`
+   mandando para o seu Gmail e confirme no e-mail que chegar.
+
+Para responder como contato@, dá para configurar o Gmail para enviar por esse
+endereço depois; não é preciso para começar.
+
 ## Como funciona (para explicar em entrevista)
 
 - O link leva um código aleatório de 32 bytes. **No banco fica só o hash
