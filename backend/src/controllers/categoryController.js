@@ -83,6 +83,21 @@ async function update(req, res) {
       return res.status(404).json({ error: 'Categoria não encontrada.' });
     }
 
+    // Trocar despesa por receita (ou o contrário) viraria o sinal de todo o
+    // histórico. Só deixa trocar o tipo enquanto a categoria não é usada.
+    if (data.type && data.type !== category.type) {
+      const [transactions, budgets, bills] = await Promise.all([
+        prisma.transaction.count({ where: { categoryId: id, userId } }),
+        prisma.budget.count({ where: { categoryId: id, userId } }),
+        prisma.bill.count({ where: { categoryId: id, userId } }),
+      ]);
+      if (transactions + budgets + bills > 0) {
+        return res.status(409).json({
+          error: 'Esta categoria já está em uso, então o tipo não pode mudar. Crie uma categoria nova com o outro tipo.',
+        });
+      }
+    }
+
     const updated = await prisma.category.update({
       where: { id },
       data,

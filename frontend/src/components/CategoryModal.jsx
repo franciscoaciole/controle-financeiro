@@ -64,6 +64,11 @@ function CategoryForm({ onClose, onSave, category }) {
               Receita
             </button>
           </div>
+          {category && (
+            <span className="text-[11px] text-muted">
+              O tipo só muda enquanto a categoria não tem lançamentos, limite ou conta fixa.
+            </span>
+          )}
         </div>
 
         <button
