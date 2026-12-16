@@ -1,84 +1,47 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  ArrowRight,
-  ArrowDown,
-  FileUp,
-  Sparkles,
-  ShieldCheck,
-  Undo2,
-  Keyboard,
-  EyeOff,
-} from 'lucide-react';
+import { ArrowRight, ArrowDown, Plus, Sparkles, ShieldCheck, Keyboard } from 'lucide-react';
 import { GithubIcon as Github, LinkedinIcon as Linkedin } from '../components/landing/BrandIcons';
 import { useAuth } from '../context/useAuth';
 import { useServerStatus } from '../hooks/useServerStatus';
 import LiveEntry from '../components/landing/LiveEntry';
-import ScreenStack from '../components/landing/ScreenStack';
+import ScreenTabs from '../components/landing/ScreenTabs';
 import { useReveal } from '../components/landing/useReveal';
 
 const GITHUB_URL = 'https://github.com/franciscoaciole/controle-financeiro';
 const PROFILE_GITHUB = 'https://github.com/franciscoaciole';
 const PROFILE_LINKEDIN = 'https://www.linkedin.com/in/franciscoaciole-/';
 
-const MARQUEE = [
-  'Lançamento em uma frase',
-  'Importação de extrato OFX e CSV',
-  'Resumo do mês com IA',
-  'Desfazer exclusão',
-  'Esconder valores',
-  'Atalhos de teclado',
-  'Funciona no celular',
-];
-
-const STEPS = [
-  {
-    n: '01',
-    title: 'Lance como você fala',
-    text: 'Escreva “uber 23 ontem” e pronto: valor, data e categoria saem da frase. Ou importe o extrato do banco de uma vez.',
-  },
-  {
-    n: '02',
-    title: 'Veja para onde foi',
-    text: 'O início mostra saldo, receitas e despesas do mês, o peso de cada categoria e como o saldo andou.',
-  },
-  {
-    n: '03',
-    title: 'Leia o mês em 20 segundos',
-    text: 'Um resumo curto, escrito por IA a partir dos seus totais, compara com o mês anterior e sugere um próximo passo.',
-  },
-];
-
 const DECISIONS = [
   {
     icon: Sparkles,
     title: 'A IA só escreve. As contas são do servidor.',
-    text: 'O Gemini recebe só totais, sem descrições. Todo valor em reais que ele cita é conferido antes de aparecer; se algo não bate, entra o texto local.',
-  },
-  {
-    icon: FileUp,
-    title: 'O extrato é lido no seu navegador',
-    text: 'OFX e CSV de conta ou cartão, com detecção de separador, codificação e possíveis duplicados. Nada sai do computador antes da prévia.',
+    teaser: 'Resumo do mês com Gemini, sem deixar a IA inventar número.',
+    points: [
+      'O Gemini recebe só totais, nunca a descrição dos seus gastos.',
+      'Todo valor em reais que ele cita é conferido antes de aparecer.',
+      'Se algo não bate, entra um texto calculado no próprio servidor.',
+    ],
   },
   {
     icon: ShieldCheck,
     title: 'Segurança de verdade, mesmo sendo portfólio',
-    text: 'Senhas com bcrypt, sessão com JWT, limite de tentativas, Helmet, CSP e validação de tudo no servidor.',
-  },
-  {
-    icon: Undo2,
-    title: 'Excluir tem “Desfazer”',
-    text: 'A exclusão espera alguns segundos e, se você fechar a aba no meio, ela ainda é enviada. Nada se perde em silêncio.',
+    teaser: 'O básico bem feito, do login ao extrato do banco.',
+    points: [
+      'Senhas com bcrypt, sessão com JWT e limite de tentativas.',
+      'Helmet, CSP e validação de tudo no servidor.',
+      'O extrato OFX ou CSV é lido no seu navegador: nada sai antes da prévia.',
+    ],
   },
   {
     icon: Keyboard,
     title: 'Feito para quem usa todo dia',
-    text: 'Atalhos N, /, B e H, foco visível, leitor de tela e layout pensado primeiro para o celular.',
-  },
-  {
-    icon: EyeOff,
-    title: 'Abriu em público? Esconde.',
-    text: 'Um toque e todos os valores ficam borrados, para usar o app no ônibus ou numa reunião.',
+    teaser: 'Detalhes que só aparecem quando o app é usado de verdade.',
+    points: [
+      'Excluir tem “Desfazer”, e a exclusão vai mesmo se a aba fechar.',
+      'Um toque esconde todos os valores, para usar o app em público.',
+      'Atalhos N, /, B e H, leitor de tela e layout pensado para o celular.',
+    ],
   },
 ];
 
@@ -97,6 +60,54 @@ const STATUS_TEXT = {
   ready: 'servidor: online',
   offline: 'servidor: fora do ar · a demo funciona',
 };
+
+// Cartão que abre no clique e mostra os detalhes de uma decisão
+function DecisionCard({ icon: Icon, title, teaser, points, index }) {
+  const [open, setOpen] = useState(index === 0);
+  const id = `decisao-${index}`;
+  return (
+    <li
+      className={`reveal rounded-[18px] border transition ${
+        open ? 'border-pos/30 bg-pos/[0.04]' : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20'
+      }`}
+      style={{ '--delay': `${index * 90}ms` }}
+    >
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-start gap-4 p-5 md:p-6 text-left"
+      >
+        <span className="shrink-0 mt-0.5 w-9 h-9 rounded-[10px] bg-pos/10 text-pos flex items-center justify-center">
+          <Icon size={17} aria-hidden="true" />
+        </span>
+        <span className="flex-1">
+          <span className="block font-display text-[16.5px] md:text-[18px] font-semibold tracking-tight leading-snug">
+            {title}
+          </span>
+          <span className="block text-[13px] text-muted mt-1">{teaser}</span>
+        </span>
+        <Plus
+          size={18}
+          aria-hidden="true"
+          className={`shrink-0 mt-1 text-muted transition duration-300 ${open ? 'rotate-45 text-pos' : ''}`}
+        />
+      </button>
+      <div id={id} className="expand" data-open={open}>
+        <div>
+          <ul className="px-5 md:px-6 pb-5 md:pb-6 pl-[4.25rem] md:pl-[4.75rem] flex flex-col gap-2">
+            {points.map((p) => (
+              <li key={p} className="relative text-[13.5px] text-text/80 leading-relaxed before:content-[''] before:absolute before:-left-4 before:top-[0.6em] before:w-1.5 before:h-1.5 before:rounded-full before:bg-pos/60">
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </li>
+  );
+}
 
 function Landing() {
   const navigate = useNavigate();
@@ -144,9 +155,6 @@ function Landing() {
           <a href="#topo" className="flex items-center gap-2 pr-2 md:pr-3 rounded-full">
             <img src="/logo.jpg" alt="" className="w-7 h-7 mix-blend-screen" />
             <span className="font-display font-semibold text-[14.5px] tracking-tight">Finan+</span>
-          </a>
-          <a href="#como" className="hidden sm:block px-3 py-1.5 text-[12.5px] text-muted hover:text-text transition">
-            Como funciona
           </a>
           <a href="#telas" className="hidden sm:block px-3 py-1.5 text-[12.5px] text-muted hover:text-text transition">
             Telas
@@ -241,152 +249,76 @@ function Landing() {
               <span className={`w-1.5 h-1.5 rounded-full ${dot}`} aria-hidden="true" />
               {STATUS_TEXT[serverStatus]}
             </span>
-            <a href="#como" className="hidden sm:flex items-center gap-1.5 hover:text-text transition">
+            <a href="#telas" className="hidden sm:flex items-center gap-1.5 hover:text-text transition">
               role para ver <ArrowDown size={12} aria-hidden="true" />
             </a>
           </div>
         </section>
 
-        {/* ---------- Faixa correndo ---------- */}
-        <div className="border-y border-white/[0.07] py-4 overflow-hidden" aria-label="Recursos">
-          <div className="marquee-track flex w-max gap-10 whitespace-nowrap">
-            {[...MARQUEE, ...MARQUEE].map((item, i) => (
-              <span
-                key={i}
-                aria-hidden={i >= MARQUEE.length ? 'true' : undefined}
-                className="flex items-center gap-10 font-display text-[18px] md:text-[22px] text-text/80"
-              >
-                {item}
-                <span className="text-pos">+</span>
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* ---------- Como funciona ---------- */}
-        <section id="como" className="max-w-[1200px] mx-auto px-5 md:px-8 py-24 md:py-32 scroll-mt-20">
-          <p className="reveal font-mono text-[11px] tracking-[0.18em] uppercase text-pos">Como funciona</p>
-          <h2 className="reveal font-display text-[34px] md:text-[52px] font-semibold tracking-[-0.03em] leading-[1.02] mt-4 max-w-3xl">
-            Menos planilha,{' '}
-            <span className="font-serif italic font-normal">mais clareza</span> sobre o seu mês.
-          </h2>
-          <ol className="grid md:grid-cols-3 gap-4 mt-14">
-            {STEPS.map((step, i) => (
-              <li
-                key={step.n}
-                className="reveal rounded-[20px] border border-white/[0.08] bg-white/[0.025] p-6 md:p-7"
-                style={{ '--delay': `${i * 110}ms` }}
-              >
-                <span className="font-mono text-[12px] text-pos">{step.n}</span>
-                <h3 className="font-display text-[21px] font-semibold tracking-tight mt-6">{step.title}</h3>
-                <p className="text-[14px] text-muted leading-relaxed mt-2.5">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
         {/* ---------- Telas ---------- */}
-        <section id="telas" className="max-w-[1100px] mx-auto px-5 md:px-8 pb-24 md:pb-40 scroll-mt-20">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-12">
-            <div>
-              <p className="reveal font-mono text-[11px] tracking-[0.18em] uppercase text-pos">As telas</p>
-              <h2 className="reveal font-display text-[34px] md:text-[52px] font-semibold tracking-[-0.03em] leading-[1.02] mt-4">
-                O app de verdade,
-                <br />
-                <span className="font-serif italic font-normal">sem maquiagem.</span>
-              </h2>
-            </div>
+        <section id="telas" className="max-w-[1100px] mx-auto px-5 md:px-8 pt-20 md:pt-28 pb-20 md:pb-28 scroll-mt-20">
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+            <h2 className="reveal font-display text-[32px] md:text-[48px] font-semibold tracking-[-0.03em] leading-[1.02]">
+              O app de verdade,{' '}
+              <span className="font-serif italic font-normal">sem maquiagem.</span>
+            </h2>
             <button
               type="button"
               onClick={openDemo}
               className="reveal self-start md:self-auto inline-flex items-center gap-2 text-[13.5px] text-pos hover:underline underline-offset-4"
             >
-              Abrir na demo <ArrowRight size={14} aria-hidden="true" />
+              Mexer nele agora <ArrowRight size={14} aria-hidden="true" />
             </button>
           </div>
-          <ScreenStack />
+          <div className="reveal">
+            <ScreenTabs />
+          </div>
         </section>
 
         {/* ---------- Por dentro ---------- */}
         <section id="por-dentro" className="border-t border-white/[0.07] scroll-mt-20">
-          <div className="max-w-[1200px] mx-auto px-5 md:px-8 py-24 md:py-32">
-            <div className="grid lg:grid-cols-[0.9fr_1.1fr] gap-12 lg:gap-20">
-              <div className="lg:sticky lg:top-28 self-start">
-                <p className="reveal font-mono text-[11px] tracking-[0.18em] uppercase text-pos">Por dentro</p>
-                <h2 className="reveal font-display text-[34px] md:text-[48px] font-semibold tracking-[-0.03em] leading-[1.03] mt-4">
-                  Decisões de engenharia{' '}
-                  <span className="font-serif italic font-normal">que dá para explicar.</span>
-                </h2>
-                <p className="reveal text-[14.5px] text-muted leading-relaxed mt-5 max-w-md">
-                  Full stack, do banco ao deploy, feito sozinho. Cada escolha abaixo está no código e documentada no
-                  README.
-                </p>
-                <dl className="reveal mt-8 grid grid-cols-[72px_1fr] gap-x-4 gap-y-3 font-mono text-[11.5px]">
-                  {STACK.map(([label, value]) => (
-                    <div key={label} className="contents">
-                      <dt className="text-muted-2 uppercase tracking-[0.12em]">{label}</dt>
-                      <dd className="text-text/85">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
+          <div className="max-w-[1100px] mx-auto px-5 md:px-8 py-20 md:py-28 grid lg:grid-cols-[0.85fr_1.15fr] gap-10 lg:gap-16">
+            <div>
+              <h2 className="reveal font-display text-[32px] md:text-[44px] font-semibold tracking-[-0.03em] leading-[1.03]">
+                Por dentro,{' '}
+                <span className="font-serif italic font-normal">do banco ao deploy.</span>
+              </h2>
+              <p className="reveal text-[14.5px] text-muted leading-relaxed mt-4 max-w-md">
+                Full stack, feito sozinho. Toque num cartão para ver o porquê de cada escolha.
+              </p>
+              <dl className="reveal mt-7 grid grid-cols-[64px_1fr] gap-x-4 gap-y-2.5 font-mono text-[11.5px]">
+                {STACK.map(([label, value]) => (
+                  <div key={label} className="contents">
+                    <dt className="text-muted-2 uppercase tracking-[0.12em]">{label}</dt>
+                    <dd className="text-text/85">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="reveal flex flex-wrap gap-3 mt-8">
+                <button
+                  type="button"
+                  onClick={openDemo}
+                  className="group inline-flex items-center gap-2 rounded-full bg-pos text-bg pl-5 pr-4 py-3 text-[13.5px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(78,217,160,0.7)]"
+                >
+                  Ver demo
+                  <ArrowRight size={15} className="transition group-hover:translate-x-0.5" aria-hidden="true" />
+                </button>
                 <a
                   href={GITHUB_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="reveal mt-9 inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 text-[13.5px] transition hover:border-white/35"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 text-[13.5px] transition hover:border-white/35"
                 >
-                  <Github size={16} aria-hidden="true" /> Ver o código no GitHub
+                  <Github size={16} aria-hidden="true" /> Código no GitHub
                 </a>
               </div>
-
-              <ul className="grid sm:grid-cols-2 gap-3">
-                {DECISIONS.map(({ icon: Icon, title, text }, i) => (
-                  <li
-                    key={title}
-                    className="reveal group rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-5 md:p-6 transition hover:border-pos/30 hover:bg-pos/[0.03]"
-                    style={{ '--delay': `${(i % 2) * 90}ms` }}
-                  >
-                    <Icon size={18} className="text-pos" aria-hidden="true" />
-                    <h3 className="font-display text-[16.5px] font-semibold tracking-tight mt-4 leading-snug">{title}</h3>
-                    <p className="text-[13px] text-muted leading-relaxed mt-2">{text}</p>
-                  </li>
-                ))}
-              </ul>
             </div>
-          </div>
-        </section>
 
-        {/* ---------- Chamada final ---------- */}
-        <section className="max-w-[1200px] mx-auto px-5 md:px-8 pb-20">
-          <div className="reveal relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0d0d12] px-6 py-14 md:px-16 md:py-20 text-center">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{ background: 'radial-gradient(600px 300px at 50% 120%, rgba(78,217,160,0.22), transparent 70%)' }}
-            />
-            <h2 className="relative font-display text-[34px] md:text-[56px] font-semibold tracking-[-0.035em] leading-[1.02]">
-              Ver funcionando leva{' '}
-              <span className="font-serif italic font-normal text-pos">zero segundos.</span>
-            </h2>
-            <p className="relative text-[14.5px] text-muted mt-4 max-w-md mx-auto">
-              A demo abre com quatro meses de dados de exemplo. Mexa à vontade: tudo fica só no seu navegador.
-            </p>
-            <div className="relative flex flex-wrap justify-center gap-3 mt-9">
-              <button
-                type="button"
-                onClick={openDemo}
-                className="group inline-flex items-center gap-2 rounded-full bg-pos text-bg pl-6 pr-5 py-3.5 text-[14px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(78,217,160,0.7)]"
-              >
-                Ver demo
-                <ArrowRight size={16} className="transition group-hover:translate-x-0.5" aria-hidden="true" />
-              </button>
-              <Link
-                to="/login"
-                className="inline-flex items-center rounded-full border border-white/15 px-5 py-3.5 text-[14px] transition hover:border-white/35"
-              >
-                Já tenho conta
-              </Link>
-            </div>
+            <ul className="flex flex-col gap-3">
+              {DECISIONS.map((d, i) => (
+                <DecisionCard key={d.title} {...d} index={i} />
+              ))}
+            </ul>
           </div>
         </section>
       </main>

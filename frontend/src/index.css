@@ -97,13 +97,26 @@ select option {
   transform: none;
 }
 
-/* Faixa de texto correndo */
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+/* Barra de tempo da aba ativa nas telas */
+@keyframes tab-progress {
+  from { width: 0; }
+  to { width: 100%; }
 }
-.marquee-track {
-  animation: marquee 38s linear infinite;
+.tab-progress {
+  animation: tab-progress linear forwards;
+}
+
+/* Cartão que abre: a altura anima pelo grid */
+.expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.expand[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+.expand > * {
+  overflow: hidden;
 }
 
 /* Palavra gigante do hero: só o contorno */
@@ -157,10 +170,13 @@ select option {
     transform: none;
     transition: none;
   }
-  .marquee-track,
+  .tab-progress,
   .entry-in,
   .float-slow,
   .caret {
     animation: none;
+  }
+  .expand {
+    transition: none;
   }
 }
