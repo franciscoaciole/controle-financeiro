@@ -11,6 +11,7 @@ const Categories = lazy(() => import('./pages/Categories'));
 const Month = lazy(() => import('./pages/Month'));
 const More = lazy(() => import('./pages/More'));
 const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
+const Privacy = lazy(() => import('./pages/Privacy'));
 import Layout from './components/Layout';
 import Toaster from './components/Toaster';
 
@@ -148,6 +149,15 @@ function App() {
           element={
             <Suspense fallback={null}>
               <Unsubscribe />
+            </Suspense>
+          }
+        />
+        {/* Pública: o Google Play pede o endereço da política de privacidade */}
+        <Route
+          path="/privacidade"
+          element={
+            <Suspense fallback={null}>
+              <Privacy />
             </Suspense>
           }
         />
