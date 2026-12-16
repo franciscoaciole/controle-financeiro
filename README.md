@@ -18,9 +18,9 @@ Aplicação web full stack de controle financeiro pessoal. Registre receitas e d
 - Cadastro e login com autenticação JWT e senhas protegidas com hash (bcrypt)
 - Categorias padrão criadas automaticamente no cadastro de cada usuário
 - CRUD de transações e de categorias, com avisos na tela de sucesso e de erro
-- Sugestão automática de categoria a partir da descrição digitada (ex.: "Uber" sugere Transporte), sem sobrescrever a escolha manual
+- Registro sem digitar: teclado de valores em botões, categorias em botões com ícone (as mais usadas primeiro) e microfone ("gastei 25 no uber"), sempre com confirmação antes de salvar
 - Dashboard com saldo total, receitas e despesas do mês, gastos por categoria e gráfico de evolução do saldo com filtro de período (1M, 3M, 6M e 1A)
-- Lançamento rápido em uma linha (ex.: "uber 25,90 ontem"): o app entende valor, data e categoria e mostra uma prévia antes de salvar
+- A frase falada é entendida no navegador: o app separa valor, data e categoria (ex.: "uber 25,90 ontem")
 - Importação de extrato bancário em OFX ou CSV, com prévia, categorização automática, detecção de lançamentos possivelmente duplicados e importação em lote
 - Resumo do mês com IA: no Dashboard, o usuário escolhe um mês e recebe um texto curto, redigido por um LLM (Google Gemini), com o panorama de receitas e despesas, a categoria que mais pesou, a comparação com o mês anterior e uma sugestão prática
 - Orçamento por categoria: um limite por mês para cada tipo de gasto, com barra que fica amarela a partir de 80% e vermelha quando passa, quanto falta ("faltam R$ 120 de mercado") e a projeção de fechamento do mês pelo ritmo atual
