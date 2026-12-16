@@ -34,6 +34,16 @@ require.cache[prismaPath] = {
   exports: fakePrisma,
 };
 
+// Checagem de senha vazada falsa: os testes não saem para a internet
+let pwned = false;
+const pwnedPath = require.resolve('../src/lib/pwned');
+require.cache[pwnedPath] = {
+  id: pwnedPath,
+  filename: pwnedPath,
+  loaded: true,
+  exports: { isPwnedPassword: async () => pwned, PWNED_MESSAGE: 'senha vazada' },
+};
+
 const { register } = require('../src/controllers/authController');
 
 function fakeRes() {
@@ -92,4 +102,20 @@ test('register returns the same generic response for a concurrent duplicate', as
   });
 
   transactionError = null;
+});
+
+test('register refuses a leaked password with the same answer for any email', async () => {
+  pwned = true;
+  createdUser = null;
+  existingUser = null;
+  const forNew = await registerRequest();
+  existingUser = { id: 'existing-user' };
+  const forExisting = await registerRequest();
+  pwned = false;
+  existingUser = null;
+
+  assert.equal(forNew.statusCode, 400);
+  assert.deepEqual(forNew.body, { error: 'senha vazada' });
+  assert.deepEqual(forExisting.body, forNew.body);
+  assert.equal(createdUser, null);
 });

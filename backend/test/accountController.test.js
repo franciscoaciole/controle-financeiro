@@ -31,6 +31,16 @@ const fakePrisma = {
 const prismaPath = require.resolve('../src/lib/prisma');
 require.cache[prismaPath] = { id: prismaPath, filename: prismaPath, loaded: true, exports: fakePrisma };
 
+// Checagem de senha vazada falsa: os testes não saem para a internet
+let pwned = false;
+const pwnedPath = require.resolve('../src/lib/pwned');
+require.cache[pwnedPath] = {
+  id: pwnedPath,
+  filename: pwnedPath,
+  loaded: true,
+  exports: { isPwnedPassword: async () => pwned, PWNED_MESSAGE: 'senha vazada' },
+};
+
 const { changePassword, deleteAccount, logoutAll } = require('../src/controllers/accountController');
 
 function fakeRes() {
@@ -75,6 +85,17 @@ test('changePassword stores a new hash when the current password matches', async
   // derruba as outras sessões e devolve um token novo para este aparelho
   assert.deepEqual(updated.tokenVersion, { increment: 1 });
   assert.equal(typeof res.body.token, 'string');
+});
+
+test('changePassword refuses a leaked new password', async () => {
+  reset();
+  pwned = true;
+  const res = fakeRes();
+  await changePassword({ userId: 'u1', body: { currentPassword: 'senha-atual-123', newPassword: 'nova-senha-456' } }, res);
+  pwned = false;
+  assert.equal(res.statusCode, 400);
+  assert.deepEqual(res.body, { error: 'senha vazada' });
+  assert.equal(updated, null);
 });
 
 test('logoutAll bumps the session version', async () => {

@@ -2,6 +2,7 @@ const prisma = require('../lib/prisma');
 const bcrypt = require('bcryptjs');
 const { MIN_PASSWORD, MAX_PASSWORD } = require('../lib/validators');
 const { signSession } = require('../lib/session');
+const { isPwnedPassword, PWNED_MESSAGE } = require('../lib/pwned');
 
 // Senha errada responde 403, não 401: 401 faria o app achar que a sessão expirou
 // Confere a senha atual antes de qualquer mudança sensível na conta:
@@ -28,6 +29,9 @@ async function changePassword(req, res) {
     }
     if (await bcrypt.compare(newPassword, user.passwordHash)) {
       return res.status(400).json({ error: 'A nova senha precisa ser diferente da atual.' });
+    }
+    if (await isPwnedPassword(newPassword)) {
+      return res.status(400).json({ error: PWNED_MESSAGE });
     }
 
     // Senha nova derruba todas as sessões abertas (quem roubou o token sai).
