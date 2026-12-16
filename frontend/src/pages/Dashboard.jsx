@@ -4,6 +4,7 @@ import { getSummary, getTransactions } from '../services/transactions';
 import ExpenseChart from '../components/ExpenseChart';
 import CategoryDonut from '../components/CategoryDonut';
 import MonthInsight from '../components/MonthInsight';
+import BudgetCard from '../components/BudgetCard';
 import { formatCurrency } from '../lib/format';
 import { DashboardSkeleton } from '../components/Skeleton';
 import { monthKeyOf, currentMonthKey } from '../lib/months';
@@ -118,6 +119,10 @@ function Dashboard() {
           periodLabel={monthLabel}
           monthKey={currentMonthKey()}
         />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-[18px] mb-4 md:mb-[18px]">
+        <BudgetCard monthLabel={monthLabel} />
       </div>
 
       <ExpenseChart data={summary?.dailyData || []} dayTotals={dailyTotals(transactions)} />

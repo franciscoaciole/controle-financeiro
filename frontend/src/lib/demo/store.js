@@ -3,6 +3,7 @@
 // Função pura (recebe o banco, devolve resposta e banco novo): testável com node --test.
 import { buildDemoData } from './seed.js';
 import { parseMonth, currentMonthKey, buildMonthStats, buildSummaryText } from './monthSummary.js';
+import { buildBudgetReport } from './budgets.js';
 
 const MAX_IMPORT = 500;
 const MAX_AMOUNT = 99999999.99;
@@ -96,6 +97,29 @@ function monthInsight(db, body, now) {
       stats,
     },
   };
+}
+
+function budgetReport(db, monthKey, now) {
+  const range = parseMonth(monthKey);
+  if (!range) return { status: 400, data: { error: 'Mês inválido. Use o formato AAAA-MM.' } };
+
+  const typeOf = (id) => db.categories.find((c) => c.id === id)?.type;
+  const spent = {};
+  for (const t of db.transactions) {
+    const date = new Date(t.date);
+    if (date < range.start || date >= range.end || typeOf(t.categoryId) !== 'EXPENSE') continue;
+    spent[t.categoryId] = (spent[t.categoryId] || 0) + Number(t.amount);
+  }
+
+  const budgets = (db.budgets || []).map((b) => ({
+    ...b,
+    category: db.categories.find((c) => c.id === b.categoryId),
+  }));
+  const ongoing = monthKey === currentMonthKey(now);
+  const progress = ongoing
+    ? { year: now.getFullYear(), monthIndex: now.getMonth(), dayOfMonth: now.getDate() }
+    : null;
+  return { status: 200, data: { month: monthKey, ongoing, ...buildBudgetReport(budgets, spent, progress) } };
 }
 
 function nextId(db, prefix) {
@@ -229,7 +253,11 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
           db,
         );
       }
-      return ok(204, '', { ...db, categories: db.categories.filter((c) => c.id !== id) });
+      return ok(204, '', {
+        ...db,
+        categories: db.categories.filter((c) => c.id !== id),
+        budgets: (db.budgets || []).filter((b) => b.categoryId !== id),
+      });
     }
     if (method === 'PUT') {
       const data = {};
@@ -244,6 +272,32 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
       const updated = { ...current, ...data };
       db = { ...db, categories: db.categories.map((c) => (c.id === id ? updated : c)) };
       return ok(200, updated, db);
+    }
+  }
+
+  // ---- Orçamento por categoria ----
+  if (path === '/budgets' && method === 'GET') {
+    const month = request.params?.month ?? currentMonthKey(now);
+    return { ...budgetReport(db, month, now), db };
+  }
+
+  const budgetMatch = path.match(/^\/budgets\/([^/]+)$/);
+  if (budgetMatch) {
+    const categoryId = decodeURIComponent(budgetMatch[1]);
+    const budgets = db.budgets || [];
+    if (method === 'PUT') {
+      const amount = parseAmount(body.amount);
+      if (amount === null) return fail(400, 'O limite deve estar entre R$ 0,01 e R$ 99.999.999,99.', db);
+      const category = db.categories.find((c) => c.id === categoryId);
+      if (!category) return fail(404, 'Categoria não encontrada.', db);
+      if (category.type !== 'EXPENSE') return fail(400, 'O orçamento vale só para categorias de despesa.', db);
+      const budget = { categoryId, amount: amount.toFixed(2), userId: 'demo' };
+      db = { ...db, budgets: [...budgets.filter((b) => b.categoryId !== categoryId), budget] };
+      return ok(200, budget, db);
+    }
+    if (method === 'DELETE') {
+      if (!budgets.some((b) => b.categoryId === categoryId)) return fail(404, 'Orçamento não encontrado.', db);
+      return ok(204, '', { ...db, budgets: budgets.filter((b) => b.categoryId !== categoryId) });
     }
   }
 

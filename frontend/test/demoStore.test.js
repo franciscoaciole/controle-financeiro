@@ -106,3 +106,29 @@ test('rota desconhecida devolve 404', () => {
   const res = handleDemoRequest(null, { method: 'get', url: '/auth/me' }, NOW);
   assert.equal(res.status, 404);
 });
+
+test('orçamento da demo: limites, status e categoria de receita recusada', () => {
+  let db = buildDemoData(NOW);
+  let res = handleDemoRequest(db, { method: 'get', url: '/budgets' }, NOW);
+  assert.equal(res.status, 200);
+  assert.equal(res.data.month, '2026-12');
+  assert.equal(res.data.ongoing, true);
+  assert.equal(res.data.items.length, 4);
+  assert.ok(res.data.items.every((i) => ['ok', 'warning', 'over'].includes(i.status)));
+
+  const lazer = db.categories.find((c) => c.name === 'Saúde');
+  res = handleDemoRequest(db, { method: 'put', url: `/budgets/${lazer.id}`, data: '{"amount":300}' }, NOW);
+  assert.equal(res.status, 200);
+  db = res.db;
+  res = handleDemoRequest(db, { method: 'get', url: '/budgets', params: { month: '2026-11' } }, NOW);
+  assert.equal(res.data.items.length, 5);
+  assert.equal(res.data.ongoing, false);
+
+  const salario = db.categories.find((c) => c.type === 'INCOME');
+  res = handleDemoRequest(db, { method: 'put', url: `/budgets/${salario.id}`, data: '{"amount":300}' }, NOW);
+  assert.equal(res.status, 400);
+
+  res = handleDemoRequest(db, { method: 'delete', url: `/budgets/${lazer.id}` }, NOW);
+  assert.equal(res.status, 204);
+  assert.equal(res.db.budgets.length, 4);
+});

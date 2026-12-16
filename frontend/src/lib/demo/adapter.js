@@ -37,6 +37,7 @@ export async function demoAdapter(config) {
   const { status, data } = runDemoRequest({
     method: config.method,
     url: config.url,
+    params: config.params,
     data: config.data,
   });
 
