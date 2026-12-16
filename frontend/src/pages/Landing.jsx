@@ -325,11 +325,7 @@ function Landing() {
 
       {/* ---------- Rodapé ---------- */}
       <footer ref={footerRef} className="relative border-t border-white/[0.07] overflow-hidden">
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8 pt-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-[12.5px] text-muted">
-          <p>
-            Feito por <span className="text-text">Francisco Aciole</span>, estudante de Sistemas de Informação em
-            Sergipe.
-          </p>
+        <div className="max-w-[1200px] mx-auto px-5 md:px-8 pt-10 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-4 text-[12.5px] text-muted">
           <div className="flex items-center gap-4">
             <a href={PROFILE_GITHUB} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-text transition">
               <Github size={14} aria-hidden="true" /> GitHub
