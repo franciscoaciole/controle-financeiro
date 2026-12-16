@@ -1,0 +1,24 @@
+# A chave de assinatura NUNCA entra no repositório: quem tem ela publica
+# atualizações do app no seu nome. Guarde fora daqui (e com backup).
+*.keystore
+*.jks
+*.p12
+*.pem
+keystore.properties
+
+# Tudo que o Bubblewrap gera a partir do twa-manifest.json
+*.aab
+*.apk
+*.idsig
+app/
+gradle/
+build/
+.gradle/
+build.gradle
+settings.gradle
+gradle.properties
+gradlew
+gradlew.bat
+local.properties
+manifest-checksum.txt
+store_icon.png
