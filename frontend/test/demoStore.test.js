@@ -161,3 +161,21 @@ test('contas fixas da demo: pagar cria a transação, desfazer apaga, pagar de n
   assert.equal(res.status, 409);
   assert.match(res.data.error, /conta fixa/);
 });
+
+test('resumo semanal da demo: liga, desliga e monta a prévia sem enviar nada', () => {
+  let db = buildDemoData(NOW);
+  let res = handleDemoRequest(db, { method: 'get', url: '/digest/settings' }, NOW);
+  assert.equal(res.data.weeklyDigest, false);
+  res = handleDemoRequest(db, { method: 'put', url: '/digest/settings', data: '{"weeklyDigest":true}' }, NOW);
+  assert.equal(res.data.weeklyDigest, true);
+  db = res.db;
+  res = handleDemoRequest(db, { method: 'put', url: '/digest/settings', data: '{"weeklyDigest":"sim"}' }, NOW);
+  assert.equal(res.status, 400);
+
+  res = handleDemoRequest(db, { method: 'get', url: '/digest/preview' }, NOW);
+  assert.equal(res.status, 200);
+  assert.match(res.data.subject, /^Sua semana no Finan\+/);
+  assert.match(res.data.sections[0].title, /Últimos 7 dias \(09\/12 a 15\/12\)/);
+  assert.ok(res.data.sections.some((s) => s.title === 'Contas desta semana'));
+  assert.ok(res.data.sections.some((s) => s.title === 'Orçamento do mês'));
+});

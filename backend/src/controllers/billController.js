@@ -7,28 +7,11 @@ const {
   MAX_TRANSACTIONS_PER_USER,
   AMOUNT_RANGE_TEXT,
 } = require('../lib/validators');
-const { buildBillsOverview, nextOccurrence, monthKey, shiftMonth } = require('../lib/bills');
+const { nextOccurrence } = require('../lib/bills');
+const { BILL_SELECT, relevantMonths, loadBillsOverview } = require('../services/reports');
 const { todayInAppZone } = require('../lib/dates');
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
-const BILL_SELECT = {
-  id: true,
-  description: true,
-  amount: true,
-  dueDay: true,
-  active: true,
-  createdAt: true,
-  categoryId: true,
-  category: { select: { id: true, name: true } },
-};
-
-// Mês atual e o seguinte: é o que importa para saber o próximo vencimento
-function relevantMonths(today) {
-  const year = today.getUTCFullYear();
-  const monthIndex = today.getUTCMonth();
-  const next = shiftMonth(year, monthIndex, 1);
-  return [monthKey(year, monthIndex), monthKey(next.year, next.monthIndex)];
-}
 
 // A conta só pode usar uma categoria de despesa da própria pessoa
 async function checkCategory(userId, categoryId) {
@@ -49,15 +32,7 @@ async function list(req, res) {
   const today = todayInAppZone();
 
   try {
-    const [bills, payments] = await Promise.all([
-      prisma.bill.findMany({ where: { userId }, select: BILL_SELECT }),
-      prisma.billPayment.findMany({
-        where: { bill: { userId }, month: { in: relevantMonths(today) } },
-        select: { billId: true, month: true },
-      }),
-    ]);
-
-    return res.status(200).json(buildBillsOverview(bills, payments, today));
+    return res.status(200).json(await loadBillsOverview(userId, today));
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: 'Erro ao carregar as contas fixas.' });

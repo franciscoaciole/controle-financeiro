@@ -23,6 +23,9 @@ Aplicação web full stack de controle financeiro pessoal. Registre receitas e d
 - Lançamento rápido em uma linha (ex.: "uber 25,90 ontem"): o app entende valor, data e categoria e mostra uma prévia antes de salvar
 - Importação de extrato bancário em OFX ou CSV, com prévia, categorização automática, detecção de lançamentos possivelmente duplicados e importação em lote
 - Resumo do mês com IA: no Dashboard, o usuário escolhe um mês e recebe um texto curto, redigido por um LLM (Google Gemini), com o panorama de receitas e despesas, a categoria que mais pesou, a comparação com o mês anterior e uma sugestão prática
+- Orçamento por categoria: um limite por mês para cada tipo de gasto, com barra que fica amarela a partir de 80% e vermelha quando passa, quanto falta ("faltam R$ 120 de mercado") e a projeção de fechamento do mês pelo ritmo atual
+- Contas fixas (aluguel, internet, assinaturas): o painel mostra o que vence nos próximos 7 dias; o botão "Paguei" lança a despesa nas transações e pode ser desfeito
+- Resumo semanal por e-mail (opcional): toda segunda, os gastos dos últimos 7 dias, as categorias perto do limite e as contas da semana, com prévia na tela e link de descadastro
 - Tela de Transações com navegação por mês (entradas, saídas e saldo do período), lançamentos agrupados por dia com o saldo de cada dia, busca pela descrição (ignora acentos e procura em todos os meses) e filtro por receitas e despesas
 - Exclusão com "Desfazer": a transação some na hora e só é apagada no servidor depois de 5 segundos, sem janela de confirmação
 - Modo "esconder valores" (ícone de olho), que borra todos os valores em reais e fica salvo no navegador
@@ -84,6 +87,12 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - **Banco serverless:** Neon, que religa sozinho após inatividade, sem restauração manual. A troca veio depois de o plano gratuito do provedor anterior pausar o banco por inatividade.
 - **Backend gratuito:** a rota leve (`/ping`) está disponível para receber chamadas periódicas de um serviço externo e evitar que o servidor "durma", sem consultar o banco.
 
+- **Soma no banco:** o orçamento soma os gastos do mês com `GROUP BY` no PostgreSQL (uma linha por categoria), com índice em `(userId, date)`, em vez de trazer todas as transações para o JavaScript.
+- **"Hoje" no fuso do usuário:** o servidor roda em UTC, mas às 22h no Brasil já é o dia seguinte em UTC. O dia de hoje é lido no fuso do app (`APP_TIMEZONE`, padrão São Paulo) para uma conta que vence hoje não aparecer como atrasada.
+- **Pagamento de conta fixa atômico:** a transação e o registro do pagamento são criados na mesma transação do banco. Um índice único em `(conta, mês)` impede pagar duas vezes o mesmo mês, mesmo com dois cliques simultâneos (o banco recusa e a API responde 409). Apagar a transação apaga o pagamento em cascata.
+- **Job semanal idempotente:** o resumo por e-mail roda numa rota protegida por segredo (`CRON_SECRET`, comparado em tempo constante), chamada por um agendamento do GitHub Actions porque o Render grátis dorme e não tem cron. Antes de enviar, o servidor reserva `(usuário, semana)` numa tabela com índice único: chamar o job duas vezes não manda dois e-mails. Se o envio falha, a reserva é liberada para a próxima tentativa.
+- **E-mail sem SDK e sem provedor obrigatório:** o envio usa a API HTTP do Resend com `fetch`. Sem `RESEND_API_KEY`, o envio é simulado e só registrado no log, o que permite testar o fluxo inteiro antes de ter conta.
+
 ## Segurança
 
 - Senhas com hash (bcrypt); o login compara o hash mesmo quando o e-mail não existe, para dificultar descobrir quais e-mails têm conta
@@ -93,6 +102,8 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - Limite de requisições por IP e limite de tentativas de login e cadastro
 - A importação de extrato é a única rota com corpo maior (150 KB), com limite próprio de 10 importações por IP a cada 15 minutos
 - Cabeçalhos de segurança (`helmet`), limite de 10 KB no corpo das demais requisições e CORS configurado para o domínio de produção, o localhost e uma origem adicional opcional
+- O link de descadastro do e-mail é um token assinado com uma chave derivada, diferente da chave de login: ele não serve como sessão. O descadastro pede um clique (POST), porque leitores de e-mail abrem links sozinhos para checar segurança
+- Nomes de categoria e descrições de contas são escapados no HTML do e-mail
 - Variáveis sensíveis fora do repositório
 
 ## Limitações e próximos passos
@@ -101,7 +112,7 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - Não há recuperação de senha
 - Os testes automatizados cobrem as validações, a importação e o resumo do mês no backend (incluindo a integração com a IA, simulada) (com o banco simulado) e os leitores de texto do frontend (lançamento rápido e extratos); ainda não cobrem as rotas contra um banco real nem os componentes de tela
 - A importação foi testada com amostras nos formatos mais comuns (OFX, CSV de conta e de fatura de cartão, CSV com débito/crédito); cada banco tem suas particularidades e alguns formatos podem precisar de ajuste
-- Próximos passos: detecção de assinaturas e gastos recorrentes, metas por categoria e resumos prontos
+- Próximos passos: detecção automática de gastos recorrentes e sugestão de contas fixas a partir do extrato
 
 ## Como rodar localmente
 

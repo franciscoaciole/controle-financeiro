@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import BudgetSection from '../components/planning/BudgetSection';
 import BillsSection from '../components/planning/BillsSection';
+import DigestSection from '../components/planning/DigestSection';
 
 // Planejamento: o que olha para a frente (limites do mês, contas a vencer)
 function Planning() {
@@ -24,6 +25,7 @@ function Planning() {
 
       <BudgetSection />
       <BillsSection />
+      <DigestSection />
     </div>
   );
 }
