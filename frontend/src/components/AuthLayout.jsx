@@ -30,6 +30,11 @@ function AuthLayout({ title, subtitle, children, footer }) {
           {children}
 
           <div className="mt-8 text-center text-[12.5px] text-muted">{footer}</div>
+          <p className="mt-4 text-center text-[12px] text-muted">
+            <Link to="/privacidade" className="inline-flex min-h-11 items-center hover:text-text underline-offset-4 hover:underline">
+              Como cuidamos dos seus dados
+            </Link>
+          </p>
         </div>
       </div>
 
