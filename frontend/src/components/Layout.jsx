@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import { LayoutDashboard, Receipt, Tags, CalendarClock, LogOut, Eye, EyeOff, Keyboard, FlaskConical } from 'lucide-react';
+import { House, Receipt, ChartColumn, Ellipsis, Plus, LogOut, Eye, EyeOff, Keyboard, FlaskConical } from 'lucide-react';
 import { toggleHidden } from '../lib/privacy';
 import { shortcutFor } from '../lib/shortcuts';
 import { useHideValues } from '../hooks/useHideValues';
 import ShortcutsHelp from './ShortcutsHelp';
+import QuickAddSheet from './QuickAddSheet';
+import { getTransactions } from '../services/transactions';
+import { getCategories } from '../services/categories';
+import { openQuickAdd, onOpenQuickAdd, notifyDataChanged } from '../lib/quickAddEvents';
+import { showToast, getErrorMessage } from '../lib/toast';
 
 // Botão do olho: esconde ou mostra todos os valores em reais
 function PrivacyButton({ className = '', showLabel = false }) {
@@ -43,6 +48,7 @@ function Layout({ children }) {
 
       if (action === 'toggle-values') toggleHidden();
       else if (action === 'help') setHelpOpen(true);
+      else if (action === 'new-transaction') openQuickAdd();
       else navigate('/transactions', { state: { action } });
     }
 
@@ -50,15 +56,33 @@ function Layout({ children }) {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [navigate]);
 
+  // Quatro destinos e o + no meio: o registro fica a um toque de qualquer tela
   const navItems = [
-    { to: '/dashboard', label: 'Início', icon: LayoutDashboard },
-    { to: '/transactions', label: 'Transações', icon: Receipt },
-    { to: '/planning', label: 'Planejamento', icon: CalendarClock },
-    { to: '/categories', label: 'Categorias', icon: Tags },
+    { to: '/dashboard', label: 'Hoje', icon: House },
+    { to: '/transactions', label: 'Extrato', icon: Receipt },
+    { to: '/month', label: 'Mês', icon: ChartColumn },
+    { to: '/more', label: 'Mais', icon: Ellipsis, also: ['/categories'] },
   ];
+  const isActiveItem = (item) => location.pathname === item.to || item.also?.includes(location.pathname);
+
+  // Registro aberto pelo +: carrega categorias e lançamentos na hora de abrir
+  const [quickAdd, setQuickAdd] = useState(null);
+  useEffect(
+    () =>
+      onOpenQuickAdd(async ({ type, voice }) => {
+        try {
+          const [categories, transactions] = await Promise.all([getCategories(), getTransactions()]);
+          setQuickAdd({ type, voice, categories, transactions });
+        } catch (error) {
+          showToast(getErrorMessage(error, 'Não foi possível abrir o registro.'));
+        }
+      }),
+    []
+  );
 
   // Título da aba por página: ajuda no histórico, nas abas e em leitores de tela
-  const pageLabel = navItems.find((item) => item.to === location.pathname)?.label;
+  const pageLabel =
+    location.pathname === '/categories' ? 'Categorias' : navItems.find(isActiveItem)?.label;
   useEffect(() => {
     document.title = pageLabel ? `${pageLabel} · Finan+` : 'Finan+';
   }, [pageLabel]);
@@ -84,10 +108,21 @@ function Layout({ children }) {
           </span>
         </div>
 
+        {/* Registrar: a ação principal, em destaque */}
+        <button
+          type="button"
+          onClick={() => openQuickAdd()}
+          title="Registrar (N)"
+          className="mb-5 h-11 rounded-[12px] bg-lime text-bg text-[13.5px] font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+        >
+          <Plus size={17} aria-hidden="true" />
+          Registrar
+        </button>
+
         {/* Navegação */}
         <nav className="flex flex-col gap-0.5 mb-6">
           {navItems.map((item) => {
-            const isActive = location.pathname === item.to;
+            const isActive = isActiveItem(item);
             const Icon = item.icon;
             return (
               <Link
@@ -100,9 +135,9 @@ function Layout({ children }) {
                 }`}
               >
                 {isActive && (
-                  <span className="absolute -left-[18px] top-1/2 -translate-y-1/2 w-[3px] h-4 bg-accent rounded-full" />
+                  <span className="absolute -left-[18px] top-1/2 -translate-y-1/2 w-[3px] h-4 bg-lime rounded-full" />
                 )}
-                <Icon size={16} className={isActive ? 'text-accent' : 'text-muted'} />
+                <Icon size={16} className={isActive ? 'text-lime' : 'text-muted'} />
                 {item.label}
               </Link>
             );
@@ -210,19 +245,35 @@ function Layout({ children }) {
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-bg/90 backdrop-blur-xl border-t border-panel-border"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <div className="grid grid-cols-4">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.to;
+        <div className="grid grid-cols-5 items-center">
+          {/* O + fica no meio, entre Extrato e Mês */}
+          {[navItems[0], navItems[1], null, navItems[2], navItems[3]].map((item) => {
+            if (!item) {
+              return (
+                <div key="add" className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => openQuickAdd()}
+                    aria-label="Registrar gasto ou receita"
+                    className="w-12 h-12 rounded-[14px] bg-lime text-bg flex items-center justify-center transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+                  >
+                    <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            }
+            const isActive = isActiveItem(item);
             const Icon = item.icon;
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition ${
-                  isActive ? 'text-accent' : 'text-muted'
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex flex-col items-center gap-1 py-2.5 min-h-[56px] text-[11px] transition ${
+                  isActive ? 'text-lime font-semibold' : 'text-muted font-medium'
                 }`}
               >
-                <Icon size={20} />
+                <Icon size={20} aria-hidden="true" />
                 {item.label}
               </Link>
             );
@@ -231,6 +282,17 @@ function Layout({ children }) {
       </nav>
 
       <ShortcutsHelp isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
+
+      {quickAdd && (
+        <QuickAddSheet
+          initialType={quickAdd.type}
+          startWithVoice={quickAdd.voice}
+          categories={quickAdd.categories}
+          transactions={quickAdd.transactions}
+          onClose={() => setQuickAdd(null)}
+          onSaved={notifyDataChanged}
+        />
+      )}
     </div>
   );
 }

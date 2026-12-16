@@ -10,7 +10,7 @@ import BudgetModal from '../BudgetModal';
 import { Skeleton } from '../Skeleton';
 import SectionHeader from './SectionHeader';
 
-function BudgetSection() {
+function BudgetSection({ compact = false } = {}) {
   const [rows, setRows] = useState(null);
   const [totals, setTotals] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -65,6 +65,7 @@ function BudgetSection() {
   return (
     <section aria-labelledby="orcamento" className="bg-panel border border-panel-border rounded-[18px] backdrop-blur-xl p-5 md:p-[24px_28px]">
       <SectionHeader
+        compact={compact}
         id="orcamento"
         icon={Target}
         title="Orçamento por categoria"

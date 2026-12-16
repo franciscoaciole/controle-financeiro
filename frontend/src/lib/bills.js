@@ -32,3 +32,12 @@ export function billsNeedingAttention(items = []) {
 export function currentMonthOf(today) {
   return today.slice(0, 7);
 }
+
+// A conta que vence primeiro entre as que ainda faltam pagar no mês (ou null)
+export function nextBill(items = []) {
+  const open = items.filter(
+    (i) => i.active && ['overdue', 'due_today', 'due_soon', 'upcoming'].includes(i.status)
+  );
+  open.sort((a, b) => a.daysUntil - b.daysUntil);
+  return open[0] ?? null;
+}

@@ -19,6 +19,7 @@ import { getCategories } from '../services/categories';
 import TransactionModal from '../components/TransactionModal';
 import QuickAddSheet from '../components/QuickAddSheet';
 import TransactionList from '../components/TransactionList';
+import { onDataChanged } from '../lib/quickAddEvents';
 import ImportStatement from '../components/ImportStatement';
 import { TransactionsSkeleton } from '../components/Skeleton';
 import { showToast, dismissToast, getErrorMessage } from '../lib/toast';
@@ -79,6 +80,9 @@ function Transactions() {
 
   const [reloadKey, setReloadKey] = useState(0);
   const reload = () => setReloadKey((k) => k + 1);
+
+  // Registrar pelo + do menu também atualiza o Extrato
+  useEffect(() => onDataChanged(() => setReloadKey((k) => k + 1)), []);
 
   useEffect(() => {
     let ignore = false;
@@ -431,7 +435,7 @@ function Transactions() {
             <p className="text-[12px] text-muted mt-1">
               {searching
                 ? 'Tente outra palavra ou limpe a busca.'
-                : 'Use o lançamento rápido acima ou o botão Nova transação.'}
+                : 'Toque no + ou em Nova transação para lançar.'}
             </p>
           </div>
         ) : (

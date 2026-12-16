@@ -10,7 +10,7 @@ import { payWithUndo } from '../billActions';
 import { Skeleton } from '../Skeleton';
 import SectionHeader from './SectionHeader';
 
-function BillsSection() {
+function BillsSection({ compact = false } = {}) {
   const [overview, setOverview] = useState(null);
   const [categories, setCategories] = useState([]);
   const [modal, setModal] = useState(null); // { bill } ou { bill: null } para nova
@@ -89,6 +89,7 @@ function BillsSection() {
   return (
     <section aria-labelledby="contas" className="bg-panel border border-panel-border rounded-[18px] backdrop-blur-xl p-5 md:p-[24px_28px] scroll-mt-6">
       <SectionHeader
+        compact={compact}
         id="contas"
         icon={CalendarClock}
         title="Contas fixas"
@@ -103,7 +104,17 @@ function BillsSection() {
         </button>
       </SectionHeader>
 
-      {totals && totals.monthCount > 0 && (
+      {compact && totals && totals.monthCount > 0 && (
+        <p className="text-[13.5px] text-muted mb-3">
+          {totals.paidCount} de {totals.monthCount} pagas ·{' '}
+          <span className={`money num ${totals.overdueCount > 0 ? 'text-neg' : 'text-text'}`}>
+            {formatCurrency(totals.pendingTotal)}
+          </span>{' '}
+          em aberto
+        </p>
+      )}
+
+      {!compact && totals && totals.monthCount > 0 && (
         <div className="grid grid-cols-3 gap-3 mb-5">
           {[
             ['No mês', totals.monthTotal, 'text-text'],

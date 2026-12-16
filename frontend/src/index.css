@@ -10,6 +10,8 @@
   --color-muted-2: #59585F;
   --color-accent: #EDEAE0;
   --color-accent-dim: #B8B6AC;
+  /* Destaque forte: só no número do dia, no + do menu, na aba ativa e no botão principal */
+  --color-lime: #C8F031;
   --color-pos: #4ED9A0;
   --color-neg: #F2786F;
   --color-warn: #F2C46F;
