@@ -7,13 +7,15 @@ import { getErrorMessage } from '../lib/toast';
 // "outubro de 2026" -> "Outubro de 2026" (o CSS capitalize deixaria "De" maiúsculo)
 const capitalizeFirst = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-function MonthInsight({ transactions }) {
+// compact: cartão de duas linhas para a aba Análise; "Ler tudo" abre o texto inteiro
+function MonthInsight({ transactions, compact = false }) {
   const months = monthsWithTransactions(transactions);
   const [month, setMonth] = useState(months[0] || '');
   // Resumos já gerados ficam guardados por mês: trocar e voltar não refaz o pedido
   const [results, setResults] = useState({});
   const [loadingMonth, setLoadingMonth] = useState('');
   const [error, setError] = useState('');
+  const [expanded, setExpanded] = useState(false);
 
   if (months.length === 0) return null;
 
@@ -41,6 +43,58 @@ function MonthInsight({ transactions }) {
   const paragraphs = summary
     ? summary.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
     : [];
+
+  if (compact) {
+    return (
+      <section aria-labelledby="month-insight-title" className="border border-panel-border rounded-[14px] p-4">
+        <div className="flex items-center justify-between gap-3 mb-1.5">
+          <h2 id="month-insight-title" className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted flex items-center gap-1.5">
+            <Sparkles size={12} aria-hidden="true" />
+            Resumo
+          </h2>
+          {!summary && (
+            <button
+              type="button"
+              onClick={handleGenerate}
+              disabled={isLoading}
+              className="min-h-9 px-3 -mr-1 rounded-lg text-[12.5px] font-semibold text-text border border-panel-border hover:bg-white/[0.03] disabled:opacity-60"
+            >
+              {isLoading ? 'Gerando…' : 'Gerar resumo'}
+            </button>
+          )}
+        </div>
+        <div aria-live="polite" aria-busy={isLoading}>
+          {error && <p className="text-neg text-[12.5px]">{error}</p>}
+          {!error && !summary && !isLoading && (
+            <p className="text-muted text-[13px]">Duas linhas sobre o mês, escritas por IA a partir dos seus totais.</p>
+          )}
+          {!error && isLoading && (
+            <div className="space-y-2" aria-hidden="true">
+              <div className="h-3 rounded bg-panel-strong animate-pulse motion-reduce:animate-none w-11/12" />
+              <div className="h-3 rounded bg-panel-strong animate-pulse motion-reduce:animate-none w-3/4" />
+            </div>
+          )}
+          {!error && !isLoading && paragraphs.length > 0 && (
+            <>
+              <div className={expanded ? 'space-y-2' : 'line-clamp-2'}>
+                {(expanded ? paragraphs : [paragraphs.join(' ')]).map((p, i) => (
+                  <p key={i} className="money text-[14px] leading-relaxed text-text/90">{p}</p>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                aria-expanded={expanded}
+                className="min-h-9 text-[12.5px] text-muted hover:text-text"
+              >
+                {expanded ? 'Mostrar menos' : 'Ler tudo'}
+              </button>
+            </>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

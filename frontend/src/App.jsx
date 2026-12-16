@@ -1,5 +1,5 @@
 import { useEffect, lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/useAuth';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -8,7 +8,8 @@ import Register from './pages/Register';
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Transactions = lazy(() => import('./pages/Transactions'));
 const Categories = lazy(() => import('./pages/Categories'));
-const Planning = lazy(() => import('./pages/Planning'));
+const Month = lazy(() => import('./pages/Month'));
+const More = lazy(() => import('./pages/More'));
 const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
 import Layout from './components/Layout';
 import Toaster from './components/Toaster';
@@ -58,6 +59,13 @@ function DemoRoute() {
   }, [startDemo, navigate]);
 
   return null;
+}
+
+// /planning virou Mês: links antigos (como os do e-mail) abrem a aba certa
+function PlanningRedirect() {
+  const { hash } = useLocation();
+  const tab = hash === '#contas' ? 'contas' : 'orcamento';
+  return <Navigate to={`/month?aba=${tab}`} replace />;
 }
 
 function App() {
@@ -115,13 +123,22 @@ function App() {
           }
         />
         <Route
-          path="/planning"
+          path="/month"
           element={
             <PrivateRoute>
-              <Planning />
+              <Month />
             </PrivateRoute>
           }
         />
+        <Route
+          path="/more"
+          element={
+            <PrivateRoute>
+              <More />
+            </PrivateRoute>
+          }
+        />
+        <Route path="/planning" element={<PlanningRedirect />} />
         {/* Link do e-mail: abre com ou sem login */}
         <Route
           path="/digest/unsubscribe"

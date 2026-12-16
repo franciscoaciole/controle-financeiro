@@ -287,7 +287,7 @@ function QuickAddSheet({
               type="button"
               onClick={() => setStep(categoryId ? 'confirm' : 'category')}
               disabled={amount <= 0 || speech.listening}
-              className="h-14 flex-1 rounded-[14px] bg-accent text-bg text-[14px] font-semibold transition active:scale-[0.98] disabled:opacity-35 disabled:active:scale-100"
+              className="h-14 flex-1 rounded-[14px] bg-lime text-bg text-[14px] font-semibold transition active:scale-[0.98] disabled:opacity-35 disabled:active:scale-100"
             >
               Continuar
             </button>
@@ -426,7 +426,7 @@ function QuickAddSheet({
               type="button"
               onClick={save}
               disabled={saving}
-              className="h-14 rounded-[14px] bg-accent text-bg text-[14px] font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
+              className="h-14 rounded-[14px] bg-lime text-bg text-[14px] font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
             >
               <Check size={18} aria-hidden="true" />
               {saving ? 'Salvando…' : `Salvar ${noun}`}

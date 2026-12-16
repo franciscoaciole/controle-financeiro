@@ -93,3 +93,14 @@ export function restoreTransaction(list, transaction) {
   if (list.some((t) => t.id === transaction.id)) return list;
   return [...list, transaction].sort((a, b) => new Date(b.date) - new Date(a.date));
 }
+
+// Os últimos lançamentos: data mais recente primeiro; no mesmo dia, o criado por último
+export function latestTransactions(transactions = [], count = 3) {
+  return [...transactions]
+    .sort((a, b) => {
+      const byDate = new Date(b.date) - new Date(a.date);
+      if (byDate !== 0) return byDate;
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    })
+    .slice(0, count);
+}
