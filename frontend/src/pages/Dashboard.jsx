@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import { getSummary, getTransactions } from '../services/transactions';
+import { getCategories } from '../services/categories';
+import AllowanceCard from '../components/AllowanceCard';
+import QuickAddSheet from '../components/QuickAddSheet';
 import ExpenseChart from '../components/ExpenseChart';
 import CategoryDonut from '../components/CategoryDonut';
 import MonthInsight from '../components/MonthInsight';
@@ -21,7 +24,10 @@ function isCurrentMonth(dateValue) {
 function Dashboard() {
   const [summary, setSummary] = useState(null);
   const [transactions, setTransactions] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Registro rápido aberto: { type: 'EXPENSE' | 'INCOME', voice: boolean }
+  const [quickAdd, setQuickAdd] = useState(null);
   // Pagar uma conta pelo painel cria uma transação: recarrega números e cartões
   const [refreshKey, setRefreshKey] = useState(0);
   const refresh = () => setRefreshKey((k) => k + 1);
@@ -29,12 +35,14 @@ function Dashboard() {
   useEffect(() => {
     async function loadData() {
       try {
-        const [summaryData, transactionsData] = await Promise.all([
+        const [summaryData, transactionsData, categoriesData] = await Promise.all([
           getSummary(),
           getTransactions(),
+          getCategories(),
         ]);
         setSummary(summaryData);
         setTransactions(transactionsData);
+        setCategories(categoriesData);
       } catch (error) {
         console.error('Erro ao carregar dados.');
         showToast(getErrorMessage(error, 'Não foi possível carregar o painel.'));
@@ -71,23 +79,11 @@ function Dashboard() {
         </p>
       </div>
 
-      {transactions.length === 0 && (
-        <div className="bg-panel border border-panel-border rounded-[18px] backdrop-blur-xl p-5 md:p-6 mb-4 md:mb-[18px] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <p className="text-[14px] font-semibold">Comece pela sua primeira transação</p>
-            <p className="text-muted text-[12.5px] mt-1">
-              Suas categorias já estão prontas. Registre uma receita ou despesa e o
-              painel ganha vida.
-            </p>
-          </div>
-          <Link
-            to="/transactions"
-            className="bg-accent text-bg px-4 py-3 sm:py-2.5 rounded-[10px] text-[12.5px] font-semibold text-center whitespace-nowrap"
-          >
-            Adicionar transação
-          </Link>
-        </div>
-      )}
+      <AllowanceCard
+        transactions={transactions}
+        refreshKey={refreshKey}
+        onAdd={(type, voice) => setQuickAdd({ type, voice })}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_0.9fr] gap-4 md:gap-[18px] mb-4 md:mb-[18px]">
         <div className="bg-panel border border-panel-border rounded-[18px] backdrop-blur-xl p-5 md:p-[26px_28px] flex flex-col justify-between min-w-0 lg:min-h-[250px]">
@@ -133,6 +129,31 @@ function Dashboard() {
       <ExpenseChart data={summary?.dailyData || []} dayTotals={dailyTotals(transactions)} />
 
       <MonthInsight transactions={transactions} />
+
+      {/* Espaço para o botão flutuante não cobrir o fim da página */}
+      <div className="md:hidden h-12" aria-hidden="true" />
+
+      {/* No celular o cartão some ao rolar: o botão fica sempre ao alcance do polegar */}
+      <button
+        type="button"
+        onClick={() => setQuickAdd({ type: 'EXPENSE', voice: false })}
+        aria-label="Registrar gasto"
+        className="md:hidden fixed right-4 z-30 w-14 h-14 rounded-full bg-accent text-bg shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center transition active:scale-95"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)' }}
+      >
+        <Plus size={24} aria-hidden="true" />
+      </button>
+
+      {quickAdd && (
+        <QuickAddSheet
+          initialType={quickAdd.type}
+          startWithVoice={quickAdd.voice}
+          categories={categories}
+          transactions={transactions}
+          onClose={() => setQuickAdd(null)}
+          onSaved={refresh}
+        />
+      )}
     </div>
   );
 }
