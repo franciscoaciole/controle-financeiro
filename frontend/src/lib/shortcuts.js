@@ -2,7 +2,6 @@
 // ou quando há uma janela (modal) aberta.
 export const SHORTCUTS = [
   { key: 'n', action: 'new-transaction', label: 'Nova transação' },
-  { key: '/', action: 'quick-entry', label: 'Lançamento rápido' },
   { key: 'b', action: 'search', label: 'Buscar transações' },
   { key: 'h', action: 'toggle-values', label: 'Esconder ou mostrar valores' },
   { key: '?', action: 'help', label: 'Ver os atalhos' },
