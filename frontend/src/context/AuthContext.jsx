@@ -47,7 +47,6 @@ function readInitialSession() {
 export function AuthProvider({ children }) {
   // Sessão lida direto na criação do estado: não há "carregando" a esperar
   const [user, setUser] = useState(readInitialSession);
-  const loading = false;
 
   useEffect(() => {
     // Qualquer resposta 401 (token expirado ou inválido) encerra a sessão
@@ -97,7 +96,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, startDemo, loading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, startDemo }}>
       {children}
     </AuthContext.Provider>
   );

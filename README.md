@@ -31,7 +31,7 @@ Aplicação web full stack de controle financeiro pessoal. Registre receitas e d
 - Modo "esconder valores" (ícone de olho), que borra todos os valores em reais e fica salvo no navegador
 - Gráfico de categorias clicável: cada categoria abre a lista de transações já filtrada por ela e pelo mês
 - Tooltip do gráfico de evolução com o dia por extenso, o saldo e o que entrou e saiu no dia
-- Atalhos de teclado: N (nova transação), / (lançamento rápido), B (buscar), H (esconder valores) e ? (ver atalhos)
+- Atalhos de teclado: N (nova transação), B (buscar), H (esconder valores) e ? (ver atalhos)
 - Esqueletos de carregamento no lugar de "Carregando..."
 - Valores em reais e datas tratadas como dias de calendário, sem diferença de fuso
 - Layout responsivo: barra lateral no computador e barra de navegação inferior no celular
@@ -63,7 +63,7 @@ O app é responsivo e pode ser instalado na tela de início.
 
 **Banco de dados:** PostgreSQL (Neon)
 
-**Deploy:** Vercel (frontend) e Render (backend)
+**Deploy:** Firebase Hosting (frontend, com cópia na Vercel) e Render (backend)
 
 ## Arquitetura
 
@@ -73,7 +73,7 @@ controle-financeiro/
 └── frontend/   Aplicação React (Vite)
 ```
 
-O frontend consome a API REST do backend. A autenticação usa token JWT enviado no cabeçalho `Authorization`. Para requisições com cabeçalho `Origin`, o CORS permite o domínio do frontend em produção, o localhost em desenvolvimento e uma origem adicional opcional definida por `LOCAL_ORIGIN`.
+O frontend consome a API REST do backend. A autenticação usa token JWT enviado no cabeçalho `Authorization`. Para requisições com cabeçalho `Origin`, o CORS permite só os domínios do frontend em produção e, em desenvolvimento, o endereço local definido por `LOCAL_ORIGIN`.
 
 ## Decisões técnicas
 
@@ -85,8 +85,10 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - **Resumo do mês com IA e reserva local:** o servidor calcula os totais do mês e monta um texto de referência com regras próprias. Esses totais vão para o Gemini, que só redige; o modelo não faz contas. Antes de exibir, o servidor confere se todo valor em reais citado pela IA existe nos dados enviados e descarta a resposta se não existir (proteção contra números inventados). Sem chave configurada, com erro, limite de uso ou demora acima de 8 segundos, o app mostra o texto local, então o recurso nunca fica fora do ar. A tela indica de onde veio o texto.
 - **Datas como dia de calendário:** as datas são gravadas e exibidas em UTC, para uma transação de 11 de outubro continuar aparecendo como 11 de outubro em qualquer fuso.
 - **Banco serverless:** Neon, que religa sozinho após inatividade, sem restauração manual. A troca veio depois de o plano gratuito do provedor anterior pausar o banco por inatividade.
-- **Backend gratuito:** a rota leve (`/ping`) está disponível para receber chamadas periódicas de um serviço externo e evitar que o servidor "durma", sem consultar o banco.
+- **Backend gratuito:** um serviço externo chama a rota leve `/ping` a cada poucos minutos para o servidor não "dormir", sem consultar o banco.
+- **Migração no deploy:** no build do Render, o `postinstall` roda `prisma migrate deploy` (só lá, pela variável `RENDER`). Se a migração falhar, o build falha e a versão anterior continua no ar, em vez de subir um servidor que espera colunas que o banco ainda não tem.
 
+- **Tipo da categoria travado quando em uso:** o sinal de cada lançamento vem do tipo da categoria (receita ou despesa). Por isso o tipo só muda enquanto a categoria não tem lançamentos, limite ou conta fixa; senão, todo o histórico mudaria de sinal.
 - **Soma no banco:** o orçamento soma os gastos do mês com `GROUP BY` no PostgreSQL (uma linha por categoria), com índice em `(userId, date)`, em vez de trazer todas as transações para o JavaScript.
 - **"Hoje" no fuso do usuário:** o servidor roda em UTC, mas às 22h no Brasil já é o dia seguinte em UTC. O dia de hoje é lido no fuso do app (`APP_TIMEZONE`, padrão São Paulo) para uma conta que vence hoje não aparecer como atrasada.
 - **Pagamento de conta fixa atômico:** a transação e o registro do pagamento são criados na mesma transação do banco. Um índice único em `(conta, mês)` impede pagar duas vezes o mesmo mês, mesmo com dois cliques simultâneos (o banco recusa e a API responde 409). Apagar a transação apaga o pagamento em cascata.
@@ -101,15 +103,15 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - Para o resumo com IA, só totais agregados por categoria saem do servidor: descrições de transações, nome e e-mail do usuário não são enviados, e a chave da API fica apenas no backend
 - Limite de requisições por IP e limite de tentativas de login e cadastro
 - A importação de extrato é a única rota com corpo maior (150 KB), com limite próprio de 10 importações por IP a cada 15 minutos
-- Cabeçalhos de segurança (`helmet`), limite de 10 KB no corpo das demais requisições e CORS configurado para o domínio de produção, o localhost e uma origem adicional opcional
+- Cabeçalhos de segurança (`helmet`), limite de 10 KB no corpo das demais requisições e CORS configurado só para os domínios do frontend (e o endereço local em desenvolvimento)
 - O link de descadastro do e-mail é um token assinado com uma chave derivada, diferente da chave de login: ele não serve como sessão. O descadastro pede um clique (POST), porque leitores de e-mail abrem links sozinhos para checar segurança
 - Nomes de categoria e descrições de contas são escapados no HTML do e-mail
 - Variáveis sensíveis fora do repositório
 
 ## Limitações e próximos passos
 
-- O token fica no `localStorage` e não pode ser revogado antes de vencer (7 dias); uma melhoria seria cookie `httpOnly`
-- Não há recuperação de senha
+- O token fica no `localStorage`; "Sair de todos os aparelhos" e a troca de senha invalidam as sessões abertas, mas um cookie `httpOnly` ainda seria mais seguro
+- Não há recuperação de senha nem confirmação de e-mail (dependem de um domínio próprio para enviar e-mails)
 - Os testes automatizados cobrem as validações, a importação e o resumo do mês no backend (incluindo a integração com a IA, simulada) (com o banco simulado) e os leitores de texto do frontend (lançamento rápido e extratos); ainda não cobrem as rotas contra um banco real nem os componentes de tela
 - A importação foi testada com amostras nos formatos mais comuns (OFX, CSV de conta e de fatura de cartão, CSV com débito/crédito); cada banco tem suas particularidades e alguns formatos podem precisar de ajuste
 - Próximos passos: detecção automática de gastos recorrentes e sugestão de contas fixas a partir do extrato
@@ -149,6 +151,10 @@ npm run dev
 ```
 
 O app abre em `http://localhost:5173`.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).
 
 ## Autor
 

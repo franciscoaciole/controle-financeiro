@@ -5,6 +5,6 @@ Disallow: /transactions
 Disallow: /month
 Disallow: /more
 Disallow: /categories
-Disallow: /unsubscribe
+Disallow: /digest/unsubscribe
 
 Sitemap: https://meufinanmais.web.app/sitemap.xml

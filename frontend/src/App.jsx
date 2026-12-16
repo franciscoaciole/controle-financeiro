@@ -15,9 +15,7 @@ import Layout from './components/Layout';
 import Toaster from './components/Toaster';
 
 function PrivateRoute({ children }) {
-  const { user, loading } = useAuth();
-
-  if (loading) return null;
+  const { user } = useAuth();
 
   // replace: o botão Voltar não volta para uma tela que exige login
   if (!user) return <Navigate to="/login" replace />;
@@ -31,9 +29,7 @@ function PrivateRoute({ children }) {
 
 // Login e cadastro: quem já está logado vai direto ao dashboard
 function PublicRoute({ children }) {
-  const { user, loading } = useAuth();
-
-  if (loading) return null;
+  const { user } = useAuth();
 
   if (user) return <Navigate to="/dashboard" replace />;
 
@@ -42,9 +38,7 @@ function PublicRoute({ children }) {
 
 // Página inicial: quem tem conta vai ao app; quem está na demo pode voltar ao site
 function LandingRoute({ children }) {
-  const { user, loading } = useAuth();
-
-  if (loading) return null;
+  const { user } = useAuth();
 
   if (user && !user.demo) return <Navigate to="/dashboard" replace />;
 
@@ -53,9 +47,7 @@ function LandingRoute({ children }) {
 
 // Endereços desconhecidos: o destino depende de haver sessão
 function FallbackRoute() {
-  const { user, loading } = useAuth();
-
-  if (loading) return null;
+  const { user } = useAuth();
 
   return <Navigate to={user ? '/dashboard' : '/'} replace />;
 }

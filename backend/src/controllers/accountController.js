@@ -1,9 +1,7 @@
 const prisma = require('../lib/prisma');
 const bcrypt = require('bcryptjs');
-const { MAX_PASSWORD } = require('../lib/validators');
+const { MIN_PASSWORD, MAX_PASSWORD } = require('../lib/validators');
 const { signSession } = require('../lib/session');
-
-const MIN_PASSWORD = 8;
 
 // Senha errada responde 403, não 401: 401 faria o app achar que a sessão expirou
 // Confere a senha atual antes de qualquer mudança sensível na conta:
