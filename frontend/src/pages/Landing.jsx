@@ -62,6 +62,29 @@ const STATUS_TEXT = {
 };
 
 // Cartão que abre no clique e mostra os detalhes de uma decisão
+// Trevo da logo em contorno: cada folha é um círculo com o canto de dentro reto,
+// e o vão entre as quatro folhas forma o "+".
+const LEAF = 'M17.75 6A11.75 11.75 0 0 0 6 17.75A11.75 11.75 0 0 0 17.75 29.5L27.5 29.5Q29.5 29.5 29.5 27.5L29.5 17.75A11.75 11.75 0 0 0 17.75 6Z';
+const LEAF_TRANSFORMS = [null, 'matrix(-1 0 0 1 64 0)', 'matrix(1 0 0 -1 0 64)', 'matrix(-1 0 0 -1 64 64)'];
+
+function CloverOutline({ className }) {
+  return (
+    <svg viewBox="5 5 54 54" aria-hidden="true" className={className}>
+      {LEAF_TRANSFORMS.map((t) => (
+        <path
+          key={t || 'tl'}
+          d={LEAF}
+          transform={t || undefined}
+          fill="none"
+          stroke="rgba(237, 234, 224, 0.12)"
+          strokeWidth="1"
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
+    </svg>
+  );
+}
+
 function DecisionCard({ icon: Icon, title, teaser, points, index }) {
   const [open, setOpen] = useState(index === 0);
   const id = `decisao-${index}`;
@@ -187,13 +210,8 @@ function Landing() {
                 'radial-gradient(700px 420px at 72% 38%, rgba(200, 240, 49,0.13), transparent 65%), radial-gradient(800px 500px at 10% 0%, rgba(237,234,224,0.06), transparent 60%)',
             }}
           />
-          {/* Palavra gigante cortada pela borda de baixo */}
-          <p
-            aria-hidden="true"
-            className="wordmark-outline pointer-events-none select-none absolute inset-x-0 bottom-[-0.18em] text-center font-display font-bold leading-none tracking-[-0.06em] text-[34vw] md:text-[26vw]"
-          >
-            FINAN+
-          </p>
+          {/* Trevo da logo gigante, só o contorno, cortado pela borda de baixo */}
+          <CloverOutline className="pointer-events-none select-none absolute left-1/2 -translate-x-1/2 bottom-[-28vw] md:bottom-[-16vw] w-[118vw] md:w-[52vw] max-w-none" />
 
           <div className="relative flex-1 w-full max-w-[1200px] mx-auto px-5 md:px-8 grid lg:grid-cols-[1.05fr_1fr] gap-14 lg:gap-10 items-center">
             <div>

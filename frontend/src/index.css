@@ -124,12 +124,6 @@ select option {
   overflow: hidden;
 }
 
-/* Palavra gigante do hero: só o contorno */
-.wordmark-outline {
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(237, 234, 224, 0.12);
-}
-
 /* Rodapé: a palavra gigante acende onde o cursor passa */
 .wordmark-spot {
   background: radial-gradient(
