@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CornerDownLeft, Sparkles } from 'lucide-react';
+import { Mic, Sparkles } from 'lucide-react';
 import { parseQuickEntry } from '../../lib/quickEntry';
 import { buildDemoData } from '../../lib/demo/seed';
 import { formatCurrency } from '../../lib/format';
@@ -38,7 +38,7 @@ function useAnimatedNumber(target) {
   return reduced ? target : value;
 }
 
-// Placeholder que se digita sozinho enquanto o campo está vazio e sem foco
+// Frase que se "fala" sozinha enquanto ninguém tocou num exemplo
 function useTypewriter(active) {
   const [text, setText] = useState(EXAMPLES[0]);
 
@@ -77,8 +77,9 @@ function useTypewriter(active) {
 
 const monthName = (d) => d.toLocaleDateString('pt-BR', { month: 'long' });
 
-// O momento-assinatura da página: a pessoa escreve um gasto como fala,
-// vê o Finan+ separar valor, data e categoria e o saldo se mexer na hora.
+// O momento-assinatura da página: a pessoa toca numa frase como se falasse
+// no microfone, vê o Finan+ separar valor, data e categoria e o saldo se mexer.
+// Sem campo de texto, igual ao app: nada de teclado abrindo no celular.
 function LiveEntry() {
   const now = useMemo(() => new Date(), []);
   const seed = useMemo(() => buildDemoData(now), [now]);
@@ -90,15 +91,18 @@ function LiveEntry() {
       .filter((t) => t.date.startsWith(monthPrefix))
       .map((t) => ({ ...t, amount: Number(t.amount) })),
   );
-  const [input, setInput] = useState('');
-  const [focused, setFocused] = useState(false);
+  const [spoken, setSpoken] = useState(null);
   const [lastId, setLastId] = useState(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
-  const typed = useTypewriter(!focused && input === '');
+  const timerRef = useRef(null);
+  const nextIdRef = useRef(0);
+  const typed = useTypewriter(spoken === null);
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
 
   const byId = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories]);
-  const parsed = input.trim() ? parseQuickEntry(input, categories, now) : null;
+  const parsed = spoken ? parseQuickEntry(spoken, categories, now) : null;
   const preview = parsed?.ok ? parsed.entry : null;
 
   const totals = useMemo(() => {
@@ -135,14 +139,27 @@ function LiveEntry() {
       return;
     }
     setError('');
-    const id = `live-${Date.now()}`;
+    nextIdRef.current += 1;
+    const id = `live-${nextIdRef.current}`;
     const entry = { ...result.entry, id };
     setEntries((list) => [entry, ...list]);
     setLastId(id);
-    setInput('');
     const category = byId[entry.categoryId]?.name;
     setMessage(
-      `${entry.description}: ${formatCurrency(entry.amount)} em ${category || 'Outros'}. Saldo atualizado.`,
+      `${entry.description}: ${formatCurrency(entry.amount)} em ${category || 'Outros'}. Resultado atualizado.`,
+    );
+  }
+
+  // Toque numa frase: mostra o que o Finan+ entendeu e lança logo depois
+  function say(phrase) {
+    clearTimeout(timerRef.current);
+    setSpoken(phrase);
+    timerRef.current = setTimeout(
+      () => {
+        add(phrase);
+        setSpoken(null);
+      },
+      prefersReducedMotion() ? 0 : 900,
     );
   }
 
@@ -161,49 +178,47 @@ function LiveEntry() {
           </span>
         </div>
 
-        <form
-          className="px-5 pt-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            add(input);
-          }}
-        >
-          <label htmlFor="live-entry" className="sr-only">
-            Experimente a frase que você diria no microfone do app
-          </label>
-          <div className="relative flex items-center gap-2 rounded-[14px] border border-white/10 bg-white/[0.04] focus-within:border-lime/50 transition px-4">
-            <input
-              id="live-entry"
-              value={input}
-              onChange={(e) => {
-                setInput(e.target.value);
-                setError('');
-              }}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              autoComplete="off"
-              maxLength={120}
-              className="peer flex-1 min-w-0 bg-transparent py-3.5 text-base sm:text-[15px] text-text outline-none"
-            />
-            {input === '' && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute left-4 text-base sm:text-[15px] text-muted"
-              >
-                {focused ? 'ex.: gastei 25 no uber' : typed}
-                {!focused && <span className="caret ml-px text-lime">|</span>}
-              </span>
-            )}
-            <button
-              type="submit"
-              aria-label="Lançar"
-              className="shrink-0 w-8 h-8 rounded-[9px] flex items-center justify-center bg-lime text-bg transition hover:opacity-90 disabled:opacity-30"
-              disabled={!input.trim()}
+        <div className="px-5 pt-4">
+          <div
+            className={`flex items-center gap-3 rounded-[14px] border px-4 py-3 transition ${
+              spoken ? 'border-lime/50 bg-lime/[0.05]' : 'border-white/10 bg-white/[0.04]'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition ${
+                spoken ? 'bg-lime text-bg' : 'bg-white/[0.08] text-muted'
+              }`}
             >
-              <CornerDownLeft size={15} />
-            </button>
+              <Mic size={15} />
+            </span>
+            <p className="min-w-0 flex-1 truncate text-base sm:text-[15px]" aria-hidden="true">
+              {spoken ? (
+                <span className="text-text">“{spoken}”</span>
+              ) : (
+                <span className="text-muted">
+                  {typed}
+                  <span className="caret ml-px text-lime">|</span>
+                </span>
+              )}
+            </p>
           </div>
-        </form>
+
+          <p className="mt-3 text-[11px] text-muted">Toque numa frase, como se falasse:</p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Frases de exemplo para lançar">
+            {EXAMPLES.slice(0, 4).map((ex) => (
+              <button
+                key={ex}
+                type="button"
+                onClick={() => say(ex)}
+                disabled={spoken !== null}
+                className="min-h-11 rounded-full border border-white/12 bg-white/[0.04] px-3.5 text-[12.5px] text-text transition hover:border-lime/50 hover:text-lime focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/60 disabled:opacity-50"
+              >
+                {ex}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* O que o Finan+ entendeu, ao vivo */}
         <div className="px-5 pt-3 min-h-[44px]" aria-hidden="true">
@@ -216,21 +231,13 @@ function LiveEntry() {
                 {byId[preview.categoryId]?.name || 'sem categoria'}
               </span>
             </div>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {EXAMPLES.slice(0, 3).map((ex) => (
-                <span key={ex} className="font-mono text-[10.5px] text-muted-2">
-                  ↳ {ex}
-                </span>
-              ))}
-            </div>
-          )}
+          ) : null}
         </div>
 
         {/* Saldo e categorias se mexendo */}
         <div className="px-5 pt-3 pb-5">
           <p className="text-[11px] text-muted">
-            Saldo de {monthName(now)} até agora
+            Resultado de {monthName(now)} até agora
           </p>
           <p className="num text-[34px] font-semibold tracking-tight leading-tight">
             {formatCurrency(balance)}

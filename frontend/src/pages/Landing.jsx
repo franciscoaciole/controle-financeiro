@@ -231,7 +231,7 @@ function Landing() {
               </h1>
               <p className="reveal text-[15px] md:text-[16.5px] text-muted leading-relaxed max-w-[30rem] mt-6" style={{ '--delay': '160ms' }}>
                 Diga “gastei 87,50 no mercado” ou toque no valor e na categoria. Ele mostra quanto dá pra
-                gastar hoje, e o resumo do mês escrito por IA se atualiza sozinho.
+                gastar hoje, e a IA escreve o resumo do mês com um toque.
               </p>
 
               <div className="reveal flex flex-wrap items-center gap-3 mt-8" style={{ '--delay': '240ms' }}>

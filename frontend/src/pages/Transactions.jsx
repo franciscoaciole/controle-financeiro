@@ -349,7 +349,9 @@ function Transactions() {
               </dd>
             </div>
             <div className="text-left">
-              <dt className="text-[10.5px] text-muted">Saldo</dt>
+              <dt className="text-[10.5px] text-muted">
+                {month === 'all' || searching ? 'Resultado' : 'Resultado do mês'}
+              </dt>
               <dd
                 className={`money num text-[14px] font-semibold ${
                   totals.net >= 0 ? 'text-text' : 'text-neg'
