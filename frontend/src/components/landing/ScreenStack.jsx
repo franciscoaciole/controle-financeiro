@@ -29,7 +29,8 @@ const SCREENS = [
 ];
 
 // Cartões que grudam no topo e se empilham: o de trás encolhe e escurece
-// conforme o da frente chega (só transform e opacity, leve para o celular).
+// conforme o da frente chega. Escurece com brightness, não opacity, para o
+// cartão de baixo não aparecer através dele.
 function ScreenStack() {
   const listRef = useRef(null);
 
@@ -46,7 +47,7 @@ function ScreenStack() {
         const inner = card.firstElementChild;
         if (!next) {
           inner.style.transform = '';
-          inner.style.opacity = '';
+          inner.style.filter = '';
           return;
         }
         const top = card.getBoundingClientRect().top;
@@ -55,7 +56,7 @@ function ScreenStack() {
         const span = window.innerHeight * 0.8;
         const progress = 1 - Math.min(gap / span, 1); // 0 longe, 1 coberto
         inner.style.transform = `scale(${1 - progress * 0.08})`;
-        inner.style.opacity = String(1 - progress * 0.55);
+        inner.style.filter = `brightness(${1 - progress * 0.55})`;
       });
     }
 
