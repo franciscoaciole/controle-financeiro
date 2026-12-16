@@ -1,16 +1,19 @@
 {
-  "name": "backend",
+  "name": "finanmais-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "API do Finan+: contas, categorias, lançamentos, limites, contas fixas e resumo semanal.",
+  "private": true,
+  "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "postinstall": "prisma generate",
+    "postinstall": "prisma generate && node scripts/migrate-on-render.js",
     "test": "node --test"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "engines": {
+    "node": "24.x"
+  },
+  "author": "Francisco Aciole",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
