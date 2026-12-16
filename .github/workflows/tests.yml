@@ -2,7 +2,8 @@ name: Testes
 
 on:
   push:
-    branches: [main]
+    # main e as branches de trabalho do Claude (claude/...), pra testar antes de juntar
+    branches: [main, 'claude/**']
   pull_request:
 
 # Os testes só leem o código: o token do GitHub fica sem permissão de escrita

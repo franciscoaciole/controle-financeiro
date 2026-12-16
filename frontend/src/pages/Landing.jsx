@@ -50,7 +50,7 @@ const STACK = [
   ['Back', 'Node · Express 5 · Prisma 7 · JWT'],
   ['Dados', 'PostgreSQL (Neon)'],
   ['IA', 'Google Gemini, via REST'],
-  ['Deploy', 'Vercel · Render · GitHub Actions'],
+  ['Deploy', 'Firebase · Render · GitHub Actions'],
   ['Testes', 'node:test no front e no back'],
 ];
 

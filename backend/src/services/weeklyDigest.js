@@ -9,7 +9,7 @@ const { parseMonth } = require('../lib/monthSummary');
 const { todayInAppZone, addDays, dayKey, monthKeyOf } = require('../lib/dates');
 const { loadBudgetReport, loadBillsOverview } = require('./reports');
 
-const DEFAULT_APP_URL = 'https://meufinanmais.vercel.app';
+const DEFAULT_APP_URL = 'https://meufinanmais.web.app';
 // Teto por chamada: o plano grátis do Resend manda 100 e-mails por dia.
 // Quem ficar de fora entra na próxima chamada (a consulta pula quem já recebeu).
 const BATCH_SIZE = 50;
