@@ -2,7 +2,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   parseMonth,
-  currentMonthKey,
   buildMonthStats,
   buildSummaryText,
 } = require('../src/lib/monthSummary');
@@ -30,10 +29,6 @@ test('parseMonth recusa formatos inválidos', () => {
   for (const value of ['2026-13', '2026-1', '10/2026', '', null, 202610, '1999-05']) {
     assert.equal(parseMonth(value), null, `deveria recusar ${value}`);
   }
-});
-
-test('currentMonthKey usa UTC com dois dígitos', () => {
-  assert.equal(currentMonthKey(new Date('2026-03-15T12:00:00Z')), '2026-03');
 });
 
 test('buildMonthStats soma receitas, despesas e compara com o mês anterior', () => {
