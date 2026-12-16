@@ -1,0 +1,67 @@
+name: Prévia do site (Firebase)
+
+# Cada push numa branch claude/** publica o frontend num canal de prévia do
+# Firebase (endereço próprio, some sozinho em 7 dias). O site oficial
+# (canal live) não muda: ele só sai da main, pelo workflow "Publicar o site".
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['frontend/**', 'shared/**', '.github/workflows/preview-frontend.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-preview-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Conferir o segredo do Firebase
+        id: secret
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MEUFINANMAIS }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT_MEUFINANMAIS não configurado; prévia não publicada."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+        working-directory: .
+      - name: Nome do canal
+        id: channel
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: echo "id=$(printf '%s' "$BRANCH" | sed 's#^claude/##; s#[^a-z0-9-]#-#g' | cut -c1-30)" >> "$GITHUB_OUTPUT"
+        working-directory: .
+      - uses: actions/checkout@v4
+        if: steps.secret.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.secret.outputs.ok == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        if: steps.secret.outputs.ok == 'true'
+      - name: Publicar no canal de prévia
+        id: deploy
+        if: steps.secret.outputs.ok == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MEUFINANMAIS }}
+          projectId: meufinanmais
+          channelId: ${{ steps.channel.outputs.id }}
+          expires: 7d
+          entryPoint: frontend
+      - name: Endereço da prévia
+        if: steps.secret.outputs.ok == 'true'
+        run: echo "::notice::Prévia em ${{ steps.deploy.outputs.details_url }}"
+        working-directory: .
