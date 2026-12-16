@@ -4,9 +4,9 @@
 
 Aplicação web full stack de controle financeiro pessoal. Registre receitas e despesas, organize por categorias e acompanhe a evolução do saldo em um painel visual.
 
-**Acesse:** https://meufinanmais.vercel.app
+**Acesse:** https://meufinanmais.web.app (cópia na Vercel: https://meufinanmais.vercel.app)
 
-> **Como testar:** clique em **Ver demo** na página inicial (ou abra `/demo`). A demonstração abre na hora, com quatro meses de dados fictícios, e tudo o que você mudar fica só no seu navegador. Para usar de verdade, crie uma conta em "Criar conta"; ela já nasce com as categorias padrão (Salário, Alimentação, Transporte, Moradia, Saúde, Entretenimento e Lazer).
+> **Como testar:** clique em **Ver demo** na página inicial (ou abra `/demo`). A demonstração abre na hora, com quatro meses de dados fictícios, e tudo o que você mudar fica só no seu navegador. Para usar de verdade, crie uma conta em "Criar conta"; ela já nasce com as categorias padrão (Salário, Alimentação, Transporte, Moradia, Saúde, Assinaturas e Lazer).
 >
 > O backend roda em um plano gratuito, então a primeira visita depois de um período sem uso pode levar até 1 minuto. A página inicial já começa a acordar o servidor, e o login mostra um aviso enquanto isso.
 

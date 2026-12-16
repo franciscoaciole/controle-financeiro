@@ -9,7 +9,7 @@ const CATEGORIES = [
   { name: 'Transporte', type: 'EXPENSE' },
   { name: 'Moradia', type: 'EXPENSE' },
   { name: 'Saúde', type: 'EXPENSE' },
-  { name: 'Entretenimento', type: 'EXPENSE' },
+  { name: 'Assinaturas', type: 'EXPENSE' },
   { name: 'Lazer', type: 'EXPENSE' },
 ];
 
@@ -19,8 +19,8 @@ const MONTHLY = [
   [8, 'Aluguel', 'Moradia', 1150, 0],
   [10, 'Conta de luz', 'Moradia', 142, 40],
   [12, 'Internet fibra', 'Moradia', 99.9, 0],
-  [15, 'Spotify', 'Entretenimento', 21.9, 0],
-  [15, 'Netflix', 'Entretenimento', 44.9, 0],
+  [15, 'Spotify', 'Assinaturas', 21.9, 0],
+  [15, 'Netflix', 'Assinaturas', 44.9, 0],
   [20, 'Plano de saúde', 'Saúde', 189, 0],
 ];
 
@@ -32,7 +32,7 @@ const DAILY = [
   ['Uber', 'Transporte', 12, 38, 6],
   ['Gasolina', 'Transporte', 120, 210, 2],
   ['Farmácia', 'Saúde', 18, 90, 1],
-  ['Cinema', 'Entretenimento', 28, 60, 1],
+  ['Cinema', 'Lazer', 28, 60, 1],
   ['Bar com amigos', 'Lazer', 45, 140, 2],
 ];
 
@@ -40,7 +40,7 @@ const DAILY = [
 const BUDGETS = [
   ['Alimentação', 1000],
   ['Transporte', 420],
-  ['Entretenimento', 100],
+  ['Assinaturas', 100],
   ['Lazer', 250],
 ];
 

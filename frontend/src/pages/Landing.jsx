@@ -54,12 +54,6 @@ const STACK = [
   ['Testes', 'node:test no front e no back'],
 ];
 
-const STATUS_TEXT = {
-  checking: 'servidor: conectando',
-  waking: 'servidor: acordando (plano gratuito)',
-  ready: 'servidor: online',
-  offline: 'servidor: fora do ar · a demo funciona',
-};
 
 // Cartão que abre no clique e mostra os detalhes de uma decisão
 // Trevo da logo em contorno: cada folha é um círculo com o canto de dentro reto,
@@ -134,8 +128,8 @@ function DecisionCard({ icon: Icon, title, teaser, points, index }) {
 
 function Landing() {
   const navigate = useNavigate();
-  const { startDemo } = useAuth();
-  const serverStatus = useServerStatus(); // já começa a acordar o servidor
+  const { user, startDemo } = useAuth();
+  useServerStatus(); // só acorda o servidor gratuito: quem clicar em Entrar já o encontra de pé
   const pageRef = useReveal();
   const footerRef = useRef(null);
 
@@ -156,16 +150,10 @@ function Landing() {
     return () => el.removeEventListener('pointermove', onMove);
   }, []);
 
+  // Quem voltou da demo para o site continua de onde parou
   function openDemo() {
-    if (startDemo()) navigate('/dashboard');
+    if (user?.demo || startDemo()) navigate('/dashboard');
   }
-
-  const dot =
-    serverStatus === 'ready'
-      ? 'bg-pos'
-      : serverStatus === 'offline'
-        ? 'bg-neg'
-        : 'bg-amber-300 animate-pulse';
 
   return (
     <div ref={pageRef} className="min-h-dvh bg-bg text-text font-sans overflow-x-clip">
@@ -185,15 +173,17 @@ function Landing() {
           <a href="#por-dentro" className="hidden md:block px-3 py-1.5 text-[12.5px] text-muted hover:text-text transition">
             Por dentro
           </a>
-          <Link to="/login" className="px-3 py-1.5 text-[12.5px] text-muted hover:text-text transition">
-            Entrar
-          </Link>
+          {!user?.demo && (
+            <Link to="/login" className="px-3 py-1.5 text-[12.5px] text-muted hover:text-text transition">
+              Entrar
+            </Link>
+          )}
           <button
             type="button"
             onClick={openDemo}
             className="rounded-full bg-accent text-bg px-4 py-2 text-[12.5px] font-semibold transition hover:bg-white"
           >
-            Ver demo
+            {user?.demo ? 'Voltar à demo' : 'Ver demo'}
           </button>
         </nav>
       </header>
@@ -238,7 +228,7 @@ function Landing() {
                 <button
                   type="button"
                   onClick={openDemo}
-                  className="group inline-flex items-center gap-2 rounded-full bg-lime text-bg pl-6 pr-5 py-3.5 text-[14px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200, 240, 49,0.7)]"
+                  className="group inline-flex items-center gap-2 rounded-full bg-lime text-bg pl-6 pr-5 py-3.5 text-[14px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200,240,49,0.7)]"
                 >
                   Ver demo
                   <ArrowRight size={16} className="transition group-hover:translate-x-0.5" aria-hidden="true" />
@@ -263,13 +253,9 @@ function Landing() {
             </div>
           </div>
 
-          {/* Linha de status no pé do hero */}
-          <div className="relative w-full max-w-[1200px] mx-auto px-5 md:px-8 mt-16 flex items-center justify-between font-mono text-[10.5px] text-muted">
-            <span className="flex items-center gap-2" role="status">
-              <span className={`w-1.5 h-1.5 rounded-full ${dot}`} aria-hidden="true" />
-              {STATUS_TEXT[serverStatus]}
-            </span>
-            <a href="#telas" className="hidden sm:flex items-center gap-1.5 hover:text-text transition">
+          {/* Pé do hero: só o convite para rolar (o status técnico do servidor saiu) */}
+          <div className="relative w-full max-w-[1200px] mx-auto px-5 md:px-8 mt-16 hidden sm:flex items-center justify-end font-mono text-[10.5px] text-muted">
+            <a href="#telas" className="flex items-center gap-1.5 min-h-11 hover:text-text transition">
               role para ver <ArrowDown size={12} aria-hidden="true" />
             </a>
           </div>
@@ -318,7 +304,7 @@ function Landing() {
                 <button
                   type="button"
                   onClick={openDemo}
-                  className="group inline-flex items-center gap-2 rounded-full bg-lime text-bg pl-5 pr-4 py-3 text-[13.5px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200, 240, 49,0.7)]"
+                  className="group inline-flex items-center gap-2 rounded-full bg-lime text-bg pl-5 pr-4 py-3 text-[13.5px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200,240,49,0.7)]"
                 >
                   Ver demo
                   <ArrowRight size={15} className="transition group-hover:translate-x-0.5" aria-hidden="true" />

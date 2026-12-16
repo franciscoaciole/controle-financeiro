@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Delete, Mic, Square, Plus, Check } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Delete, Mic, Square, Plus, Check, CalendarDays } from 'lucide-react';
 import Modal from './Modal';
 import { createTransaction, deleteTransaction } from '../services/transactions';
 import { CategoryIcon } from '../lib/categoryIcons';
@@ -43,10 +43,66 @@ const DATE_OPTIONS = [
   { label: 'Anteontem', offset: 2 },
 ];
 
-// Registro sem digitar, em três passos curtos:
+// Hoje, Ontem, Anteontem num toque; "Outro dia" abre o calendário do aparelho
+// (é tocar, não digitar). O dia escolhido fora dos três aparece no próprio botão.
+function DateChips({ date, onChange }) {
+  const pickerRef = useRef(null);
+  const today = daysAgo(0);
+  const isPreset = DATE_OPTIONS.some(({ offset }) => daysAgo(offset) === date);
+  const chip = (active) =>
+    `min-h-11 px-3 rounded-[8px] text-[13px] whitespace-nowrap transition ${
+      active ? 'bg-white/[0.07] text-text font-semibold' : 'text-muted hover:text-text'
+    }`;
+
+  function openPicker() {
+    const input = pickerRef.current;
+    if (!input) return;
+    if (typeof input.showPicker === 'function') {
+      try {
+        input.showPicker();
+        return;
+      } catch {
+        // alguns navegadores só abrem no toque direto no campo
+      }
+    }
+    input.focus();
+    input.click();
+  }
+
+  return (
+    <div role="radiogroup" aria-label="Quando" className="flex flex-wrap gap-1">
+      {DATE_OPTIONS.map(({ label, offset }) => {
+        const value = daysAgo(offset);
+        return (
+          <button key={label} type="button" role="radio" aria-checked={date === value} onClick={() => onChange(value)} className={chip(date === value)}>
+            {label}
+          </button>
+        );
+      })}
+      <span className="relative inline-flex">
+        <button type="button" role="radio" aria-checked={!isPreset} onClick={openPicker} className={`${chip(!isPreset)} inline-flex items-center gap-1.5`}>
+          <CalendarDays size={14} aria-hidden="true" />
+          {isPreset ? 'Outro dia' : date.split('-').reverse().slice(0, 2).join('/')}
+        </button>
+        <input
+          ref={pickerRef}
+          type="date"
+          max={today}
+          value={date}
+          onChange={(e) => e.target.value && onChange(e.target.value)}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="absolute inset-0 opacity-0 pointer-events-none"
+        />
+      </span>
+    </div>
+  );
+}
+
+// Registro sem digitar, em dois toques:
 // 1. valor (teclado de botões, valores mais usados ou voz)
-// 2. categoria (botões com ícone, as mais usadas primeiro)
-// 3. confirmação (um cartão com tudo, antes de salvar)
+// 2. categoria: o toque já salva, com "Desfazer" no aviso
+// Pela voz o app interpretou uma frase, então aí vem um cartão para conferir antes.
 function QuickAddSheet({
   initialType = 'EXPENSE',
   startWithVoice = false,
@@ -140,18 +196,21 @@ function QuickAddSheet({
   function pickCategory(id) {
     tap();
     setCategoryId(id);
-    setStep('confirm');
+    // Tocar já é uma escolha explícita: salva na hora. Só a voz pede conferência.
+    if (heard) setStep('confirm');
+    else save(id);
   }
 
-  async function save() {
-    if (!category || amount <= 0 || saving) return;
+  async function save(pickedId = categoryId) {
+    const chosen = categories.find((c) => c.id === pickedId);
+    if (!chosen || amount <= 0 || saving) return;
     setSaving(true);
     try {
       const created = await createTransaction({
-        description: description.trim() || category.name,
+        description: description.trim() || chosen.name,
         amount,
         date,
-        categoryId,
+        categoryId: pickedId,
       });
       tap();
       showToast(
@@ -308,6 +367,10 @@ function QuickAddSheet({
             </span>
           </button>
 
+          <div className="mb-4">
+            <DateChips date={date} onChange={setDate} />
+          </div>
+
           {ranked.length === 0 ? (
             <p className="text-[13px] text-muted py-6 text-center">
               Você ainda não tem categorias de {noun}. Crie uma na página Categorias.
@@ -319,8 +382,9 @@ function QuickAddSheet({
                   key={c.id}
                   type="button"
                   onClick={() => pickCategory(c.id)}
+                  disabled={saving}
                   aria-pressed={c.id === categoryId}
-                  className={`min-h-[84px] rounded-[12px] border flex flex-col items-center justify-center gap-2.5 px-1.5 py-3 transition active:bg-white/[0.05] ${
+                  className={`min-h-[84px] rounded-[12px] border flex flex-col items-center justify-center gap-2.5 px-1.5 py-3 transition active:bg-white/[0.05] disabled:opacity-60 ${
                     c.id === categoryId ? 'border-accent text-text' : 'border-panel-border hover:border-accent/40'
                   }`}
                 >
@@ -352,29 +416,8 @@ function QuickAddSheet({
 
             <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
               <dt className="text-[13px] text-muted" id="quick-date-label">Quando</dt>
-              <dd role="radiogroup" aria-labelledby="quick-date-label" className="flex gap-1">
-                {DATE_OPTIONS.map(({ label, offset }) => {
-                  const value = daysAgo(offset);
-                  return (
-                    <button
-                      key={label}
-                      type="button"
-                      role="radio"
-                      aria-checked={date === value}
-                      onClick={() => setDate(value)}
-                      className={`min-h-11 px-3 rounded-[8px] text-[13px] transition ${
-                        date === value ? 'bg-white/[0.07] text-text font-semibold' : 'text-muted hover:text-text'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-                {!DATE_OPTIONS.some(({ offset }) => daysAgo(offset) === date) && (
-                  <span className="min-h-11 px-3 rounded-[8px] bg-white/[0.07] text-text font-semibold text-[13px] inline-flex items-center">
-                    {date.split('-').reverse().slice(0, 2).join('/')}
-                  </span>
-                )}
+              <dd>
+                <DateChips date={date} onChange={setDate} />
               </dd>
             </div>
 
@@ -424,7 +467,7 @@ function QuickAddSheet({
             </button>
             <button
               type="button"
-              onClick={save}
+              onClick={() => save()}
               disabled={saving}
               className="h-14 rounded-[14px] bg-lime text-bg text-[14px] font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
             >

@@ -122,13 +122,20 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
         {detail && <p className="text-muted text-[13px] mt-2 max-w-[460px] money">{detail}</p>}
 
         {!monthInRed && (
-          <div className="flex gap-[3px] mt-5" aria-hidden="true">
-            {Array.from({ length: SEGMENTS }, (_, i) => (
-              <span
-                key={i}
-                className={`h-1 flex-1 transition-colors duration-500 ${i < usedSegments ? tone.bar : 'bg-white/[0.07]'}`}
-              />
-            ))}
+          <div className="mt-5">
+            <div className="flex gap-[3px]" aria-hidden="true">
+              {Array.from({ length: SEGMENTS }, (_, i) => (
+                <span
+                  key={i}
+                  className={`h-1 flex-1 transition-colors duration-500 ${i < usedSegments ? tone.bar : 'bg-white/[0.07]'}`}
+                />
+              ))}
+            </div>
+            {/* A barra sozinha não diz o que mede: a legenda dá a conta em reais */}
+            <p className="flex justify-between gap-3 text-[11.5px] text-muted mt-2 money">
+              <span>Gasto hoje: {formatCurrency(result.spentToday)}</span>
+              <span>{Math.round(usedShare * 100)}% do dia</span>
+            </p>
           </div>
         )}
 

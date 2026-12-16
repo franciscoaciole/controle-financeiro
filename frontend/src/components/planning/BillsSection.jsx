@@ -98,9 +98,9 @@ function BillsSection({ compact = false } = {}) {
         <button
           type="button"
           onClick={() => setModal({ bill: null })}
-          className="flex items-center gap-1.5 bg-accent text-bg rounded-[10px] px-3.5 py-2 text-[12px] font-semibold hover:opacity-90 transition"
+          className="min-h-11 flex items-center gap-1.5 bg-accent text-bg rounded-[10px] px-3.5 text-[12px] font-semibold hover:opacity-90 transition"
         >
-          <Plus size={14} /> Nova conta
+          <Plus size={14} aria-hidden="true" /> Nova conta
         </button>
       </SectionHeader>
 
@@ -171,17 +171,18 @@ function BillsSection({ compact = false } = {}) {
                       type="button"
                       onClick={() => handleUnpay(item)}
                       disabled={busy === item.id}
-                      title="Desfazer o pagamento deste mês"
-                      className="shrink-0 text-muted hover:text-text p-1.5 rounded-lg border border-panel-border transition disabled:opacity-50"
+                      aria-label={`Desfazer o pagamento de ${item.description}`}
+                      className="shrink-0 min-h-11 inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted hover:text-text px-2.5 rounded-lg border border-panel-border transition disabled:opacity-50"
                     >
-                      <Undo2 size={13} aria-label="Desfazer pagamento" />
+                      <Undo2 size={13} aria-hidden="true" /> Desfazer
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => handlePay(item)}
                       disabled={busy === item.id}
-                      className="shrink-0 text-[11.5px] font-medium px-2.5 py-1.5 rounded-lg border border-panel-border hover:border-pos/50 hover:text-pos transition disabled:opacity-50"
+                      aria-label={`Marcar ${item.description} como paga`}
+                      className="shrink-0 min-h-11 text-[11.5px] font-medium px-3 rounded-lg border border-panel-border hover:border-pos/50 hover:text-pos transition disabled:opacity-50"
                     >
                       Paguei
                     </button>

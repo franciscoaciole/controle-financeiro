@@ -1,10 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown } from 'lucide-react';
+import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useHideValues } from '../hooks/useHideValues';
 import { toggleHidden } from '../lib/privacy';
 import DigestSection from '../components/planning/DigestSection';
+import PasswordField from '../components/PasswordField';
+import { GithubIcon as Github, LinkedinIcon as Linkedin } from '../components/landing/BrandIcons';
+import { getTransactions } from '../services/transactions';
+import { changePassword, deleteAccount } from '../services/account';
+import { transactionsToCsv, downloadCsv } from '../lib/exportCsv';
+import { showToast, getErrorMessage } from '../lib/toast';
 
 const ROW = 'w-full flex items-center gap-3.5 min-h-[56px] border-b border-panel-border text-left text-[14.5px] transition hover:bg-white/[0.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60';
 
@@ -14,7 +20,36 @@ function More() {
   const navigate = useNavigate();
   const hidden = useHideValues();
   const [digestOpen, setDigestOpen] = useState(false);
+  const [open, setOpen] = useState(null); // 'password' | 'delete' | null
+  const [exporting, setExporting] = useState(false);
   const isDemo = Boolean(user?.demo);
+
+  function toggle(key) {
+    setOpen((current) => (current === key ? null : key));
+  }
+
+  async function handleExport() {
+    setExporting(true);
+    try {
+      const list = await getTransactions();
+      if (!list.length) {
+        showToast('Ainda não há transações para exportar.', 'info');
+        return;
+      }
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadCsv(transactionsToCsv(list), `finanmais-${stamp}.csv`);
+      showToast(`${list.length} transações exportadas.`, 'success');
+    } catch (error) {
+      showToast(getErrorMessage(error, 'Não deu para exportar agora.'));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function handleDeleted() {
+    await logout();
+    navigate('/', { replace: true });
+  }
 
   async function handleLogout() {
     await logout();
@@ -22,7 +57,7 @@ function More() {
   }
 
   return (
-    <div className="flex flex-1 flex-col w-full max-w-[560px]">
+    <div className="flex flex-1 flex-col w-full max-w-[760px]">
       <div className="mb-4">
         <h1 className="font-display text-[22px] font-semibold tracking-tight">Mais</h1>
         <p className="text-muted text-[12.5px] mt-1 truncate">
@@ -57,6 +92,47 @@ function More() {
           <span className="flex-1">Esconder valores</span>
           <span className="text-[12.5px] text-muted">{hidden ? 'Ligado' : 'Desligado'}</span>
         </button>
+
+        <button type="button" onClick={handleExport} disabled={exporting} className={`${ROW} disabled:opacity-60`}>
+          <Download size={19} className="text-muted" aria-hidden="true" />
+          <span className="flex-1">Exportar transações</span>
+          <span className="text-[12.5px] text-muted">{exporting ? 'Gerando…' : 'CSV'}</span>
+        </button>
+      </div>
+
+      {!isDemo && (
+        <>
+          <h2 className="mt-7 mb-1 text-[11px] uppercase tracking-[0.08em] text-muted">Conta</h2>
+          <div className="border-t border-panel-border">
+            <button type="button" onClick={() => toggle('password')} aria-expanded={open === 'password'} className={ROW}>
+              <KeyRound size={19} className="text-muted" aria-hidden="true" />
+              <span className="flex-1">Trocar senha</span>
+              <ChevronDown size={16} className={`text-muted transition ${open === 'password' ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            {open === 'password' && <ChangePasswordForm onDone={() => setOpen(null)} />}
+
+            <button type="button" onClick={() => toggle('delete')} aria-expanded={open === 'delete'} className={ROW}>
+              <Trash2 size={19} className="text-muted" aria-hidden="true" />
+              <span className="flex-1">Excluir conta</span>
+              <ChevronDown size={16} className={`text-muted transition ${open === 'delete' ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            {open === 'delete' && <DeleteAccountForm onDeleted={handleDeleted} onCancel={() => setOpen(null)} />}
+          </div>
+        </>
+      )}
+
+      <h2 className="mt-7 mb-1 text-[11px] uppercase tracking-[0.08em] text-muted">Sobre o Finan+</h2>
+      <div className="border-t border-panel-border">
+        <a href="https://github.com/franciscoaciole/controle-financeiro" target="_blank" rel="noopener noreferrer" className={ROW}>
+          <Github size={19} className="text-muted" aria-hidden="true" />
+          <span className="flex-1">Código no GitHub</span>
+          <ExternalLink size={15} className="text-muted" aria-hidden="true" />
+        </a>
+        <a href="https://www.linkedin.com/in/franciscoaciole-/" target="_blank" rel="noopener noreferrer" className={ROW}>
+          <Linkedin size={19} className="text-muted" aria-hidden="true" />
+          <span className="flex-1">Feito por Francisco Aciole</span>
+          <ExternalLink size={15} className="text-muted" aria-hidden="true" />
+        </a>
       </div>
 
       <button
@@ -68,6 +144,74 @@ function More() {
         {isDemo ? 'Sair da demonstração' : 'Sair'}
       </button>
     </div>
+  );
+}
+
+// Senha é o único campo de digitação do app: não dá para tocar ou falar um segredo.
+function ChangePasswordForm({ onDone }) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      await changePassword(current, next);
+      showToast('Senha trocada.', 'success');
+      onDone();
+    } catch (error) {
+      showToast(getErrorMessage(error, 'Não deu para trocar a senha.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3 py-4 border-b border-panel-border">
+      <PasswordField label="Senha atual" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />
+      <PasswordField label="Nova senha" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" minLength={8} maxLength={72} placeholder="Pelo menos 8 caracteres" />
+      <button type="submit" disabled={saving || next.length < 8 || !current} className="min-h-11 rounded-[10px] bg-accent text-bg font-semibold text-[14px] disabled:opacity-50 transition">
+        {saving ? 'Salvando…' : 'Salvar nova senha'}
+      </button>
+    </form>
+  );
+}
+
+// Excluir é para sempre: pede a senha (prova que é o dono) e diz o que some.
+function DeleteAccountForm({ onDeleted, onCancel }) {
+  const [password, setPassword] = useState('');
+  const [deleting, setDeleting] = useState(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setDeleting(true);
+    try {
+      await deleteAccount(password);
+      showToast('Conta excluída.', 'success');
+      await onDeleted();
+    } catch (error) {
+      showToast(getErrorMessage(error, 'Não deu para excluir a conta.'));
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3 py-4 border-b border-panel-border">
+      <p className="text-[13px] text-muted leading-relaxed">
+        Apaga a conta e todas as transações, categorias, limites e contas fixas. Não tem como desfazer.
+        Se quiser guardar os dados, exporte o CSV antes.
+      </p>
+      <PasswordField label="Confirme com sua senha" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+      <div className="flex gap-2">
+        <button type="button" onClick={onCancel} className="flex-1 min-h-11 rounded-[10px] border border-panel-border text-[14px] transition hover:bg-white/[0.03]">
+          Cancelar
+        </button>
+        <button type="submit" disabled={deleting || !password} className="flex-1 min-h-11 rounded-[10px] bg-neg text-white font-semibold text-[14px] disabled:opacity-50 transition">
+          {deleting ? 'Excluindo…' : 'Excluir para sempre'}
+        </button>
+      </div>
+    </form>
   );
 }
 

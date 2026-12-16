@@ -90,7 +90,7 @@ function Categories() {
   }
 
   return (
-    <div>
+    <div className="w-full max-w-[760px]">
       <div className="flex justify-between items-start mb-8">
         <div>
           <h1 className="font-display text-[22px] font-semibold tracking-tight">

@@ -54,7 +54,7 @@ function Dashboard() {
   const latest = transactions ? latestTransactions(transactions, 3) : [];
 
   return (
-    <div className="flex flex-1 flex-col w-full max-w-[560px]">
+    <div className="flex flex-1 flex-col w-full max-w-[760px]">
       <div className="flex items-baseline justify-between gap-3 mb-5 md:mb-6">
         <h1 className="font-display text-[22px] font-semibold tracking-tight">Hoje</h1>
         <p className="text-muted text-[12.5px]">{todayLabel()}</p>

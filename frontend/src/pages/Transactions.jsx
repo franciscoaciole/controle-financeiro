@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Upload, Search, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Upload, Search, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   getTransactions,
   createTransaction,
@@ -17,7 +17,6 @@ import {
 } from '../lib/pendingDeletes';
 import { getCategories } from '../services/categories';
 import TransactionModal from '../components/TransactionModal';
-import QuickAddSheet from '../components/QuickAddSheet';
 import TransactionList from '../components/TransactionList';
 import { onDataChanged } from '../lib/quickAddEvents';
 import ImportStatement from '../components/ImportStatement';
@@ -64,8 +63,6 @@ function Transactions() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
-  // Nova transação: registro por botões e voz. O modal antigo fica só para editar.
-  const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [filter, setFilter] = useState('ALL');
@@ -126,15 +123,9 @@ function Transactions() {
     };
   }, []);
 
-  // Atalhos vindos do Layout (N, / e B) chegam como "state" da navegação.
-  // Abrir o modal é estado: é ajustado durante a renderização, uma vez por navegação
-  // (padrão do React para reagir a uma mudança, sem setState dentro de efeito).
+  // Atalhos vindos do Layout (/ e B) chegam como "state" da navegação.
+  // O N (registrar) é tratado no próprio Layout, que abre o registro em qualquer tela.
   const shortcut = loading ? null : location.state?.action;
-  const [handledKey, setHandledKey] = useState(null);
-  if (shortcut && handledKey !== location.key) {
-    setHandledKey(location.key);
-    if (shortcut === 'new-transaction') setQuickAddOpen(true);
-  }
 
   // Dar foco num campo é efeito colateral (mexe no DOM): fica no efeito
   useEffect(() => {
@@ -143,10 +134,6 @@ function Transactions() {
     // Limpa o state para o atalho não disparar de novo ao recarregar
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   }, [shortcut, location.key, location.pathname, location.search, navigate]);
-
-  function openCreateModal() {
-    setQuickAddOpen(true);
-  }
 
   function openEditModal(transaction) {
     setEditingTransaction(transaction);
@@ -266,33 +253,25 @@ function Transactions() {
       : `em ${formatMonthKey(month)}`;
 
   return (
-    <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-start mb-6 md:mb-8">
-        <div>
+    <div className="w-full max-w-[760px]">
+      {/* Registrar fica no + (menu e barra de baixo); aqui só o que é desta tela */}
+      <div className="flex items-start justify-between gap-3 mb-5 md:mb-8">
+        <div className="min-w-0">
           <h1 className="font-display text-[22px] font-semibold tracking-tight">
-            Transações
+            Extrato
           </h1>
           <p className="text-muted text-[12.5px] mt-1">
-            Todas as suas movimentações financeiras
+            Tudo o que entrou e saiu
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <button
-            onClick={() => setImportOpen(true)}
-            className="flex items-center justify-center gap-2 bg-panel-strong border border-panel-border text-text px-4 py-3 sm:py-2.5 rounded-[10px] text-[12.5px] font-semibold w-full sm:w-auto transition hover:border-accent/60"
-          >
-            <Upload size={15} />
-            Importar extrato
-          </button>
-          <button
-            onClick={openCreateModal}
-            title="Nova transação (N)"
-            className="flex items-center justify-center gap-2 bg-accent text-bg px-4 py-3 sm:py-2.5 rounded-[10px] text-[12.5px] font-semibold w-full sm:w-auto"
-          >
-            <Plus size={15} />
-            Nova transação
-          </button>
-        </div>
+        <button
+          onClick={() => setImportOpen(true)}
+          className="shrink-0 min-h-11 flex items-center justify-center gap-2 bg-panel-strong border border-panel-border text-text px-4 rounded-[10px] text-[12.5px] font-semibold transition hover:border-accent/60"
+        >
+          <Upload size={15} aria-hidden="true" />
+          Importar
+          <span className="hidden sm:inline">extrato</span>
+        </button>
       </div>
 
       <div className="bg-panel border border-panel-border rounded-[18px] backdrop-blur-xl p-4 md:p-6">
@@ -366,7 +345,7 @@ function Transactions() {
 
         {/* Busca e filtros */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-2 pb-4 border-b border-panel-border">
-          <div className="relative flex-1 max-w-sm">
+          <div className="relative flex-1 sm:max-w-sm">
             <Search
               size={14}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
@@ -437,7 +416,7 @@ function Transactions() {
             <p className="text-[12px] text-muted mt-1">
               {searching
                 ? 'Tente outra palavra ou limpe a busca.'
-                : 'Toque no + ou em Nova transação para lançar.'}
+                : 'Toque no + para lançar.'}
             </p>
           </div>
         ) : (
@@ -461,18 +440,14 @@ function Transactions() {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
+        onDelete={(id) => {
+          setModalOpen(false);
+          handleDelete(id);
+        }}
         categories={categories}
         transaction={editingTransaction}
       />
 
-      {quickAddOpen && (
-        <QuickAddSheet
-          categories={categories}
-          transactions={transactions}
-          onClose={() => setQuickAddOpen(false)}
-          onSaved={reload}
-        />
-      )}
     </div>
   );
 }

@@ -6,8 +6,10 @@ const CATEGORY_KEYWORDS = {
   'Transporte': ['uber', '99', 'gasolina', 'combustivel', 'combustível', 'onibus', 'ônibus', 'metro', 'metrô', 'estacionamento'],
   'Moradia': ['aluguel', 'condominio', 'condomínio', 'luz', 'energia', 'agua', 'água', 'internet', 'gas', 'gás'],
   'Saúde': ['farmacia', 'farmácia', 'remedio', 'remédio', 'consulta', 'medico', 'médico', 'plano de saude', 'dentista'],
-  'Entretenimento': ['netflix', 'spotify', 'cinema', 'show', 'streaming', 'jogo', 'game'],
-  'Lazer': ['viagem', 'passeio', 'bar', 'balada', 'parque'],
+  // Assinaturas = o que cobra todo mês sozinho; Lazer = saídas e diversão avulsa
+  'Assinaturas': ['netflix', 'spotify', 'streaming', 'assinatura', 'prime video', 'disney', 'youtube premium', 'icloud'],
+  'Entretenimento': ['netflix', 'spotify', 'streaming', 'cinema', 'show', 'jogo', 'game'],
+  'Lazer': ['viagem', 'passeio', 'bar', 'balada', 'parque', 'cinema', 'show', 'jogo', 'game'],
 };
 
 export function normalize(text) {

@@ -5,7 +5,7 @@ const defaultCategories = [
   { name: 'Transporte', type: 'EXPENSE' },
   { name: 'Moradia', type: 'EXPENSE' },
   { name: 'Saúde', type: 'EXPENSE' },
-  { name: 'Entretenimento', type: 'EXPENSE' },
+  { name: 'Assinaturas', type: 'EXPENSE' },
   { name: 'Lazer', type: 'EXPENSE' },
 ];
 

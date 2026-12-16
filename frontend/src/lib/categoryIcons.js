@@ -9,6 +9,7 @@ import {
   Wallet,
   Smile,
   PawPrint,
+  Repeat,
 } from 'lucide-react';
 
 const icons = {
@@ -18,7 +19,8 @@ const icons = {
   Transporte: Car,
   Moradia: Home,
   Saúde: HeartPulse,
-  Entretenimento: Tv,
+  Assinaturas: Repeat,
+  Entretenimento: Tv, // contas antigas ainda podem ter
   Lazer: Smile,
   Pets: PawPrint,
 };

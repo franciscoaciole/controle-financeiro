@@ -15,7 +15,7 @@ function TransactionModal({ isOpen, ...props }) {
   return <TransactionForm key={props.transaction?.id ?? 'new'} {...props} />;
 }
 
-function TransactionForm({ onClose, onSave, categories, transaction }) {
+function TransactionForm({ onClose, onSave, onDelete, categories, transaction }) {
   const [description, setDescription] = useState(transaction?.description ?? '');
   const [amount, setAmount] = useState(transaction?.amount ?? '');
   const [date, setDate] = useState(
@@ -127,6 +127,16 @@ function TransactionForm({ onClose, onSave, categories, transaction }) {
         >
           {isSubmitting ? 'Salvando...' : 'Salvar'}
         </button>
+        {/* No celular a linha do extrato abre esta tela: excluir fica aqui, com Desfazer */}
+        {transaction && onDelete && (
+          <button
+            type="button"
+            onClick={() => onDelete(transaction.id)}
+            className="min-h-11 rounded-[10px] text-[13px] font-medium text-muted hover:text-neg transition"
+          >
+            Excluir transação
+          </button>
+        )}
       </form>
     </Modal>
   );

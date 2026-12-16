@@ -101,12 +101,17 @@ function Layout({ children }) {
       {/* Sidebar: só em telas médias pra cima */}
       <aside className="hidden md:flex w-[232px] flex-shrink-0 border-r border-panel-border p-[28px_18px] flex-col">
         {/* Brand */}
-        <div className="flex items-center gap-[9px] px-2 pb-8">
-          <img src="/logo.svg" alt="Finan+" className="w-9 h-9 flex-shrink-0" />
+        {/* Na demo a marca leva de volta ao site; com conta, ao Hoje */}
+        <Link
+          to={isDemo ? '/' : '/dashboard'}
+          aria-label={isDemo ? 'Voltar ao site do Finan+' : 'Finan+, ir para Hoje'}
+          className="flex items-center gap-[9px] px-2 mb-8 self-start rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+        >
+          <img src="/logo.svg" alt="" className="w-9 h-9 flex-shrink-0" />
           <span className="font-display font-semibold text-[16.5px] tracking-tight">
             Finan+
           </span>
-        </div>
+        </Link>
 
         {/* Registrar: a ação principal, em destaque */}
         <button
@@ -184,51 +189,56 @@ function Layout({ children }) {
           className="md:hidden sticky top-0 z-40 flex items-center justify-between px-4 pb-3 bg-bg/90 backdrop-blur-xl border-b border-panel-border"
           style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))' }}
         >
-          <div className="flex items-center gap-[9px]">
-            <img src="/logo.svg" alt="Finan+" className="w-8 h-8" />
+          <Link
+            to={isDemo ? '/' : '/dashboard'}
+            aria-label={isDemo ? 'Voltar ao site do Finan+' : 'Finan+, ir para Hoje'}
+            className="flex items-center gap-[9px] min-h-11 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          >
+            <img src="/logo.svg" alt="" className="w-8 h-8" />
             <span className="font-display font-semibold text-[16px] tracking-tight">
               Finan+
             </span>
-          </div>
+          </Link>
 
+          {/* Sair mora na aba Mais: aqui ficaria a um toque de distância, no canto */}
           <div className="flex items-center gap-1">
-            <PrivacyButton className="w-9 h-9 justify-center" />
-            <div className="w-8 h-8 rounded-[9px] bg-panel-strong flex items-center justify-center font-display font-semibold text-xs text-accent">
-              {initial}
-            </div>
-            <button
-              onClick={handleLogout}
-              aria-label="Sair"
-              className="w-9 h-9 flex items-center justify-center text-muted hover:text-neg transition"
+            <PrivacyButton className="w-11 h-11 justify-center" />
+            <Link
+              to="/more"
+              aria-label="Conta e ajustes"
+              className="w-11 h-11 flex items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             >
-              <LogOut size={17} />
-            </button>
+              <span className="w-8 h-8 rounded-[9px] bg-panel-strong flex items-center justify-center font-display font-semibold text-xs text-accent">
+                {initial}
+              </span>
+            </Link>
           </div>
         </header>
 
         {isDemo && (
           <div
             role="note"
-            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 md:px-10 py-2.5 border-b border-panel-border bg-lime/[0.06] text-[12px]"
+            className="flex items-center gap-x-3 px-4 md:px-10 py-2 border-b border-panel-border bg-lime/[0.06] text-[12px]"
           >
             <span className="flex items-center gap-2 text-text">
               <FlaskConical size={14} className="text-lime shrink-0" aria-hidden="true" />
-              Demonstração com dados fictícios. O que você mudar fica só nesta aba.
+              <span className="sm:hidden">Demo com dados fictícios</span>
+              <span className="hidden sm:inline">Demonstração com dados fictícios. O que você mudar fica só nesta aba.</span>
             </span>
             <span className="flex items-center gap-3 ml-auto">
               <button
                 type="button"
                 onClick={() => handleLogout('/register')}
-                className="text-lime font-medium hover:underline underline-offset-4"
+                className="min-h-9 text-lime font-medium hover:underline underline-offset-4"
               >
-                Criar minha conta
+                Criar conta
               </button>
               <button
                 type="button"
                 onClick={() => handleLogout('/')}
-                className="text-muted hover:text-text"
+                className="min-h-9 text-muted hover:text-text"
               >
-                Sair da demo
+                Sair
               </button>
             </span>
           </div>
