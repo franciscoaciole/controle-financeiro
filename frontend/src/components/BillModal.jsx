@@ -116,7 +116,7 @@ function BillForm({ bill, categories, onClose, onSave, onDelete }) {
               type="checkbox"
               checked={active}
               onChange={(e) => setActive(e.target.checked)}
-              className="w-4 h-4 accent-[#4ED9A0]"
+              className="w-4 h-4 accent-[#C8F031]"
             />
           </label>
         )}
