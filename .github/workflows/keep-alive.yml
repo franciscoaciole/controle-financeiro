@@ -16,7 +16,9 @@ permissions: {}
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
+      # Se o Render responder 429 (muitas requisições) ou der erro passageiro,
+      # o curl espera 30 s e tenta de novo, até 4 vezes, por no máximo 4 min.
       - name: Acordar o backend no Render
-        run: curl --fail --silent --show-error --max-time 90 --retry 2 https://controle-financeiro-1kk5.onrender.com/ping
+        run: curl --fail --silent --show-error --max-time 90 --retry 4 --retry-delay 30 --retry-max-time 240 https://controle-financeiro-1kk5.onrender.com/ping
