@@ -6,5 +6,7 @@ Disallow: /month
 Disallow: /more
 Disallow: /categories
 Disallow: /digest/unsubscribe
+Disallow: /esqueci-senha
+Disallow: /redefinir-senha
 
 Sitemap: https://meufinanmais.web.app/sitemap.xml
