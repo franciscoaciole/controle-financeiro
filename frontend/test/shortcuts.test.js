@@ -7,7 +7,6 @@ const key = (k, extra = {}) => ({ key: k, target: { tagName: 'BODY' }, ...extra 
 test('reconhece os atalhos, com ou sem maiúscula', () => {
   assert.equal(shortcutFor(key('n')), 'new-transaction');
   assert.equal(shortcutFor(key('N')), 'new-transaction');
-  assert.equal(shortcutFor(key('/')), 'quick-entry');
   assert.equal(shortcutFor(key('b')), 'search');
   assert.equal(shortcutFor(key('h')), 'toggle-values');
   assert.equal(shortcutFor(key('?')), 'help');

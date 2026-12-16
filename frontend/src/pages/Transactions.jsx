@@ -19,7 +19,6 @@ import { getCategories } from '../services/categories';
 import TransactionModal from '../components/TransactionModal';
 import QuickAddSheet from '../components/QuickAddSheet';
 import TransactionList from '../components/TransactionList';
-import QuickEntry from '../components/QuickEntry';
 import ImportStatement from '../components/ImportStatement';
 import { TransactionsSkeleton } from '../components/Skeleton';
 import { showToast, dismissToast, getErrorMessage } from '../lib/toast';
@@ -73,7 +72,6 @@ function Transactions() {
   const [month, setMonth] = useState(null); // definido depois do carregamento
 
   const categoryId = searchParams.get('category') || '';
-  const quickRef = useRef(null);
   const searchRef = useRef(null);
 
   // Avisos de "Desfazer" abertos nesta tela: id da transação -> id do aviso
@@ -137,7 +135,6 @@ function Transactions() {
   // Dar foco num campo é efeito colateral (mexe no DOM): fica no efeito
   useEffect(() => {
     if (!shortcut) return;
-    if (shortcut === 'quick-entry') quickRef.current?.focus();
     if (shortcut === 'search') searchRef.current?.focus();
     // Limpa o state para o atalho não disparar de novo ao recarregar
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
@@ -168,20 +165,6 @@ function Transactions() {
     } catch (error) {
       console.error('Erro ao salvar transação.');
       showToast(getErrorMessage(error, 'Não foi possível salvar a transação.'));
-    }
-  }
-
-  // Lançamento rápido: devolve true/false para o campo saber se pode limpar o texto
-  async function handleQuickCreate(data) {
-    try {
-      await createTransaction(data);
-      showToast('Transação criada.', 'success');
-      reload();
-      return true;
-    } catch (error) {
-      console.error('Erro ao criar transação.');
-      showToast(getErrorMessage(error, 'Não foi possível salvar a transação.'));
-      return false;
     }
   }
 
@@ -307,8 +290,6 @@ function Transactions() {
           </button>
         </div>
       </div>
-
-      <QuickEntry categories={categories} onCreate={handleQuickCreate} inputRef={quickRef} />
 
       <div className="bg-panel border border-panel-border rounded-[18px] backdrop-blur-xl p-4 md:p-6">
         {/* Navegação por mês + totais do período */}
