@@ -19,6 +19,9 @@ model User {
   createdAt    DateTime @default(now())
   // Resumo semanal por e-mail: só recebe quem liga (opt-in)
   weeklyDigest Boolean  @default(false)
+  // Versão da sessão: sobe ao trocar a senha ou sair de todos os aparelhos,
+  // e todo token emitido antes deixa de valer (ver authMiddleware)
+  tokenVersion Int      @default(0)
 
   categories   Category[]
   transactions Transaction[]
