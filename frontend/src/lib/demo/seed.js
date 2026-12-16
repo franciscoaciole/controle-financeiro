@@ -44,6 +44,9 @@ const BUDGETS = [
   ['Lazer', 250],
 ];
 
+// Contas fixas cadastradas: as despesas de MONTHLY (o salário fica de fora)
+const BILLS = ['Aluguel', 'Conta de luz', 'Internet fibra', 'Spotify', 'Netflix', 'Plano de saúde'];
+
 const FREELAS = ['Freela: landing page', 'Freela: ajuste em site', 'Freela: planilha automatizada'];
 
 function rng(seed) {
@@ -76,8 +79,9 @@ export function buildDemoData(now = new Date()) {
   const transactions = [];
   let next = 1;
   function add(y, m, d, description, categoryName, amount) {
+    const id = `demo-tx-${next++}`;
     transactions.push({
-      id: `demo-tx-${next++}`,
+      id,
       description,
       amount: (Math.round(amount * 100) / 100).toFixed(2),
       date: `${isoDay(y, m, d)}T00:00:00.000Z`,
@@ -85,7 +89,11 @@ export function buildDemoData(now = new Date()) {
       userId: 'demo',
       categoryId: byName[categoryName].id,
     });
+    return id;
   }
+
+  // Pagamentos das contas fixas deste mês: ligados às transações já lançadas
+  const paidThisMonth = {};
 
   // 3 meses fechados + o mês atual até hoje
   for (let offset = 3; offset >= 0; offset -= 1) {
@@ -96,7 +104,8 @@ export function buildDemoData(now = new Date()) {
 
     for (const [day, description, category, base, spread] of MONTHLY) {
       if (day > lastDay) continue;
-      add(y, m, day, description, category, base + random() * spread);
+      const id = add(y, m, day, description, category, base + random() * spread);
+      if (offset === 0) paidThisMonth[description] = id;
     }
 
     for (const [description, category, min, max, times] of DAILY) {
@@ -123,5 +132,26 @@ export function buildDemoData(now = new Date()) {
     userId: 'demo',
   }));
 
-  return { categories, transactions, budgets, nextId: next };
+  const thisMonth = `${year}-${pad(month + 1)}`;
+  const bills = [];
+  const billPayments = [];
+  BILLS.forEach((description, i) => {
+    const [dueDay, , categoryName, base] = MONTHLY.find((row) => row[1] === description);
+    const id = `demo-bill-${i + 1}`;
+    bills.push({
+      id,
+      description,
+      amount: base.toFixed(2),
+      dueDay,
+      active: true,
+      createdAt,
+      userId: 'demo',
+      categoryId: byName[categoryName].id,
+    });
+    if (paidThisMonth[description]) {
+      billPayments.push({ id: `demo-pay-${i + 1}`, billId: id, month: thisMonth, transactionId: paidThisMonth[description] });
+    }
+  });
+
+  return { categories, transactions, budgets, bills, billPayments, nextId: next };
 }

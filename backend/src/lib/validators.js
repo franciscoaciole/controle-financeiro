@@ -6,6 +6,7 @@ const AMOUNT_RANGE_TEXT = 'R$ 0,01 e R$ 99.999.999,99';
 // (o plano gratuito do Neon tem 1 GB) importando 500 linhas por vez.
 const MAX_TRANSACTIONS_PER_USER = 20000;
 const MAX_CATEGORIES_PER_USER = 50;
+const MAX_BILLS_PER_USER = 100;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 72; // o bcrypt só considera os 72 primeiros caracteres
@@ -105,6 +106,45 @@ function parseImportBatch(body) {
   return { data };
 }
 
+// Contas fixas. partial = edição: valida só o que veio.
+function parseDueDay(value) {
+  const n = typeof value === 'string' && /^\d{1,2}$/.test(value.trim()) ? Number(value) : value;
+  return Number.isInteger(n) && n >= 1 && n <= 31 ? n : null;
+}
+
+function parseBill(body, partial = false) {
+  const input = body || {};
+  const data = {};
+  const has = (key) => !partial || input[key] !== undefined;
+
+  if (has('description')) {
+    data.description = parseDescription(input.description);
+    if (!data.description) return { error: 'Informe uma descrição de até 100 caracteres.' };
+  }
+  if (has('amount')) {
+    data.amount = parseAmount(input.amount);
+    if (data.amount === null) return { error: `O valor deve estar entre ${AMOUNT_RANGE_TEXT}.` };
+  }
+  if (has('dueDay')) {
+    data.dueDay = parseDueDay(input.dueDay);
+    if (data.dueDay === null) return { error: 'O dia de vencimento deve ser de 1 a 31.' };
+  }
+  if (has('categoryId')) {
+    if (typeof input.categoryId !== 'string' || !input.categoryId) {
+      return { error: 'Categoria é obrigatória.' };
+    }
+    data.categoryId = input.categoryId;
+  }
+  if (input.active !== undefined) {
+    if (typeof input.active !== 'boolean') return { error: 'O campo ativa deve ser verdadeiro ou falso.' };
+    data.active = input.active;
+  }
+  if (partial && Object.keys(data).length === 0) {
+    return { error: 'Nada para atualizar.' };
+  }
+  return { data };
+}
+
 // Categorias
 function parseCategoryName(value) {
   if (typeof value !== 'string') return null;
@@ -145,7 +185,10 @@ module.exports = {
   MAX_IMPORT,
   MAX_TRANSACTIONS_PER_USER,
   MAX_CATEGORIES_PER_USER,
+  MAX_BILLS_PER_USER,
   parseDescription,
+  parseDueDay,
+  parseBill,
   parseAmount,
   parseDate,
   parseCategoryName,

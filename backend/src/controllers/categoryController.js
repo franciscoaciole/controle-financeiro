@@ -119,6 +119,14 @@ async function remove(req, res) {
       });
     }
 
+    // Conta fixa usa a categoria para lançar o pagamento
+    const bills = await prisma.bill.count({ where: { categoryId: id, userId } });
+    if (bills > 0) {
+      return res.status(409).json({
+        error: 'Esta categoria é usada por uma conta fixa. Mude a categoria da conta antes de apagá-la.',
+      });
+    }
+
     await prisma.category.delete({ where: { id } });
 
     return res.status(204).send();

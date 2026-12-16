@@ -5,6 +5,7 @@ import ExpenseChart from '../components/ExpenseChart';
 import CategoryDonut from '../components/CategoryDonut';
 import MonthInsight from '../components/MonthInsight';
 import BudgetCard from '../components/BudgetCard';
+import BillsDueCard from '../components/BillsDueCard';
 import { formatCurrency } from '../lib/format';
 import { DashboardSkeleton } from '../components/Skeleton';
 import { monthKeyOf, currentMonthKey } from '../lib/months';
@@ -21,6 +22,9 @@ function Dashboard() {
   const [summary, setSummary] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
+  // Pagar uma conta pelo painel cria uma transação: recarrega números e cartões
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refresh = () => setRefreshKey((k) => k + 1);
 
   useEffect(() => {
     async function loadData() {
@@ -40,7 +44,7 @@ function Dashboard() {
     }
 
     loadData();
-  }, []);
+  }, [refreshKey]);
 
   if (loading) {
     return <DashboardSkeleton />;
@@ -122,7 +126,8 @@ function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-[18px] mb-4 md:mb-[18px]">
-        <BudgetCard monthLabel={monthLabel} />
+        <BudgetCard monthLabel={monthLabel} refreshKey={refreshKey} />
+        <BillsDueCard refreshKey={refreshKey} onChange={refresh} />
       </div>
 
       <ExpenseChart data={summary?.dailyData || []} dayTotals={dailyTotals(transactions)} />

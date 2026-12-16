@@ -3,7 +3,7 @@ function SectionHeader({ id, icon: Icon, title, description, children }) {
   return (
     <div className="flex items-start justify-between gap-4 mb-5">
       <div className="min-w-0">
-        <h2 id={id} className="font-display text-[16px] font-semibold tracking-tight flex items-center gap-2">
+        <h2 id={id} className="scroll-mt-6 font-display text-[16px] font-semibold tracking-tight flex items-center gap-2">
           <Icon size={16} className="text-accent" aria-hidden="true" />
           {title}
         </h2>

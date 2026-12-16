@@ -4,6 +4,7 @@
 import { buildDemoData } from './seed.js';
 import { parseMonth, currentMonthKey, buildMonthStats, buildSummaryText } from './monthSummary.js';
 import { buildBudgetReport } from './budgets.js';
+import { buildBillsOverview, nextOccurrence, demoToday } from './bills.js';
 
 const MAX_IMPORT = 500;
 const MAX_AMOUNT = 99999999.99;
@@ -122,6 +123,51 @@ function budgetReport(db, monthKey, now) {
   return { status: 200, data: { month: monthKey, ongoing, ...buildBudgetReport(budgets, spent, progress) } };
 }
 
+const MAX_BILLS = 100;
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function billWithCategory(db, bill) {
+  const category = db.categories.find((c) => c.id === bill.categoryId);
+  return { ...bill, category: category ? { id: category.id, name: category.name } : null };
+}
+
+function billsOverview(db, now) {
+  const bills = (db.bills || []).map((b) => billWithCategory(db, b));
+  return buildBillsOverview(bills, db.billPayments || [], demoToday(now));
+}
+
+// Mesmas regras do parseBill do servidor
+function validateBill(db, body, partial) {
+  const data = {};
+  const has = (key) => !partial || body[key] !== undefined;
+  if (has('description')) {
+    data.description = parseDescription(body.description);
+    if (!data.description) return { error: 'Informe uma descrição de até 100 caracteres.' };
+  }
+  if (has('amount')) {
+    const amount = parseAmount(body.amount);
+    if (amount === null) return { error: 'O valor deve estar entre R$ 0,01 e R$ 99.999.999,99.' };
+    data.amount = amount.toFixed(2);
+  }
+  if (has('dueDay')) {
+    const day = Number(body.dueDay);
+    if (!Number.isInteger(day) || day < 1 || day > 31) return { error: 'O dia de vencimento deve ser de 1 a 31.' };
+    data.dueDay = day;
+  }
+  if (has('categoryId')) {
+    const category = db.categories.find((c) => c.id === body.categoryId);
+    if (!category) return { error: 'Categoria não encontrada.', status: 404 };
+    if (category.type !== 'EXPENSE') return { error: 'Conta fixa só pode usar categoria de despesa.' };
+    data.categoryId = body.categoryId;
+  }
+  if (body.active !== undefined) {
+    if (typeof body.active !== 'boolean') return { error: 'O campo ativa deve ser verdadeiro ou falso.' };
+    data.active = body.active;
+  }
+  if (partial && Object.keys(data).length === 0) return { error: 'Nada para atualizar.' };
+  return { data };
+}
+
 function nextId(db, prefix) {
   return [`demo-${prefix}-${db.nextId}`, { ...db, nextId: db.nextId + 1 }];
 }
@@ -212,7 +258,12 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
     const current = db.transactions.find((t) => t.id === id);
     if (!current) return fail(404, 'Transação não encontrada.', db);
     if (method === 'DELETE') {
-      return ok(204, '', { ...db, transactions: db.transactions.filter((t) => t.id !== id) });
+      return ok(204, '', {
+        ...db,
+        transactions: db.transactions.filter((t) => t.id !== id),
+        // apagar a transação de um pagamento desfaz o pagamento (cascade no servidor)
+        billPayments: (db.billPayments || []).filter((p) => p.transactionId !== id),
+      });
     }
     if (method === 'PUT') {
       const parsed = validateTransaction(db, body, true);
@@ -246,6 +297,13 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
     const current = db.categories.find((c) => c.id === id);
     if (!current) return fail(404, 'Categoria não encontrada.', db);
     if (method === 'DELETE') {
+      if ((db.bills || []).some((b) => b.categoryId === id)) {
+        return fail(
+          409,
+          'Esta categoria é usada por uma conta fixa. Mude a categoria da conta antes de apagá-la.',
+          db,
+        );
+      }
       if (db.transactions.some((t) => t.categoryId === id)) {
         return fail(
           409,
@@ -298,6 +356,93 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
     if (method === 'DELETE') {
       if (!budgets.some((b) => b.categoryId === categoryId)) return fail(404, 'Orçamento não encontrado.', db);
       return ok(204, '', { ...db, budgets: budgets.filter((b) => b.categoryId !== categoryId) });
+    }
+  }
+
+  // ---- Contas fixas ----
+  if (path === '/bills' && method === 'GET') return ok(200, billsOverview(db, now), db);
+
+  if (path === '/bills' && method === 'POST') {
+    const parsed = validateBill(db, body, false);
+    if (parsed.error) return fail(parsed.status || 400, parsed.error, db);
+    if ((db.bills || []).length >= MAX_BILLS) return fail(409, 'Limite de contas fixas atingido.', db);
+    let id;
+    [id, db] = nextId(db, 'bill');
+    const bill = { id, ...parsed.data, active: true, createdAt: stamp, userId: 'demo' };
+    db = { ...db, bills: [...(db.bills || []), bill] };
+    return ok(201, billWithCategory(db, bill), db);
+  }
+
+  const payMatch = path.match(/^\/bills\/([^/]+)\/pay(?:\/([^/]+))?$/);
+  if (payMatch) {
+    const id = decodeURIComponent(payMatch[1]);
+    const bill = (db.bills || []).find((b) => b.id === id);
+    if (!bill) return fail(404, 'Conta fixa não encontrada.', db);
+    const payments = db.billPayments || [];
+
+    if (method === 'POST' && !payMatch[2]) {
+      const today = demoToday(now);
+      const month =
+        body.month ??
+        nextOccurrence(bill, new Set(payments.filter((p) => p.billId === id).map((p) => p.month)), today).month;
+      if (!MONTH_RE.test(month)) return fail(400, 'Mês inválido. Use o formato AAAA-MM.', db);
+      if (payments.some((p) => p.billId === id && p.month === month)) {
+        return fail(409, 'Essa conta já está paga nesse mês.', db);
+      }
+      const amount = body.amount === undefined ? Number(bill.amount) : parseAmount(body.amount);
+      if (amount === null) return fail(400, 'O valor deve estar entre R$ 0,01 e R$ 99.999.999,99.', db);
+      const date = body.date === undefined ? today.toISOString() : parseDate(body.date);
+      if (!date) return fail(400, 'Data inválida.', db);
+
+      let txId;
+      let payId;
+      [txId, db] = nextId(db, 'tx');
+      [payId, db] = nextId(db, 'pay');
+      const transaction = {
+        id: txId,
+        description: bill.description,
+        amount: amount.toFixed(2),
+        date,
+        createdAt: stamp,
+        userId: 'demo',
+        categoryId: bill.categoryId,
+      };
+      const payment = { id: payId, billId: id, month, transactionId: txId, paidAt: stamp };
+      db = { ...db, transactions: [transaction, ...db.transactions], billPayments: [...payments, payment] };
+      return ok(201, { payment, transaction }, db);
+    }
+
+    if (method === 'DELETE' && payMatch[2]) {
+      const month = decodeURIComponent(payMatch[2]);
+      const payment = payments.find((p) => p.billId === id && p.month === month);
+      if (!payment) return fail(404, 'Pagamento não encontrado.', db);
+      return ok(204, '', {
+        ...db,
+        transactions: db.transactions.filter((t) => t.id !== payment.transactionId),
+        billPayments: payments.filter((p) => p !== payment),
+      });
+    }
+  }
+
+  const billMatch = path.match(/^\/bills\/([^/]+)$/);
+  if (billMatch) {
+    const id = decodeURIComponent(billMatch[1]);
+    const current = (db.bills || []).find((b) => b.id === id);
+    if (!current) return fail(404, 'Conta fixa não encontrada.', db);
+    if (method === 'PUT') {
+      const parsed = validateBill(db, body, true);
+      if (parsed.error) return fail(parsed.status || 400, parsed.error, db);
+      const updated = { ...current, ...parsed.data };
+      db = { ...db, bills: db.bills.map((b) => (b.id === id ? updated : b)) };
+      return ok(200, billWithCategory(db, updated), db);
+    }
+    if (method === 'DELETE') {
+      // as transações já lançadas ficam; só os vínculos de pagamento somem
+      return ok(204, '', {
+        ...db,
+        bills: db.bills.filter((b) => b.id !== id),
+        billPayments: (db.billPayments || []).filter((p) => p.billId !== id),
+      });
     }
   }
 

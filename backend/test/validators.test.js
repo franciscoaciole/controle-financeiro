@@ -133,3 +133,15 @@ test('parseDate aceita ano bissexto, limites da faixa e horário ISO', () => {
   assert.equal(parseDate('2026-11-05T12:30:00.000Z').toISOString(), '2026-11-05T12:30:00.000Z');
   assert.equal(parseDate(' 2026-11-05 ').toISOString(), '2026-11-05T00:00:00.000Z');
 });
+
+test('parseBill: valida conta fixa nova e edição parcial', () => {
+  const { parseBill } = require('../src/lib/validators');
+  assert.deepEqual(parseBill({ description: ' Luz ', amount: '150.5', dueDay: 31, categoryId: 'c' }), {
+    data: { description: 'Luz', amount: 150.5, dueDay: 31, categoryId: 'c' },
+  });
+  assert.ok(parseBill({ description: 'Luz', amount: 10, dueDay: 0, categoryId: 'c' }).error);
+  assert.ok(parseBill({ description: 'Luz', amount: 10, dueDay: 2.5, categoryId: 'c' }).error);
+  assert.deepEqual(parseBill({ active: false }, true), { data: { active: false } });
+  assert.ok(parseBill({ active: 'no' }, true).error);
+  assert.ok(parseBill({}, true).error);
+});
