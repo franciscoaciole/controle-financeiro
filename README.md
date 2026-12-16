@@ -4,7 +4,7 @@
 
 Aplicação web full stack de controle financeiro pessoal. Registre receitas e despesas, organize por categorias e acompanhe a evolução do saldo em um painel visual.
 
-**Acesse:** https://meufinanmais.web.app (cópia na Vercel: https://meufinanmais.vercel.app)
+**Acesse:** https://meufinanmais.web.app (o antigo endereço na Vercel redireciona para cá)
 
 > **Como testar:** clique em **Ver demo** na página inicial (ou abra `/demo`). A demonstração abre na hora, com quatro meses de dados fictícios, e tudo o que você mudar fica só no seu navegador. Para usar de verdade, crie uma conta em "Criar conta"; ela já nasce com as categorias padrão (Salário, Alimentação, Transporte, Moradia, Saúde, Assinaturas e Lazer).
 >
@@ -63,7 +63,7 @@ O app é responsivo e pode ser instalado na tela de início.
 
 **Banco de dados:** PostgreSQL (Neon)
 
-**Deploy:** Firebase Hosting (frontend, com cópia na Vercel) e Render (backend)
+**Deploy:** Firebase Hosting (frontend, publicado pelo GitHub Actions depois dos testes) e Render (backend)
 
 ## Arquitetura
 
@@ -107,11 +107,17 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - Nomes de categoria e descrições de contas são escapados no HTML do e-mail
 - Variáveis sensíveis fora do repositório
 
+## Testes
+
+- **Unitários** (`npm test` no backend e no frontend): validações, importação, resumo do mês, IA simulada, leitores de extrato e da frase falada. Rodam com o banco simulado, em menos de 1 segundo.
+- **Integração** (`npm run test:integration` no backend): sobem a API de verdade contra um PostgreSQL com as migrações aplicadas e passam pelos fluxos que importam: cadastro e login, sessão encerrada, categorias, lançamentos (criar, editar, apagar, filtros por mês), resumo, importação tudo-ou-nada e contas fixas. Pegam o que o banco simulado esconde: consultas erradas, travas do banco (pagar a mesma conta duas vezes no mês) e apagar em cascata. Para rodar no computador, aponte `INTEGRATION_DATABASE_URL` para um Postgres local; os testes recusam qualquer banco que não seja `localhost`, porque apagam os dados.
+- **CI:** o GitHub Actions roda tudo a cada push (com um Postgres 16 descartável para a integração). O site só é publicado no Firebase depois que os testes passam na `main`.
+
 ## Limitações e próximos passos
 
 - O token fica no `localStorage`; "Sair de todos os aparelhos" e a troca de senha invalidam as sessões abertas, mas um cookie `httpOnly` ainda seria mais seguro
 - Não há recuperação de senha nem confirmação de e-mail (dependem de um domínio próprio para enviar e-mails)
-- Os testes automatizados cobrem as validações, a importação e o resumo do mês no backend (incluindo a integração com a IA, simulada) (com o banco simulado) e os leitores de texto do frontend (lançamento rápido e extratos); ainda não cobrem as rotas contra um banco real nem os componentes de tela
+- Os testes ainda não cobrem os componentes de tela (só as regras em `src/lib`)
 - A importação foi testada com amostras nos formatos mais comuns (OFX, CSV de conta e de fatura de cartão, CSV com débito/crédito); cada banco tem suas particularidades e alguns formatos podem precisar de ajuste
 - Próximos passos: detecção automática de gastos recorrentes e sugestão de contas fixas a partir do extrato
 

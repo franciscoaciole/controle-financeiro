@@ -21,11 +21,10 @@ const app = express();
 app.set('trust proxy', 1);
 
 // Cabeçalhos de segurança. A política "cross-origin" é necessária porque
-// o frontend (Vercel) e a API (Render) ficam em domínios diferentes
+// o frontend (Firebase) e a API (Render) ficam em domínios diferentes
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 const allowedOrigins = [
-  'https://meufinanmais.vercel.app',
   // Firebase Hosting (os dois endereços que o Firebase dá ao site)
   'https://meufinanmais.web.app',
   'https://meufinanmais.firebaseapp.com',

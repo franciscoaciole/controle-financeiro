@@ -1,0 +1,67 @@
+name: Publicar o site (Firebase)
+
+# Publica o frontend em https://meufinanmais.web.app, o endereço oficial.
+# Só roda depois que o workflow "Testes" termina com sucesso na main:
+# código que quebrou teste não chega a quem usa.
+#
+# Precisa do segredo FIREBASE_SERVICE_ACCOUNT_MEUFINANMAIS no repositório
+# (Settings > Secrets and variables > Actions). Sem ele, só avisa e termina.
+on:
+  workflow_run:
+    workflows: [Testes]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Dois deploys seguidos: o mais novo espera o anterior terminar
+concurrency:
+  group: firebase-live
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Conferir o segredo do Firebase
+        id: secret
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MEUFINANMAIS }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::warning::FIREBASE_SERVICE_ACCOUNT_MEUFINANMAIS não configurado; site não publicado."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+        working-directory: .
+      - uses: actions/checkout@v4
+        if: steps.secret.outputs.ok == 'true'
+        with:
+          # exatamente o commit que passou nos testes
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        if: steps.secret.outputs.ok == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        if: steps.secret.outputs.ok == 'true'
+      - name: Publicar no canal principal (live)
+        if: steps.secret.outputs.ok == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MEUFINANMAIS }}
+          projectId: meufinanmais
+          channelId: live
+          entryPoint: frontend
