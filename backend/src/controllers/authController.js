@@ -3,6 +3,7 @@ const defaultCategories = require('../lib/defaultCategories');
 const { signSession } = require('../lib/session');
 const bcrypt = require('bcryptjs');
 const { parseRegister, MAX_PASSWORD } = require('../lib/validators');
+const { isPwnedPassword, PWNED_MESSAGE } = require('../lib/pwned');
 
 // Hash falso, usado quando o email não existe: assim o login leva o mesmo
 // tempo nos dois casos e ninguém descobre quais emails têm conta
@@ -17,6 +18,12 @@ async function register(req, res) {
     return res.status(400).json({ error: parsed.error });
   }
   const { name, email, password } = parsed.data;
+
+  // Recusa senha vazada antes de olhar o email: a resposta não depende
+  // de a conta existir, então não revela quem tem cadastro
+  if (await isPwnedPassword(password)) {
+    return res.status(400).json({ error: PWNED_MESSAGE });
+  }
 
   try {
     const passwordHash = await bcrypt.hash(password, 10);
