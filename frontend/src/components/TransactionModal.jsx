@@ -113,7 +113,7 @@ function TransactionForm({ onClose, onSave, categories, transaction }) {
             ))}
           </select>
           {wasSuggested && (
-            <span className="flex items-center gap-1.5 text-[11px] text-pos px-1">
+            <span className="flex items-center gap-1.5 text-[11px] text-lime px-1">
               <Sparkles size={11} />
               Categoria sugerida automaticamente
             </span>

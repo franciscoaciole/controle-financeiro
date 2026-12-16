@@ -23,7 +23,7 @@ function AuthLayout({ title, subtitle, children, footer }) {
 
           <h1 className="font-display text-[30px] font-semibold tracking-tight">
             {title}
-            <span className="text-pos">.</span>
+            <span className="text-lime">.</span>
           </h1>
           <p className="text-muted text-[13px] mt-2 mb-8">{subtitle}</p>
 

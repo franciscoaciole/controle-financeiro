@@ -157,7 +157,7 @@ function LiveEntry() {
           <span className="flex gap-1.5" aria-hidden="true">
             <span className="w-2 h-2 rounded-full bg-white/10" />
             <span className="w-2 h-2 rounded-full bg-white/10" />
-            <span className="w-2 h-2 rounded-full bg-pos/70" />
+            <span className="w-2 h-2 rounded-full bg-lime/70" />
           </span>
         </div>
 
@@ -171,7 +171,7 @@ function LiveEntry() {
           <label htmlFor="live-entry" className="sr-only">
             Experimente: escreva um gasto do jeito que você fala
           </label>
-          <div className="relative flex items-center gap-2 rounded-[14px] border border-white/10 bg-white/[0.04] focus-within:border-pos/50 transition px-4">
+          <div className="relative flex items-center gap-2 rounded-[14px] border border-white/10 bg-white/[0.04] focus-within:border-lime/50 transition px-4">
             <input
               id="live-entry"
               value={input}
@@ -191,13 +191,13 @@ function LiveEntry() {
                 className="pointer-events-none absolute left-4 text-base sm:text-[15px] text-muted"
               >
                 {focused ? 'escreva um gasto…' : typed}
-                {!focused && <span className="caret ml-px text-pos">|</span>}
+                {!focused && <span className="caret ml-px text-lime">|</span>}
               </span>
             )}
             <button
               type="submit"
               aria-label="Lançar"
-              className="shrink-0 w-8 h-8 rounded-[9px] flex items-center justify-center bg-pos text-bg transition hover:opacity-90 disabled:opacity-30"
+              className="shrink-0 w-8 h-8 rounded-[9px] flex items-center justify-center bg-lime text-bg transition hover:opacity-90 disabled:opacity-30"
               disabled={!input.trim()}
             >
               <CornerDownLeft size={15} />
@@ -212,7 +212,7 @@ function LiveEntry() {
               <span className="px-2 py-1 rounded-md bg-white/[0.05] text-text">{preview.description}</span>
               <span className="px-2 py-1 rounded-md bg-neg/10 text-neg">{formatCurrency(preview.amount)}</span>
               <span className="px-2 py-1 rounded-md bg-white/[0.05] text-muted">{formatISODate(preview.date)}</span>
-              <span className="px-2 py-1 rounded-md bg-pos/10 text-pos">
+              <span className="px-2 py-1 rounded-md bg-lime/10 text-lime">
                 {byId[preview.categoryId]?.name || 'sem categoria'}
               </span>
             </div>
@@ -241,10 +241,10 @@ function LiveEntry() {
               const hit = name === lastCategory;
               return (
                 <li key={name} className="grid grid-cols-[92px_1fr_auto] items-center gap-3 text-[11.5px]">
-                  <span className={hit ? 'text-pos' : 'text-muted'}>{name}</span>
+                  <span className={hit ? 'text-lime' : 'text-muted'}>{name}</span>
                   <span className="h-[6px] rounded-full bg-white/[0.05] overflow-hidden">
                     <span
-                      className={`block h-full rounded-full transition-[width] duration-700 ease-out ${hit ? 'bg-pos' : 'bg-accent/60'}`}
+                      className={`block h-full rounded-full transition-[width] duration-700 ease-out ${hit ? 'bg-lime' : 'bg-accent/60'}`}
                       style={{ width: `${Math.max(4, (value / maxBar) * 100)}%` }}
                     />
                   </span>
@@ -255,7 +255,7 @@ function LiveEntry() {
           </ul>
 
           {lastEntry && (
-            <div key={lastEntry.id} className="entry-in mt-4 flex items-center justify-between rounded-[12px] border border-pos/20 bg-pos/[0.06] px-3.5 py-2.5 text-[12px]">
+            <div key={lastEntry.id} className="entry-in mt-4 flex items-center justify-between rounded-[12px] border border-lime/20 bg-lime/[0.06] px-3.5 py-2.5 text-[12px]">
               <span className="truncate">
                 {lastEntry.description} <span className="text-muted">· {lastCategory}</span>
               </span>
@@ -274,7 +274,7 @@ function LiveEntry() {
 
       {/* Cartão de vidro flutuante: o resumo por IA */}
       <div className="float-slow hidden sm:block relative ml-auto mt-5 sm:mr-[-1.5rem] lg:mr-[-4rem] w-[230px] rounded-[16px] border border-white/10 bg-white/[0.06] backdrop-blur-xl p-3.5 shadow-2xl">
-        <p className="flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.14em] uppercase text-pos">
+        <p className="flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.14em] uppercase text-lime">
           <Sparkles size={11} aria-hidden="true" /> Resumo do mês · IA
         </p>
         <p className="mt-1.5 text-[11.5px] leading-snug text-text/85">

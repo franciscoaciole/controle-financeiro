@@ -209,17 +209,17 @@ function Layout({ children }) {
         {isDemo && (
           <div
             role="note"
-            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 md:px-10 py-2.5 border-b border-panel-border bg-pos/[0.06] text-[12px]"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 md:px-10 py-2.5 border-b border-panel-border bg-lime/[0.06] text-[12px]"
           >
             <span className="flex items-center gap-2 text-text">
-              <FlaskConical size={14} className="text-pos shrink-0" aria-hidden="true" />
+              <FlaskConical size={14} className="text-lime shrink-0" aria-hidden="true" />
               Demonstração com dados fictícios. O que você mudar fica só nesta aba.
             </span>
             <span className="flex items-center gap-3 ml-auto">
               <button
                 type="button"
                 onClick={() => handleLogout('/register')}
-                className="text-pos font-medium hover:underline underline-offset-4"
+                className="text-lime font-medium hover:underline underline-offset-4"
               >
                 Criar minha conta
               </button>

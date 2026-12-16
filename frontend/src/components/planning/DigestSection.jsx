@@ -17,7 +17,7 @@ function Switch({ checked, onChange, disabled, label }) {
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative w-11 h-6 rounded-full border transition shrink-0 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
-        checked ? 'bg-pos/80 border-pos/60' : 'bg-panel-strong border-panel-border'
+        checked ? 'bg-lime/80 border-lime/60' : 'bg-panel-strong border-panel-border'
       }`}
     >
       <span
