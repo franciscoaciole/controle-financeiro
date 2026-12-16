@@ -138,7 +138,7 @@ function Dashboard() {
         type="button"
         onClick={() => setQuickAdd({ type: 'EXPENSE', voice: false })}
         aria-label="Registrar gasto"
-        className="md:hidden fixed right-4 z-30 w-14 h-14 rounded-full bg-accent text-bg shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center transition active:scale-95"
+        className="md:hidden fixed right-4 z-30 w-14 h-14 rounded-[16px] bg-accent text-bg flex items-center justify-center transition active:scale-95"
         style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 84px)' }}
       >
         <Plus size={24} aria-hidden="true" />

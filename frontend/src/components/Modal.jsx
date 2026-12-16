@@ -72,7 +72,7 @@ function Modal({
         tabIndex={-1}
         className={`w-full backdrop-blur-xl border border-panel-border outline-none ${
           variant === 'sheet'
-            ? 'bg-[#101015] rounded-t-[22px] sm:rounded-[18px] sheet-in max-h-[92dvh] overflow-y-auto'
+            ? 'bg-[#111115] rounded-t-[18px] sm:rounded-[14px] sheet-in max-h-[92dvh] overflow-y-auto'
             : 'bg-panel rounded-[18px]'
         } ${className}`}
         style={variant === 'sheet' ? { paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 1.25rem)' } : undefined}
