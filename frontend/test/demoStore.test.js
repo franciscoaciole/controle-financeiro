@@ -179,3 +179,30 @@ test('resumo semanal da demo: liga, desliga e monta a prévia sem enviar nada', 
   assert.ok(res.data.sections.some((s) => s.title === 'Contas desta semana'));
   assert.ok(res.data.sections.some((s) => s.title === 'Orçamento do mês'));
 });
+
+test('lista filtra por mês, intervalo e limite, como o back', () => {
+  const db = handleDemoRequest(null, { method: 'get', url: '/transactions' }, NOW).db;
+  const get = (params) => handleDemoRequest(db, { method: 'get', url: '/transactions', params }, NOW);
+
+  const all = get().data;
+  const month = all[0].date.slice(0, 7);
+  const byMonth = get({ month }).data;
+  assert.ok(byMonth.length > 0);
+  assert.ok(byMonth.every((t) => t.date.slice(0, 7) === month));
+
+  const day = all[0].date.slice(0, 10);
+  assert.ok(get({ from: day, to: day }).data.every((t) => t.date.slice(0, 10) === day));
+
+  assert.deepEqual(get({ limit: 3 }).data.map((t) => t.id), all.slice(0, 3).map((t) => t.id));
+  assert.equal(get({ month: '2026-13' }).status, 400);
+  assert.equal(get({ limit: 500 }).status, 400);
+});
+
+test('resumo traz entradas e saídas do dia e os meses com lançamento', () => {
+  const { data } = handleDemoRequest(null, { method: 'get', url: '/transactions/summary' }, NOW);
+  assert.ok(data.months.length > 0);
+  assert.deepEqual([...data.months].sort().reverse(), data.months);
+  const last = data.dailyData[data.dailyData.length - 1];
+  assert.equal(typeof last.income, 'number');
+  assert.equal(typeof last.expense, 'number');
+});

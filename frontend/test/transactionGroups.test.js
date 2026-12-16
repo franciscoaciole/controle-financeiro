@@ -4,7 +4,6 @@ import {
   dayKeyOf,
   filterTransactions,
   groupByDay,
-  dailyTotals,
   sumTransactions,
   dayLabel,
   restoreTransaction,
@@ -52,12 +51,6 @@ test('agrupa por dia, do mais recente para o mais antigo, com o saldo do dia', (
   assert.equal(groups[1].items.length, 2);
   assert.equal(groups[1].net, 4987.5);
   assert.equal(groups[0].net, -25.9);
-});
-
-test('totais por dia para o gráfico', () => {
-  const totals = dailyTotals(list);
-  assert.deepEqual(totals['2026-10-05'], { income: 5000, expense: 12.5 });
-  assert.deepEqual(totals['2026-10-25'], { income: 0, expense: 25.9 });
 });
 
 test('soma entradas, saídas e saldo', () => {

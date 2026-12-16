@@ -8,7 +8,8 @@ import { Skeleton } from '../components/Skeleton';
 import { CategoryIcon } from '../lib/categoryIcons';
 import { formatCurrency } from '../lib/format';
 import { dueLabel, nextBill } from '../lib/bills';
-import { dayKeyOf, dayLabel, latestTransactions } from '../lib/transactionGroups';
+import { dayKeyOf, dayLabel } from '../lib/transactionGroups';
+import { currentMonthKey } from '../lib/months';
 import { openQuickAdd, onDataChanged } from '../lib/quickAddEvents';
 import { showToast, getErrorMessage } from '../lib/toast';
 
@@ -23,7 +24,9 @@ function todayLabel() {
 // Hoje: cabe numa tela de celular sem rolar.
 // O número do dia manda; abaixo, só a próxima conta e os 3 últimos lançamentos.
 function Dashboard() {
+  // Só o mês corrente (para o valor do dia) e os 3 últimos, nunca o histórico todo
   const [transactions, setTransactions] = useState(null);
+  const [latest, setLatest] = useState(null);
   const [bills, setBills] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -32,11 +35,16 @@ function Dashboard() {
 
   useEffect(() => {
     let alive = true;
-    getTransactions()
-      .then((data) => alive && setTransactions(data))
+    Promise.all([getTransactions({ month: currentMonthKey() }), getTransactions({ limit: 3 })])
+      .then(([month, last]) => {
+        if (!alive) return;
+        setTransactions(month);
+        setLatest(last.slice(0, 3));
+      })
       .catch((error) => {
         if (!alive) return;
         setTransactions([]);
+        setLatest([]);
         showToast(getErrorMessage(error, 'Não foi possível carregar o Hoje.'));
       });
     getBills()
@@ -48,10 +56,9 @@ function Dashboard() {
     };
   }, [refreshKey]);
 
-  const loading = transactions === null || bills === null;
+  const loading = transactions === null || latest === null || bills === null;
   const pendingBills = bills ? Number(bills.totals?.pendingTotal) || 0 : null;
   const bill = bills ? nextBill(bills.items) : null;
-  const latest = transactions ? latestTransactions(transactions, 3) : [];
 
   return (
     <div className="flex flex-1 flex-col w-full max-w-[760px]">
@@ -95,7 +102,7 @@ function Dashboard() {
               <Skeleton key={i} className="h-11 w-full" />
             ))}
           </div>
-        ) : latest.length === 0 ? (
+        ) : (latest || []).length === 0 ? (
           <p className="text-muted text-[13px] py-4">Nada registrado ainda. Toque no + para lançar o primeiro gasto.</p>
         ) : (
           <ul>

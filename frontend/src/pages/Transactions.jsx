@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Upload, Search, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
+  getSummary,
   getTransactions,
   createTransaction,
   updateTransaction,
@@ -20,11 +21,10 @@ import TransactionModal from '../components/TransactionModal';
 import TransactionList from '../components/TransactionList';
 import { onDataChanged } from '../lib/quickAddEvents';
 import ImportStatement from '../components/ImportStatement';
-import { TransactionsSkeleton } from '../components/Skeleton';
+import { TransactionsSkeleton, ListSkeleton } from '../components/Skeleton';
 import { showToast, dismissToast, getErrorMessage } from '../lib/toast';
 import { formatCurrency } from '../lib/format';
 import {
-  monthKeyOf,
   currentMonthKey,
   shiftMonth,
   formatMonthKey,
@@ -46,12 +46,12 @@ const TYPE_FILTERS = [
 
 // Mês inicial: o da URL (vindo do Dashboard), senão o mês atual se tiver
 // lançamentos, senão o mês mais recente com lançamentos.
-function initialMonth(param, transactions) {
+// months: meses com lançamentos, do mais recente para o mais antigo.
+function initialMonth(param, months) {
   if (param === 'all' || isValidMonthKey(param)) return param;
   const current = currentMonthKey();
-  const months = transactions.map((t) => monthKeyOf(t.date)).filter(Boolean).sort();
   if (months.length === 0 || months.includes(current)) return current;
-  return months[months.length - 1];
+  return months[0];
 }
 
 function Transactions() {
@@ -59,9 +59,11 @@ function Transactions() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [transactions, setTransactions] = useState([]);
+  // A tela carrega um mês por vez. O histórico inteiro só vem em "Ver todos"
+  // ou durante uma busca. key diz de qual pedido é a lista guardada.
+  const [list, setList] = useState({ key: null, items: [] });
+  const [months, setMonths] = useState(null); // meses com lançamentos
   const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
@@ -81,36 +83,56 @@ function Transactions() {
   // Registrar pelo + do menu também atualiza o Extrato
   useEffect(() => onDataChanged(() => setReloadKey((k) => k + 1)), []);
 
+  // Meses com lançamentos (vem somado do banco) e categorias
   useEffect(() => {
     let ignore = false;
-
-    async function load() {
-      try {
-        const [transactionsData, categoriesData] = await Promise.all([
-          getTransactions(),
-          getCategories(),
-        ]);
+    Promise.all([getSummary(), getCategories()])
+      .then(([summary, categoriesData]) => {
         if (ignore) return;
-        // Quem está no prazo do "Desfazer" continua escondido mesmo após recarregar
-        const visible = transactionsData.filter((t) => !isDeletePending(t.id));
-        setTransactions(visible);
+        const keys = summary?.months || [];
+        setMonths(keys);
         setCategories(categoriesData);
-        setMonth((m) => m ?? initialMonth(searchParams.get('month'), visible));
-      } catch (error) {
-        console.error('Erro ao carregar dados.');
+        setMonth((m) => m ?? initialMonth(searchParams.get('month'), keys));
+      })
+      .catch((error) => {
+        if (ignore) return;
         showToast(getErrorMessage(error, 'Não foi possível carregar as transações.'));
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    }
-
-    load();
+        setMonths([]);
+        setMonth((m) => m ?? initialMonth(searchParams.get('month'), []));
+      });
     return () => {
       ignore = true;
     };
     // searchParams só é lido na primeira carga, para definir o mês inicial
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reloadKey]);
+
+  const searching = query.trim().length > 0;
+  // O que precisa estar carregado: o mês aberto, ou tudo (busca e "Ver todos")
+  const scope = month === null ? null : searching || month === 'all' ? 'all' : month;
+
+  useEffect(() => {
+    if (scope === null) return undefined;
+    let ignore = false;
+    getTransactions(scope === 'all' ? undefined : { month: scope })
+      .then((data) => {
+        if (ignore) return;
+        // Quem está no prazo do "Desfazer" continua escondido mesmo após recarregar
+        setList({ key: scope, items: data.filter((t) => !isDeletePending(t.id)) });
+      })
+      .catch((error) => {
+        if (ignore) return;
+        setList({ key: scope, items: [] });
+        showToast(getErrorMessage(error, 'Não foi possível carregar as transações.'));
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [scope, reloadKey]);
+
+  const transactions = list.items;
+  const listLoading = list.key !== scope;
+  const loading = months === null || month === null;
 
   // Ao sair da tela, as exclusões pendentes são enviadas na hora
   // (ao sair da conta, o logout já enviou antes de apagar o token)
@@ -183,7 +205,7 @@ function Transactions() {
       const transaction = transactions.find((t) => t.id === id);
       if (!transaction) return;
 
-      setTransactions((list) => list.filter((t) => t.id !== id));
+      setList((l) => ({ ...l, items: l.items.filter((t) => t.id !== id) }));
 
       scheduleDelete(id, {
         delay: UNDO_MS,
@@ -195,7 +217,7 @@ function Transactions() {
         },
         removeOnUnload: deleteTransactionOnUnload,
         onFail: (error) => {
-          setTransactions((list) => restoreTransaction(list, transaction));
+          setList((l) => ({ ...l, items: restoreTransaction(l.items, transaction) }));
           showToast(getErrorMessage(error, 'Não foi possível excluir a transação.'));
         },
       });
@@ -208,7 +230,7 @@ function Transactions() {
             undoToasts.current.delete(id);
             // Se o envio já começou, não há mais o que desfazer
             if (cancelDelete(id)) {
-              setTransactions((list) => restoreTransaction(list, transaction));
+              setList((l) => ({ ...l, items: restoreTransaction(l.items, transaction) }));
             }
           },
         },
@@ -224,12 +246,11 @@ function Transactions() {
     setSearchParams(next, { replace: true });
   }
 
-  if (loading || month === null) {
+  if (loading) {
     return <TransactionsSkeleton />;
   }
 
-  const searching = query.trim().length > 0;
-  const filtered = filterTransactions(transactions, {
+  const filtered = filterTransactions(listLoading ? [] : transactions, {
     month,
     query,
     type: filter,
@@ -239,9 +260,8 @@ function Transactions() {
   const selectedCategory = categories.find((c) => c.id === categoryId);
 
   // Limites da navegação: do mês mais antigo com lançamento até o mês atual
-  const monthKeys = transactions.map((t) => monthKeyOf(t.date)).filter(Boolean).sort();
-  const minMonth = monthKeys[0] || currentMonthKey();
-  const latest = monthKeys[monthKeys.length - 1];
+  const minMonth = months[months.length - 1] || currentMonthKey();
+  const latest = months[0];
   const maxMonth = latest && latest > currentMonthKey() ? latest : currentMonthKey();
   const canPrev = month !== 'all' && month > minMonth;
   const canNext = month !== 'all' && month < maxMonth;
@@ -306,7 +326,7 @@ function Transactions() {
             </button>
             <button
               type="button"
-              onClick={() => setMonth(month === 'all' ? initialMonth(null, transactions) : 'all')}
+              onClick={() => setMonth(month === 'all' ? initialMonth(null, months) : 'all')}
               disabled={searching}
               className="ml-auto lg:ml-1 whitespace-nowrap text-[11.5px] text-muted hover:text-text px-2.5 py-1.5 rounded-full hover:bg-panel-strong transition disabled:opacity-30"
             >
@@ -314,7 +334,12 @@ function Transactions() {
             </button>
           </div>
 
-          <dl className="grid grid-cols-3 gap-4 lg:gap-8 text-right lg:text-left">
+          <dl
+            aria-busy={listLoading}
+            className={`grid grid-cols-3 gap-4 lg:gap-8 text-right lg:text-left transition-opacity ${
+              listLoading ? 'opacity-40' : ''
+            }`}
+          >
             <div className="text-left">
               <dt className="text-[10.5px] text-muted">Entradas</dt>
               <dd className="money num text-[14px] font-semibold text-pos">
@@ -406,7 +431,11 @@ function Transactions() {
           </div>
         </div>
 
-        {filtered.length === 0 ? (
+        {listLoading ? (
+          <div className="py-4">
+            <ListSkeleton rows={4} />
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="py-10 text-center">
             <p className="text-[13px] text-text">
               {searching
@@ -433,7 +462,6 @@ function Transactions() {
         onClose={() => setImportOpen(false)}
         onImport={handleImport}
         categories={categories}
-        existing={transactions}
       />
 
       <TransactionModal

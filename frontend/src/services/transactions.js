@@ -7,8 +7,10 @@ export async function getSummary() {
   return response.data;
 }
 
-export async function getTransactions() {
-  const response = await api.get('/transactions');
+// Sem filtros traz tudo (exportação e busca). Filtros:
+// { month: 'AAAA-MM' }, { from, to } (AAAA-MM-DD) e { limit: N } (até 200)
+export async function getTransactions(params) {
+  const response = await api.get('/transactions', params ? { params } : undefined);
   return response.data;
 }
 
