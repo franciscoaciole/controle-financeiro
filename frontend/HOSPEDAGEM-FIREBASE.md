@@ -11,7 +11,7 @@ A Vercel continua no ar até você decidir tirar.
 ```powershell
 cd C:\dev\controle-financeiro
 git pull
-firebase projects:create meufinanmais --display-name "Finan+"
+firebase projects:create meufinanmais --display-name "Finan Mais"
 cd frontend
 npm install
 firebase deploy --only hosting
