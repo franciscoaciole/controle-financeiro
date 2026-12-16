@@ -1,6 +1,6 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
-const { changePassword, deleteAccount } = require('../controllers/accountController');
+const { changePassword, deleteAccount, logoutAll } = require('../controllers/accountController');
 const authMiddleware = require('../middlewares/authMiddleware');
 
 const router = express.Router();
@@ -18,5 +18,6 @@ const passwordLimiter = rateLimit({
 router.use(authMiddleware);
 router.put('/password', passwordLimiter, changePassword);
 router.delete('/', passwordLimiter, deleteAccount);
+router.post('/logout-all', logoutAll);
 
 module.exports = router;

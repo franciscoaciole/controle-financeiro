@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'segredo-de-teste-com-mais-de-32-caracteres!!';
 const HASH = bcrypt.hashSync('senha-atual-123', 4);
 let storedUser;
 let updated;
@@ -12,7 +13,7 @@ const fakePrisma = {
     findUnique: async ({ where }) => (storedUser && storedUser.id === where.id ? storedUser : null),
     update: async ({ data }) => {
       updated = data;
-      return { ...storedUser, ...data };
+      return { ...storedUser, ...data, tokenVersion: 1 };
     },
     delete: async () => 'user.delete',
   },
@@ -30,7 +31,7 @@ const fakePrisma = {
 const prismaPath = require.resolve('../src/lib/prisma');
 require.cache[prismaPath] = { id: prismaPath, filename: prismaPath, loaded: true, exports: fakePrisma };
 
-const { changePassword, deleteAccount } = require('../src/controllers/accountController');
+const { changePassword, deleteAccount, logoutAll } = require('../src/controllers/accountController');
 
 function fakeRes() {
   return {
@@ -71,6 +72,17 @@ test('changePassword stores a new hash when the current password matches', async
   assert.equal(res.statusCode, 200);
   assert.ok(updated.passwordHash);
   assert.ok(await bcrypt.compare('nova-senha-456', updated.passwordHash));
+  // derruba as outras sessões e devolve um token novo para este aparelho
+  assert.deepEqual(updated.tokenVersion, { increment: 1 });
+  assert.equal(typeof res.body.token, 'string');
+});
+
+test('logoutAll bumps the session version', async () => {
+  reset();
+  const res = fakeRes();
+  await logoutAll({ userId: 'u1' }, res);
+  assert.equal(res.statusCode, 204);
+  assert.deepEqual(updated.tokenVersion, { increment: 1 });
 });
 
 test('deleteAccount needs the password', async () => {

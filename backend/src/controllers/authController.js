@@ -1,6 +1,6 @@
 const prisma = require('../lib/prisma');
 const defaultCategories = require('../lib/defaultCategories');
-const jwt = require('jsonwebtoken');
+const { signSession } = require('../lib/session');
 const bcrypt = require('bcryptjs');
 const { parseRegister, MAX_PASSWORD } = require('../lib/validators');
 
@@ -84,11 +84,7 @@ async function login(req, res) {
     }
 
     // Gera o token JWT
-    const token = jwt.sign(
-      { userId: user.id },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d', algorithm: 'HS256' }
-    );
+    const token = signSession(user);
 
     return res.status(200).json({
       token,

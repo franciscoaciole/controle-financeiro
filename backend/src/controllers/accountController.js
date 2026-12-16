@@ -1,6 +1,7 @@
 const prisma = require('../lib/prisma');
 const bcrypt = require('bcryptjs');
 const { MAX_PASSWORD } = require('../lib/validators');
+const { signSession } = require('../lib/session');
 
 const MIN_PASSWORD = 8;
 
@@ -31,9 +32,15 @@ async function changePassword(req, res) {
       return res.status(400).json({ error: 'A nova senha precisa ser diferente da atual.' });
     }
 
+    // Senha nova derruba todas as sessões abertas (quem roubou o token sai).
+    // Este aparelho recebe um token novo para continuar logado.
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
-    return res.status(200).json({ message: 'Senha trocada.' });
+    const saved = await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash, tokenVersion: { increment: 1 } },
+      select: { id: true, tokenVersion: true },
+    });
+    return res.status(200).json({ message: 'Senha trocada.', token: signSession(saved) });
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: 'Erro ao trocar a senha.' });
@@ -67,4 +74,19 @@ async function deleteAccount(req, res) {
   }
 }
 
-module.exports = { changePassword, deleteAccount };
+// POST /account/logout-all: encerra a sessão em todos os aparelhos, este incluído
+async function logoutAll(req, res) {
+  try {
+    await prisma.user.update({
+      where: { id: req.userId },
+      data: { tokenVersion: { increment: 1 } },
+      select: { id: true },
+    });
+    return res.status(204).end();
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: 'Erro ao encerrar as sessões.' });
+  }
+}
+
+module.exports = { changePassword, deleteAccount, logoutAll };

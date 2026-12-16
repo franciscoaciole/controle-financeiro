@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink } from 'lucide-react';
+import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink, MonitorSmartphone } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useHideValues } from '../hooks/useHideValues';
 import { toggleHidden } from '../lib/privacy';
@@ -8,7 +8,7 @@ import DigestSection from '../components/planning/DigestSection';
 import PasswordField from '../components/PasswordField';
 import { GithubIcon as Github, LinkedinIcon as Linkedin } from '../components/landing/BrandIcons';
 import { getTransactions } from '../services/transactions';
-import { changePassword, deleteAccount } from '../services/account';
+import { changePassword, deleteAccount, logoutEverywhere } from '../services/account';
 import { transactionsToCsv, downloadCsv } from '../lib/exportCsv';
 import { showToast, getErrorMessage } from '../lib/toast';
 
@@ -22,6 +22,7 @@ function More() {
   const [digestOpen, setDigestOpen] = useState(false);
   const [open, setOpen] = useState(null); // 'password' | 'delete' | null
   const [exporting, setExporting] = useState(false);
+  const [endingAll, setEndingAll] = useState(false);
   const isDemo = Boolean(user?.demo);
 
   function toggle(key) {
@@ -49,6 +50,19 @@ function More() {
   async function handleDeleted() {
     await logout();
     navigate('/', { replace: true });
+  }
+
+  // Celular perdido ou computador emprestado: derruba todas as sessões
+  async function handleLogoutEverywhere() {
+    setEndingAll(true);
+    try {
+      await logoutEverywhere();
+      await logout();
+      showToast('Você saiu de todos os aparelhos.', 'success');
+    } catch (error) {
+      showToast(getErrorMessage(error, 'Não deu para encerrar as sessões agora.'));
+      setEndingAll(false);
+    }
   }
 
   async function handleLogout() {
@@ -111,6 +125,12 @@ function More() {
             </button>
             {open === 'password' && <ChangePasswordForm onDone={() => setOpen(null)} />}
 
+            <button type="button" onClick={handleLogoutEverywhere} disabled={endingAll} className={`${ROW} disabled:opacity-60`}>
+              <MonitorSmartphone size={19} className="text-muted" aria-hidden="true" />
+              <span className="flex-1">Sair de todos os aparelhos</span>
+              <span className="text-[12.5px] text-muted">{endingAll ? 'Saindo…' : ''}</span>
+            </button>
+
             <button type="button" onClick={() => toggle('delete')} aria-expanded={open === 'delete'} className={ROW}>
               <Trash2 size={19} className="text-muted" aria-hidden="true" />
               <span className="flex-1">Excluir conta</span>
@@ -158,7 +178,7 @@ function ChangePasswordForm({ onDone }) {
     setSaving(true);
     try {
       await changePassword(current, next);
-      showToast('Senha trocada.', 'success');
+      showToast('Senha trocada. Os outros aparelhos saíram da conta.', 'success');
       onDone();
     } catch (error) {
       showToast(getErrorMessage(error, 'Não deu para trocar a senha.'));
