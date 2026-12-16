@@ -111,8 +111,10 @@ export function buildDemoData(now = new Date()) {
     for (const [description, category, min, max, times] of DAILY) {
       // mês atual ainda não terminou: menos lançamentos, na proporção dos dias
       const count = offset === 0 ? Math.round((times * lastDay) / 30) : times;
+      // no mês atual, o dia de hoje começa sem gastos avulsos: a demo abre com o "pode gastar hoje" cheio
+      const lastRandomDay = offset === 0 ? Math.max(1, lastDay - 1) : lastDay;
       for (let i = 0; i < count; i += 1) {
-        const day = 1 + Math.floor(random() * lastDay);
+        const day = 1 + Math.floor(random() * lastRandomDay);
         add(y, m, day, description, category, min + random() * (max - min));
       }
     }
