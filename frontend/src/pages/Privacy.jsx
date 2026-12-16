@@ -101,7 +101,7 @@ function Privacy() {
               ['O que você registra', 'lançamentos (descrição, valor, data e categoria), categorias, limites por categoria e contas fixas com os meses pagos.'],
               ['Preferências', 'se você quer receber o resumo semanal por e-mail e em quais semanas ele foi enviado.'],
               ['Segurança da conta', 'um número de versão da sessão, que permite desconectar todos os aparelhos, e os pedidos de redefinição de senha (guardados só como hash, valem 30 minutos e uma única vez).'],
-              ['Dados técnicos', 'endereço IP e o e-mail digitado no login, usados só para limitar tentativas repetidas. Ficam na memória do servidor por no máximo 1 hora. O provedor do servidor também guarda registros técnicos de funcionamento e erros por tempo limitado.'],
+              ['Dados técnicos', 'endereço IP e o e-mail digitado no login ou no pedido de senha nova, usados só para limitar tentativas repetidas. Ficam na memória do servidor por no máximo 1 hora. O provedor do servidor também guarda registros técnicos de funcionamento e erros por tempo limitado.'],
             ]}
           />
           <p>
