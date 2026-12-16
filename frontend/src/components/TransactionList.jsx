@@ -81,23 +81,24 @@ function TransactionList({ transactions, onEdit, onDelete }) {
             </div>
             <ul>
               {group.items.map((t) => (
-                <li
-                  key={t.id}
-                  className="flex items-center gap-3 py-3 border-t border-panel-border"
-                >
-                  <IconBox name={t.category.name} />
+                <li key={t.id} className="border-t border-panel-border">
+                  {/* A linha inteira abre a edição: um alvo grande em vez de dois ícones pequenos */}
+                  <button
+                    type="button"
+                    onClick={onEdit ? () => onEdit(t) : undefined}
+                    disabled={!onEdit}
+                    aria-label={onEdit ? `Editar ${t.description}` : undefined}
+                    className="w-full flex items-center gap-3 py-3 text-left disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 rounded-lg"
+                  >
+                    <IconBox name={t.category.name} />
 
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-medium truncate">{t.description}</p>
-                    <p className="text-[11px] text-muted mt-0.5 truncate">{t.category.name}</p>
-                  </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-medium truncate">{t.description}</p>
+                      <p className="text-[11px] text-muted mt-0.5 truncate">{t.category.name}</p>
+                    </div>
 
-                  <div className="flex flex-col items-end">
                     <Amount transaction={t} className="text-[13px]" />
-                    {hasActions && (
-                      <Actions transaction={t} onEdit={onEdit} onDelete={onDelete} />
-                    )}
-                  </div>
+                  </button>
                 </li>
               ))}
             </ul>

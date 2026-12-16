@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /transactions
+Disallow: /month
+Disallow: /more
+Disallow: /categories
+Disallow: /unsubscribe
+
+Sitemap: https://meufinanmais.web.app/sitemap.xml

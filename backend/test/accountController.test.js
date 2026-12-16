@@ -1,0 +1,92 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const bcrypt = require('bcryptjs');
+
+const HASH = bcrypt.hashSync('senha-atual-123', 4);
+let storedUser;
+let updated;
+let ops;
+
+const fakePrisma = {
+  user: {
+    findUnique: async ({ where }) => (storedUser && storedUser.id === where.id ? storedUser : null),
+    update: async ({ data }) => {
+      updated = data;
+      return { ...storedUser, ...data };
+    },
+    delete: async () => 'user.delete',
+  },
+  transaction: { deleteMany: async () => 'transaction.deleteMany' },
+  bill: { deleteMany: async () => 'bill.deleteMany' },
+  budget: { deleteMany: async () => 'budget.deleteMany' },
+  category: { deleteMany: async () => 'category.deleteMany' },
+  digestLog: { deleteMany: async () => 'digestLog.deleteMany' },
+  $transaction: async (list) => {
+    ops = await Promise.all(list);
+    return ops;
+  },
+};
+
+const prismaPath = require.resolve('../src/lib/prisma');
+require.cache[prismaPath] = { id: prismaPath, filename: prismaPath, loaded: true, exports: fakePrisma };
+
+const { changePassword, deleteAccount } = require('../src/controllers/accountController');
+
+function fakeRes() {
+  return {
+    statusCode: null,
+    body: null,
+    status(code) { this.statusCode = code; return this; },
+    json(payload) { this.body = payload; return this; },
+    end() { return this; },
+  };
+}
+
+function reset() {
+  storedUser = { id: 'u1', passwordHash: HASH };
+  updated = null;
+  ops = null;
+}
+
+test('changePassword refuses a wrong current password', async () => {
+  reset();
+  const res = fakeRes();
+  await changePassword({ userId: 'u1', body: { currentPassword: 'errada-123', newPassword: 'nova-senha-456' } }, res);
+  assert.equal(res.statusCode, 403);
+  assert.equal(updated, null);
+});
+
+test('changePassword refuses a short new password', async () => {
+  reset();
+  const res = fakeRes();
+  await changePassword({ userId: 'u1', body: { currentPassword: 'senha-atual-123', newPassword: 'curta' } }, res);
+  assert.equal(res.statusCode, 400);
+  assert.equal(updated, null);
+});
+
+test('changePassword stores a new hash when the current password matches', async () => {
+  reset();
+  const res = fakeRes();
+  await changePassword({ userId: 'u1', body: { currentPassword: 'senha-atual-123', newPassword: 'nova-senha-456' } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.ok(updated.passwordHash);
+  assert.ok(await bcrypt.compare('nova-senha-456', updated.passwordHash));
+});
+
+test('deleteAccount needs the password', async () => {
+  reset();
+  const res = fakeRes();
+  await deleteAccount({ userId: 'u1', body: { password: 'errada-123' } }, res);
+  assert.equal(res.statusCode, 403);
+  assert.equal(ops, null);
+});
+
+test('deleteAccount removes data before categories and the user last', async () => {
+  reset();
+  const res = fakeRes();
+  await deleteAccount({ userId: 'u1', body: { password: 'senha-atual-123' } }, res);
+  assert.equal(res.statusCode, 204);
+  assert.ok(ops.indexOf('transaction.deleteMany') < ops.indexOf('category.deleteMany'));
+  assert.ok(ops.indexOf('bill.deleteMany') < ops.indexOf('category.deleteMany'));
+  assert.equal(ops.at(-1), 'user.delete');
+});

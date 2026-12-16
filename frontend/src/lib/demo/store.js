@@ -161,8 +161,8 @@ function digestPreview(db, now) {
     week,
     budget: budgetReport(db, currentMonthKey(now), now).data,
     bills: billsOverview(db, now),
-    appUrl: 'https://meufinanmais.vercel.app/dashboard',
-    unsubscribeUrl: 'https://meufinanmais.vercel.app/digest/unsubscribe',
+    appUrl: 'https://meufinanmais.web.app/dashboard',
+    unsubscribeUrl: 'https://meufinanmais.web.app/digest/unsubscribe',
   });
   return { subject, text, greeting, sections };
 }

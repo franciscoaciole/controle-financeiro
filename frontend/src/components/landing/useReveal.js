@@ -22,7 +22,8 @@ export function useReveal() {
           }
         }
       },
-      { rootMargin: '0px 0px -10% 0px', threshold: 0.12 },
+      // Começa a aparecer um pouco antes de entrar na tela: rolando rápido, nada fica apagado
+      { rootMargin: '0px 0px 15% 0px', threshold: 0 },
     );
     items.forEach((el) => observer.observe(el));
     return () => observer.disconnect();

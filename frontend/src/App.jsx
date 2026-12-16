@@ -40,6 +40,17 @@ function PublicRoute({ children }) {
   return children;
 }
 
+// Página inicial: quem tem conta vai ao app; quem está na demo pode voltar ao site
+function LandingRoute({ children }) {
+  const { user, loading } = useAuth();
+
+  if (loading) return null;
+
+  if (user && !user.demo) return <Navigate to="/dashboard" replace />;
+
+  return children;
+}
+
 // Endereços desconhecidos: o destino depende de haver sessão
 function FallbackRoute() {
   const { user, loading } = useAuth();
@@ -76,9 +87,9 @@ function App() {
         <Route
           path="/"
           element={
-            <PublicRoute>
+            <LandingRoute>
               <Landing />
-            </PublicRoute>
+            </LandingRoute>
           }
         />
         <Route path="/demo" element={<DemoRoute />} />
