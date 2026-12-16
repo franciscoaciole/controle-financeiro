@@ -40,7 +40,7 @@ const DECISIONS = [
     points: [
       'Excluir tem “Desfazer”, e a exclusão vai mesmo se a aba fechar.',
       'Um toque esconde todos os valores, para usar o app em público.',
-      'Atalhos N, /, B e H, leitor de tela e layout pensado para o celular.',
+      'Atalhos N, B e H, leitor de tela e layout pensado para o celular.',
     ],
   },
 ];
@@ -201,17 +201,17 @@ function Landing() {
                 Finanças pessoais · projeto de portfólio
               </p>
               <h1 className="reveal font-display font-semibold tracking-[-0.035em] leading-[0.98] text-[44px] sm:text-[60px] lg:text-[76px] mt-5" style={{ '--delay': '80ms' }}>
-                Escreva como
+                Fale ou toque.
                 <br />
-                você fala.
+                Sem digitar.
                 <br />
                 <span className="font-serif italic font-normal tracking-[-0.01em] text-lime">
                   O Finan+ faz as contas.
                 </span>
               </h1>
               <p className="reveal text-[15px] md:text-[16.5px] text-muted leading-relaxed max-w-[30rem] mt-6" style={{ '--delay': '160ms' }}>
-                Digite “mercado 87,50” e ele separa valor, data e categoria. Saldo, gráficos e um resumo do
-                mês escrito por IA se atualizam sozinhos.
+                Diga “gastei 87,50 no mercado” ou toque no valor e na categoria. Ele mostra quanto dá pra
+                gastar hoje, e o resumo do mês escrito por IA se atualiza sozinho.
               </p>
 
               <div className="reveal flex flex-wrap items-center gap-3 mt-8" style={{ '--delay': '240ms' }}>

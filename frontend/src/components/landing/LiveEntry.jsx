@@ -6,7 +6,7 @@ import { formatCurrency } from '../../lib/format';
 import { formatISODate } from '../../lib/dates';
 import { prefersReducedMotion } from './useReveal';
 
-const EXAMPLES = ['mercado 87,50', 'uber 23 ontem', 'farmácia 32,90 dia 3', 'netflix 44,90', 'gasolina 150'];
+const EXAMPLES = ['gastei 87,50 no mercado', 'uber 23 ontem', 'farmácia 32,90 dia 3', 'netflix 44,90', 'gasolina 150'];
 
 // Número que "corre" até o valor novo (some com a preferência de pouca animação)
 function useAnimatedNumber(target) {
@@ -129,7 +129,7 @@ function LiveEntry() {
   function add(text) {
     const result = parseQuickEntry(text, categories, now);
     if (!result.ok) {
-      const text = result.message || 'Escreva algo como "mercado 87,50".';
+      const text = result.message || 'Tente algo como "gastei 87,50 no mercado".';
       setError(text);
       setMessage(text);
       return;
@@ -152,7 +152,7 @@ function LiveEntry() {
       <div className="relative rounded-[22px] border border-white/10 bg-[#0e0e13]/85 backdrop-blur-2xl shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] overflow-hidden">
         <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-white/[0.06]">
           <span className="font-mono text-[10.5px] tracking-[0.14em] uppercase text-muted">
-            Lançamento rápido
+            O que você diria no microfone
           </span>
           <span className="flex gap-1.5" aria-hidden="true">
             <span className="w-2 h-2 rounded-full bg-white/10" />
@@ -169,7 +169,7 @@ function LiveEntry() {
           }}
         >
           <label htmlFor="live-entry" className="sr-only">
-            Experimente: escreva um gasto do jeito que você fala
+            Experimente a frase que você diria no microfone do app
           </label>
           <div className="relative flex items-center gap-2 rounded-[14px] border border-white/10 bg-white/[0.04] focus-within:border-lime/50 transition px-4">
             <input
@@ -190,7 +190,7 @@ function LiveEntry() {
                 aria-hidden="true"
                 className="pointer-events-none absolute left-4 text-base sm:text-[15px] text-muted"
               >
-                {focused ? 'escreva um gasto…' : typed}
+                {focused ? 'ex.: gastei 25 no uber' : typed}
                 {!focused && <span className="caret ml-px text-lime">|</span>}
               </span>
             )}
