@@ -66,6 +66,7 @@ async function deleteAccount(req, res) {
       prisma.budget.deleteMany({ where: { userId: user.id } }),
       prisma.category.deleteMany({ where: { userId: user.id } }),
       prisma.digestLog.deleteMany({ where: { userId: user.id } }),
+      prisma.passwordReset.deleteMany({ where: { userId: user.id } }),
       prisma.user.delete({ where: { id: user.id } }),
     ]);
 

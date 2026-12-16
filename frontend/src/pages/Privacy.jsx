@@ -1,0 +1,213 @@
+import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { PRIVACY_UPDATED_AT, PRIVACY_CONTACT_EMAIL } from '../lib/legal';
+
+// Política de privacidade. Pública (o Google Play exige um endereço aberto) e
+// escrita a partir do que o código faz de verdade: se o app mudar o que guarda
+// ou com quem fala, esta página muda junto.
+
+function Section({ id, title, children }) {
+  return (
+    <section aria-labelledby={id} className="mt-10">
+      <h2 id={id} className="font-display text-[19px] font-semibold tracking-tight text-text">
+        {title}
+      </h2>
+      <div className="mt-3 flex flex-col gap-3 text-[15px] leading-relaxed text-text/85">{children}</div>
+    </section>
+  );
+}
+
+function List({ items }) {
+  return (
+    <ul className="flex flex-col gap-2.5">
+      {items.map(([label, text]) => (
+        <li key={label} className="pl-4 border-l border-panel-border">
+          <strong className="font-semibold text-text">{label}</strong>
+          {text && <span className="text-text/80">: {text}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const PROVIDERS = [
+  ['Google Firebase Hosting', 'entrega as páginas do site e do app. Recebe dados técnicos de acesso, como o endereço IP.'],
+  ['Render (Estados Unidos)', 'roda o servidor do Finan+, que recebe e responde os pedidos do app.'],
+  ['Neon (Estados Unidos)', 'guarda o banco de dados com a sua conta e os seus registros.'],
+  [
+    'Google Gemini',
+    'escreve o resumo do mês com IA, só quando você pede. Recebe os totais do mês e os nomes das suas categorias. Nunca recebe descrições de lançamentos, seu nome ou seu e-mail. Pelos termos do Google, conteúdo enviado à versão gratuita da API pode ser usado para melhorar os serviços do Google; por isso só vão totais.',
+  ],
+  ['Resend (Estados Unidos)', 'envia os e-mails do Finan+ (resumo semanal e redefinição de senha). Recebe seu e-mail, seu primeiro nome e o conteúdo da mensagem.'],
+  [
+    'Have I Been Pwned',
+    'confere se uma senha nova já apareceu em vazamentos. Recebe só os 5 primeiros caracteres de um código (hash) da senha. A senha em si nunca sai do servidor.',
+  ],
+  ['Google Fonts', 'fornece as fontes do site. Recebe dados técnicos de acesso, como o endereço IP.'],
+];
+
+function Privacy() {
+  useEffect(() => {
+    document.title = 'Política de privacidade · Finan+';
+  }, []);
+
+  return (
+    <div className="min-h-dvh bg-bg text-text">
+      <header className="border-b border-panel-border">
+        <div className="max-w-[720px] mx-auto px-5 h-16 flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2.5 min-h-11 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60">
+            <img src="/logo.svg" alt="" className="w-8 h-8" />
+            <span className="font-display text-[15px] font-semibold">Finan+</span>
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 min-h-11 px-2 text-[13.5px] text-muted hover:text-text transition rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          >
+            <ArrowLeft size={16} aria-hidden="true" /> Voltar
+          </Link>
+        </div>
+      </header>
+
+      <main className="max-w-[720px] mx-auto px-5 pt-10 pb-20">
+        <h1 className="font-display text-[30px] sm:text-[36px] font-semibold tracking-tight leading-tight">
+          Política de privacidade<span className="text-lime">.</span>
+        </h1>
+        <p className="mt-3 text-[13.5px] text-muted">Última atualização: {PRIVACY_UPDATED_AT}</p>
+
+        {/* Resumo primeiro: quem lê pelo celular decide aqui se precisa do resto */}
+        <div className="mt-8 rounded-2xl border border-panel-border bg-panel p-5 sm:p-6">
+          <h2 className="font-display text-[16px] font-semibold">Em poucas palavras</h2>
+          <ul className="mt-3 flex flex-col gap-2 text-[15px] leading-relaxed text-text/85 list-disc pl-5 marker:text-lime">
+            <li>O Finan+ guarda só o que você registra nele e o necessário para a sua conta funcionar.</li>
+            <li>Não vendemos dados, não mostramos anúncios e não usamos ferramentas de rastreamento.</li>
+            <li>Não pedimos senha de banco, número de cartão nem CPF.</li>
+            <li>Você exporta seus lançamentos ou apaga a conta inteira quando quiser, pela aba Mais.</li>
+          </ul>
+        </div>
+
+        <Section id="quem" title="Quem cuida dos seus dados">
+          <p>
+            O Finan+ é um app de controle financeiro pessoal criado e mantido por Francisco Aciole, que é o
+            controlador dos dados pessoais tratados no app, nos termos da Lei Geral de Proteção de Dados
+            (LGPD, Lei nº 13.709/2018).
+          </p>
+        </Section>
+
+        <Section id="o-que" title="O que o Finan+ guarda">
+          <List
+            items={[
+              ['Conta', 'nome, e-mail e senha. A senha é guardada só como hash (bcrypt): nem nós conseguimos lê-la.'],
+              ['O que você registra', 'lançamentos (descrição, valor, data e categoria), categorias, limites por categoria e contas fixas com os meses pagos.'],
+              ['Preferências', 'se você quer receber o resumo semanal por e-mail e em quais semanas ele foi enviado.'],
+              ['Segurança da conta', 'um número de versão da sessão, que permite desconectar todos os aparelhos, e os pedidos de redefinição de senha (guardados só como hash, valem 30 minutos e uma única vez).'],
+              ['Dados técnicos', 'endereço IP e o e-mail digitado no login ou no pedido de senha nova, usados só para limitar tentativas repetidas. Ficam na memória do servidor por no máximo 1 hora. O provedor do servidor também guarda registros técnicos de funcionamento e erros por tempo limitado.'],
+            ]}
+          />
+          <p>
+            Ao importar um extrato, o arquivo é lido no seu próprio aparelho. Só os lançamentos que você confirma
+            vão para o servidor; o arquivo não é enviado.
+          </p>
+          <p>
+            Ao falar um gasto, o reconhecimento de voz é feito pelo navegador ou pelo sistema do seu aparelho. No
+            Chrome e no Android, o áudio é processado pelo serviço de voz do Google, conforme a política de
+            privacidade do Google. O Finan+ recebe só o texto da frase e não guarda áudio.
+          </p>
+        </Section>
+
+        <Section id="aparelho" title="O que fica no seu aparelho">
+          <p>
+            O Finan+ não usa cookies. No armazenamento do navegador ficam: o token da sua sessão (vale 7 dias), seu
+            nome e e-mail para mostrar na tela e a preferência de esconder valores. Na demonstração, os dados de
+            exemplo ficam só na aba aberta e somem ao fechá-la. Ao sair da conta, a sessão é apagada do aparelho.
+          </p>
+        </Section>
+
+        <Section id="por-que" title="Por que usamos os dados (bases legais)">
+          <List
+            items={[
+              ['Para o app funcionar', 'conta, lançamentos, limites, contas fixas e o resumo com IA que você pede. Base: execução de contrato (LGPD, art. 7º, V).'],
+              ['Para proteger a conta', 'limite de tentativas de login, bloqueio de senhas vazadas e registros técnicos. Base: legítimo interesse (art. 7º, IX).'],
+              ['Resumo semanal por e-mail', 'só se você ligar. Base: consentimento (art. 7º, I), que você retira quando quiser.'],
+            ]}
+          />
+          <p>Os dados não são usados para publicidade, perfilamento de crédito nem vendidos a ninguém.</p>
+        </Section>
+
+        <Section id="fornecedores" title="Com quem os dados são compartilhados">
+          <p>
+            Só com os serviços que fazem o Finan+ funcionar, cada um com o mínimo necessário para a sua parte:
+          </p>
+          <List items={PROVIDERS} />
+          <p>
+            O servidor e o banco de dados ficam nos Estados Unidos. Essa transferência internacional é necessária
+            para prestar o serviço que você contratou (LGPD, art. 33, IX). Os dados também podem ser informados a
+            autoridades quando a lei exigir.
+          </p>
+        </Section>
+
+        <Section id="quanto-tempo" title="Por quanto tempo">
+          <p>
+            Seus dados ficam guardados enquanto a conta existir. Ao excluir a conta, tudo é apagado do banco na
+            hora. As cópias de recuperação do banco de dados deixam de existir em até 6 horas. E-mails já enviados
+            continuam na sua caixa de entrada.
+          </p>
+        </Section>
+
+        <Section id="direitos" title="Seus direitos e como exercê-los">
+          <List
+            items={[
+              ['Ver e corrigir seus dados', 'tudo o que você registrou aparece no app e pode ser editado.'],
+              ['Levar seus dados', 'Mais > Exportar transações gera um arquivo CSV.'],
+              ['Apagar tudo', 'Mais > Excluir conta apaga a conta e todos os registros de uma vez.'],
+              ['Retirar o consentimento', 'desligue o resumo semanal em Mais ou pelo link "Parar de receber" no e-mail.'],
+              ['Outros pedidos', 'confirmação, informação sobre compartilhamento ou revisão: fale com a gente pelo contato abaixo.'],
+            ]}
+          />
+          <p>
+            Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD), em{' '}
+            <a href="https://www.gov.br/anpd" target="_blank" rel="noopener noreferrer" className="text-lime underline underline-offset-4">
+              gov.br/anpd
+            </a>
+            .
+          </p>
+        </Section>
+
+        <Section id="seguranca" title="Como protegemos os dados">
+          <p>
+            Conexão sempre criptografada (HTTPS), senha guardada só como hash, sessões que podem ser encerradas em
+            todos os aparelhos, limite de tentativas de login e bloqueio de senhas que já vazaram. Nenhum sistema é
+            100% seguro: se houver um incidente que afete você, avisaremos e comunicaremos a ANPD, como manda a lei.
+          </p>
+        </Section>
+
+        <Section id="menores" title="Crianças e adolescentes">
+          <p>O Finan+ não é direcionado a menores de 18 anos.</p>
+        </Section>
+
+        <Section id="mudancas" title="Mudanças nesta política">
+          <p>
+            Quando esta política mudar, a data no topo muda junto. Se a mudança for importante, avisaremos no app
+            antes de ela valer.
+          </p>
+        </Section>
+
+        <Section id="contato" title="Contato">
+          {PRIVACY_CONTACT_EMAIL ? (
+            <p>
+              Para qualquer pedido sobre seus dados, escreva para{' '}
+              <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`} className="text-lime underline underline-offset-4">
+                {PRIVACY_CONTACT_EMAIL}
+              </a>
+              . Respondemos em até 15 dias.
+            </p>
+          ) : (
+            <p>O e-mail de contato para pedidos sobre dados pessoais será publicado aqui.</p>
+          )}
+        </Section>
+      </main>
+    </div>
+  );
+}
+
+export default Privacy;
