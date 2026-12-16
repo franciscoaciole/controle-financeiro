@@ -3,7 +3,7 @@
 import { formatCurrency } from './format.js';
 
 export const STATUS_STYLE = {
-  ok: { bar: 'bg-pos', text: 'text-pos', label: 'Dentro do limite' },
+  ok: { bar: 'bg-text/50', text: 'text-muted', label: 'Dentro do limite' },
   warning: { bar: 'bg-warn', text: 'text-warn', label: 'Perto do limite' },
   over: { bar: 'bg-neg', text: 'text-neg', label: 'Acima do limite' },
 };
@@ -27,6 +27,50 @@ export function projectionMessage(item) {
   return `No ritmo atual, fecha o mês em ${formatCurrency(item.projected)}`;
 }
 
+// Risco de cada categoria, do pior para o melhor. A cor só aparece na exceção:
+// passou (vermelho), vai passar ou está perto (âmbar), tranquilo (neutro).
+export const RISK = {
+  over: { order: 0, tone: 'neg', bar: 'bg-neg', text: 'text-neg', dash: 'text-neg', label: 'Passou do limite' },
+  soon: { order: 1, tone: 'warn', bar: 'bg-warn', text: 'text-warn', dash: 'text-warn', label: 'Vai passar do limite no ritmo atual' },
+  tight: { order: 2, tone: 'warn', bar: 'bg-warn', text: 'text-warn', dash: 'text-warn', label: 'Perto do limite' },
+  calm: { order: 3, tone: 'calm', bar: 'bg-text/50', text: 'text-muted', dash: 'text-text/40', label: 'Dentro do limite' },
+};
+
+export function budgetRisk(item) {
+  if (!item) return null;
+  if (item.remaining < 0) return 'over';
+  if (item.projectedOver) return 'soon';
+  if (item.status === 'warning' || item.remaining === 0) return 'tight';
+  return 'calm';
+}
+
+// Um aviso só por categoria, o que mais importa agora
+export function budgetNote(item) {
+  const risk = budgetRisk(item);
+  if (risk === 'over') return { risk, lead: 'Passou', amount: -item.remaining };
+  if (risk === 'soon') return { risk, lead: 'Vai passar', amount: Math.max(0, item.projected - item.limit) };
+  if (item.remaining === 0) return { risk, lead: 'Limite atingido', amount: null };
+  return { risk, lead: 'Faltam', amount: item.remaining };
+}
+
+// Até onde o mês fecha, em % do limite (para o trecho tracejado da barra)
+export function projectedWidth(item) {
+  if (!item || item.projected == null || !(item.limit > 0)) return null;
+  const pct = (item.projected / item.limit) * 100;
+  return barWidth(pct);
+}
+
+// Quantas passaram e quantas vão passar, para o resumo no topo
+export function riskCounts(items = []) {
+  const counts = { over: 0, soon: 0 };
+  for (const item of items) {
+    const risk = budgetRisk(item);
+    if (risk === 'over') counts.over += 1;
+    if (risk === 'soon') counts.soon += 1;
+  }
+  return counts;
+}
+
 // Junta as categorias de despesa com o relatório do servidor:
 // quem tem limite vem com os números, quem não tem aparece para definir.
 export function mergeBudgets(categories, report) {
@@ -35,8 +79,12 @@ export function mergeBudgets(categories, report) {
     .filter((c) => c.type === 'EXPENSE')
     .map((c) => ({ category: c, budget: byCategory.get(c.id) || null }))
     .sort((a, b) => {
-      // com limite primeiro (do mais perto de estourar), depois em ordem alfabética
-      if (a.budget && b.budget) return b.budget.percent - a.budget.percent;
+      // com limite primeiro, pelo risco (passou, vai passar, perto, tranquilo)
+      // e dentro do mesmo risco pelo mais apertado; sem limite no fim, em ordem alfabética
+      if (a.budget && b.budget) {
+        const byRisk = RISK[budgetRisk(a.budget)].order - RISK[budgetRisk(b.budget)].order;
+        return byRisk || b.budget.percent - a.budget.percent;
+      }
       if (a.budget) return -1;
       if (b.budget) return 1;
       return a.category.name.localeCompare(b.category.name, 'pt-BR');
