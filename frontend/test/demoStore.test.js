@@ -1,0 +1,108 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildDemoData } from '../src/lib/demo/seed.js';
+import { handleDemoRequest } from '../src/lib/demo/store.js';
+
+const NOW = new Date(2026, 11, 16, 12); // 16/12/2026
+
+test('seed: mesma data gera os mesmos dados, só fictícios e até hoje', () => {
+  const a = buildDemoData(NOW);
+  const b = buildDemoData(NOW);
+  assert.deepEqual(a, b);
+  assert.ok(a.transactions.length > 60);
+  assert.ok(a.transactions.every((t) => t.date <= '2026-12-16T00:00:00.000Z'));
+  assert.ok(a.transactions.every((t) => t.date >= '2026-09-01T00:00:00.000Z'));
+  assert.ok(a.categories.some((c) => c.type === 'INCOME'));
+});
+
+test('GET /transactions traz a categoria junto e em ordem de data', () => {
+  const { status, data } = handleDemoRequest(null, { method: 'get', url: '/transactions' }, NOW);
+  assert.equal(status, 200);
+  assert.ok(data[0].category.name);
+  assert.ok(data[0].date >= data[data.length - 1].date);
+});
+
+test('summary bate com a soma das transações', () => {
+  const db = buildDemoData(NOW);
+  const { data } = handleDemoRequest(db, { method: 'get', url: '/transactions/summary' }, NOW);
+  assert.equal(Math.round((data.totalIncome - data.totalExpense) * 100), Math.round(data.balance * 100));
+  assert.equal(
+    Math.round(data.dailyData[data.dailyData.length - 1].balance * 100),
+    Math.round(data.balance * 100),
+  );
+});
+
+test('criar, editar e apagar transação', () => {
+  let db = buildDemoData(NOW);
+  const cat = db.categories.find((c) => c.name === 'Alimentação');
+  let res = handleDemoRequest(
+    db,
+    { method: 'post', url: '/transactions', data: JSON.stringify({ description: 'Feira', amount: 42.5, date: '2026-12-15', categoryId: cat.id }) },
+    NOW,
+  );
+  assert.equal(res.status, 201);
+  assert.equal(res.data.amount, '42.50');
+  assert.equal(res.data.date, '2026-12-15T00:00:00.000Z');
+  const id = res.data.id;
+  db = res.db;
+
+  res = handleDemoRequest(db, { method: 'put', url: `/transactions/${id}`, data: { amount: '50' } }, NOW);
+  assert.equal(res.data.amount, '50.00');
+  db = res.db;
+
+  res = handleDemoRequest(db, { method: 'delete', url: `/transactions/${id}` }, NOW);
+  assert.equal(res.status, 204);
+  assert.ok(!res.db.transactions.some((t) => t.id === id));
+});
+
+test('validação igual à do servidor', () => {
+  const db = buildDemoData(NOW);
+  const cat = db.categories[0];
+  const bad = (data) => handleDemoRequest(db, { method: 'post', url: '/transactions', data }, NOW).status;
+  assert.equal(bad({ description: '', amount: 10, date: '2026-12-01', categoryId: cat.id }), 400);
+  assert.equal(bad({ description: 'x', amount: 0, date: '2026-12-01', categoryId: cat.id }), 400);
+  assert.equal(bad({ description: 'x', amount: 10, date: '2026-02-31', categoryId: cat.id }), 400);
+  assert.equal(bad({ description: 'x', amount: 10, date: '2026-12-01', categoryId: 'nao-existe' }), 404);
+});
+
+test('importação é tudo ou nada', () => {
+  const db = buildDemoData(NOW);
+  const cat = db.categories[2];
+  const before = db.transactions.length;
+  const res = handleDemoRequest(
+    db,
+    {
+      method: 'post',
+      url: '/transactions/import',
+      data: { transactions: [
+        { description: 'A', amount: 1, date: '2026-12-01', categoryId: cat.id },
+        { description: '', amount: 1, date: '2026-12-01', categoryId: cat.id },
+      ] },
+    },
+    NOW,
+  );
+  assert.equal(res.status, 400);
+  assert.equal(res.db.transactions.length, before);
+});
+
+test('categoria em uso não pode ser apagada', () => {
+  const db = buildDemoData(NOW);
+  const used = db.transactions[0].categoryId;
+  const res = handleDemoRequest(db, { method: 'delete', url: `/categories/${used}` }, NOW);
+  assert.equal(res.status, 409);
+});
+
+test('resumo do mês usa o mesmo texto local do servidor', () => {
+  const db = buildDemoData(NOW);
+  const res = handleDemoRequest(db, { method: 'post', url: '/insights/month', data: { month: '2026-11' } }, NOW);
+  assert.equal(res.status, 200);
+  assert.equal(res.data.ongoing, false);
+  assert.match(res.data.summary, /novembro/);
+  const empty = handleDemoRequest(db, { method: 'post', url: '/insights/month', data: { month: '2020-01' } }, NOW);
+  assert.equal(empty.status, 422);
+});
+
+test('rota desconhecida devolve 404', () => {
+  const res = handleDemoRequest(null, { method: 'get', url: '/auth/me' }, NOW);
+  assert.equal(res.status, 404);
+});

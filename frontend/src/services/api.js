@@ -1,10 +1,18 @@
 import axios from 'axios';
+import { isDemo } from '../lib/demo/session';
+import { demoAdapter } from '../lib/demo/adapter';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
 });
 
 api.interceptors.request.use((config) => {
+  // Modo demo: a resposta vem dos dados de exemplo desta aba, sem rede
+  if (isDemo()) {
+    config.adapter = demoAdapter;
+    return config;
+  }
+
   const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

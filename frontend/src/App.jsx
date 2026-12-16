@@ -1,10 +1,13 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect, lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/useAuth';
+import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
-import Transactions from './pages/Transactions';
-import Categories from './pages/Categories';
+// Telas internas carregam sob demanda: a página inicial abre leve, sem os gráficos
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Transactions = lazy(() => import('./pages/Transactions'));
+const Categories = lazy(() => import('./pages/Categories'));
 import Layout from './components/Layout';
 import Toaster from './components/Toaster';
 
@@ -16,7 +19,11 @@ function PrivateRoute({ children }) {
   // replace: o botão Voltar não volta para uma tela que exige login
   if (!user) return <Navigate to="/login" replace />;
 
-  return <Layout>{children}</Layout>;
+  return (
+    <Layout>
+      <Suspense fallback={null}>{children}</Suspense>
+    </Layout>
+  );
 }
 
 // Login e cadastro: quem já está logado vai direto ao dashboard
@@ -30,13 +37,25 @@ function PublicRoute({ children }) {
   return children;
 }
 
-// Raiz do site e endereços desconhecidos: o destino depende de haver sessão
+// Endereços desconhecidos: o destino depende de haver sessão
 function FallbackRoute() {
   const { user, loading } = useAuth();
 
   if (loading) return null;
 
-  return <Navigate to={user ? '/dashboard' : '/login'} replace />;
+  return <Navigate to={user ? '/dashboard' : '/'} replace />;
+}
+
+// /demo: link direto para a demonstração (bom para colocar no currículo)
+function DemoRoute() {
+  const { startDemo } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    navigate(startDemo() ? '/dashboard' : '/', { replace: true });
+  }, [startDemo, navigate]);
+
+  return null;
 }
 
 function App() {
@@ -44,6 +63,15 @@ function App() {
     <>
       <Toaster />
       <Routes>
+        <Route
+          path="/"
+          element={
+            <PublicRoute>
+              <Landing />
+            </PublicRoute>
+          }
+        />
+        <Route path="/demo" element={<DemoRoute />} />
         <Route
           path="/login"
           element={
