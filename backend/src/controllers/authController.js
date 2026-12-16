@@ -3,6 +3,7 @@ const defaultCategories = require('../lib/defaultCategories');
 const { signSession } = require('../lib/session');
 const bcrypt = require('bcryptjs');
 const { parseRegister, MAX_PASSWORD } = require('../lib/validators');
+const { input, firstError } = require('../lib/contracts');
 const { isPwnedPassword, PWNED_MESSAGE } = require('../lib/pwned');
 
 // Hash falso, usado quando o email não existe: assim o login leva o mesmo
@@ -63,11 +64,11 @@ async function register(req, res) {
 }
 
 async function login(req, res) {
-  const { email, password } = req.body || {};
-
-  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
-    return res.status(400).json({ error: 'Email e senha são obrigatórios.' });
+  const parsed = input.login.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: firstError(parsed) });
   }
+  const { email, password } = parsed.data;
 
   // Valores absurdos nunca são credenciais válidas
   if (email.length > 254 || password.length > MAX_PASSWORD) {

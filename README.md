@@ -70,7 +70,8 @@ O app é responsivo e pode ser instalado na tela de início.
 ```
 controle-financeiro/
 ├── backend/    API REST (Express + Prisma)
-└── frontend/   Aplicação React (Vite)
+├── frontend/   Aplicação React (Vite)
+└── shared/     Contrato da API (schemas zod usados pelos dois lados)
 ```
 
 O frontend consome a API REST do backend. A autenticação usa token JWT enviado no cabeçalho `Authorization`. Para requisições com cabeçalho `Origin`, o CORS permite só os domínios do frontend em produção e, em desenvolvimento, o endereço local definido por `LOCAL_ORIGIN`.
@@ -92,6 +93,7 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - **"Hoje" no fuso do usuário:** o servidor roda em UTC, mas às 22h no Brasil já é o dia seguinte em UTC. O dia de hoje é lido no fuso do app (`APP_TIMEZONE`, padrão São Paulo) para uma conta que vence hoje não aparecer como atrasada.
 - **Pagamento de conta fixa atômico:** a transação e o registro do pagamento são criados na mesma transação do banco. Um índice único em `(conta, mês)` impede pagar duas vezes o mesmo mês, mesmo com dois cliques simultâneos (o banco recusa e a API responde 409). Apagar a transação apaga o pagamento em cascata.
 - **Job semanal idempotente:** o resumo por e-mail roda numa rota protegida por segredo (`CRON_SECRET`, comparado em tempo constante), chamada por um agendamento do GitHub Actions porque o Render grátis dorme e não tem cron. Antes de enviar, o servidor reserva `(usuário, semana)` numa tabela com índice único: chamar o job duas vezes não manda dois e-mails. Se o envio falha, a reserva é liberada para a próxima tentativa.
+- **Contrato único com zod:** as regras de entrada e o formato das respostas das rotas principais (cadastro, login, lançamentos, categorias, resumo) ficam em `shared/contracts.mjs`. O backend valida o corpo com elas; o frontend confere antes de enviar (mesma frase de erro, sem esperar a rede) e confere a resposta ao receber. Em desenvolvimento, resposta fora do contrato quebra na hora; em produção só registra, para um campo a mais não derrubar o app. O arquivo recebe o zod de quem o usa, então funciona igual no Node (CommonJS) e no Vite, e o frontend importa só as funções usadas para o pacote ficar leve.
 - **E-mail sem SDK e sem provedor obrigatório:** o envio usa a API HTTP do Resend com `fetch`. Sem `RESEND_API_KEY`, o envio é simulado e só registrado no log, o que permite testar o fluxo inteiro antes de ter conta.
 
 ## Segurança
@@ -110,7 +112,8 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 ## Testes
 
 - **Unitários** (`npm test` no backend e no frontend): validações, importação, resumo do mês, IA simulada, leitores de extrato e da frase falada. Rodam com o banco simulado, em menos de 1 segundo.
-- **Integração** (`npm run test:integration` no backend): sobem a API de verdade contra um PostgreSQL com as migrações aplicadas e passam pelos fluxos que importam: cadastro e login, sessão encerrada, categorias, lançamentos (criar, editar, apagar, filtros por mês), resumo, importação tudo-ou-nada e contas fixas. Pegam o que o banco simulado esconde: consultas erradas, travas do banco (pagar a mesma conta duas vezes no mês) e apagar em cascata. Para rodar no computador, aponte `INTEGRATION_DATABASE_URL` para um Postgres local; os testes recusam qualquer banco que não seja `localhost`, porque apagam os dados.
+- **Integração** (`npm run test:integration` no backend): sobem a API de verdade contra um PostgreSQL com as migrações aplicadas e passam pelos fluxos que importam: cadastro e login, sessão encerrada, categorias, lançamentos (criar, editar, apagar, filtros por mês), resumo, importação tudo-ou-nada e contas fixas. Um teste confere as respostas reais contra o contrato zod. Pegam o que o banco simulado esconde: consultas erradas, travas do banco (pagar a mesma conta duas vezes no mês) e apagar em cascata. Para rodar no computador, aponte `INTEGRATION_DATABASE_URL` para um Postgres local; os testes recusam qualquer banco que não seja `localhost`, porque apagam os dados.
+- **Contrato no modo demonstração** (frontend): as respostas da demo passam pelos mesmos schemas da API, para a demo não divergir do app de verdade.
 - **CI:** o GitHub Actions roda tudo a cada push (com um Postgres 16 descartável para a integração). O site só é publicado no Firebase depois que os testes passam na `main`.
 
 ## Limitações e próximos passos

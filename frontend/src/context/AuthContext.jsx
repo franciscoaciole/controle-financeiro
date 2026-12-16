@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api, { setUnauthorizedHandler } from '../services/api';
+import { contracts, checkInput, checkResponse } from '../services/contracts';
 import { showToast } from '../lib/toast';
 import { flushDeletes } from '../lib/pendingDeletes';
 import { AuthContext } from './authContextObject';
@@ -64,7 +65,7 @@ export function AuthProvider({ children }) {
 
   async function login(email, password) {
     const response = await api.post('/auth/login', { email, password });
-    const { token, user } = response.data;
+    const { token, user } = checkResponse(contracts.response.login, response.data, 'login');
 
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(user));
@@ -79,6 +80,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   async function register(name, email, password) {
+    checkInput(contracts.input.register, { name, email, password });
     await api.post('/auth/register', { name, email, password });
   }
 
