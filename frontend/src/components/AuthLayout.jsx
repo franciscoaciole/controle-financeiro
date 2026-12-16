@@ -39,7 +39,7 @@ function AuthLayout({ title, subtitle, children, footer }) {
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 25% 15%, rgba(237,234,224,0.10), transparent 55%), radial-gradient(circle at 80% 90%, rgba(78,217,160,0.10), transparent 50%)',
+              'radial-gradient(circle at 25% 15%, rgba(237,234,224,0.10), transparent 55%), radial-gradient(circle at 80% 90%, rgba(200, 240, 49,0.10), transparent 50%)',
           }}
         />
 

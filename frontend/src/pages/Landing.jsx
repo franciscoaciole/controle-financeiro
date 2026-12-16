@@ -184,7 +184,7 @@ function Landing() {
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                'radial-gradient(700px 420px at 72% 38%, rgba(78,217,160,0.13), transparent 65%), radial-gradient(800px 500px at 10% 0%, rgba(237,234,224,0.06), transparent 60%)',
+                'radial-gradient(700px 420px at 72% 38%, rgba(200, 240, 49,0.13), transparent 65%), radial-gradient(800px 500px at 10% 0%, rgba(237,234,224,0.06), transparent 60%)',
             }}
           />
           {/* Palavra gigante cortada pela borda de baixo */}
@@ -218,7 +218,7 @@ function Landing() {
                 <button
                   type="button"
                   onClick={openDemo}
-                  className="group inline-flex items-center gap-2 rounded-full bg-pos text-bg pl-6 pr-5 py-3.5 text-[14px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(78,217,160,0.7)]"
+                  className="group inline-flex items-center gap-2 rounded-full bg-pos text-bg pl-6 pr-5 py-3.5 text-[14px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200, 240, 49,0.7)]"
                 >
                   Ver demo
                   <ArrowRight size={16} className="transition group-hover:translate-x-0.5" aria-hidden="true" />
@@ -298,7 +298,7 @@ function Landing() {
                 <button
                   type="button"
                   onClick={openDemo}
-                  className="group inline-flex items-center gap-2 rounded-full bg-pos text-bg pl-5 pr-4 py-3 text-[13.5px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(78,217,160,0.7)]"
+                  className="group inline-flex items-center gap-2 rounded-full bg-pos text-bg pl-5 pr-4 py-3 text-[13.5px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200, 240, 49,0.7)]"
                 >
                   Ver demo
                   <ArrowRight size={15} className="transition group-hover:translate-x-0.5" aria-hidden="true" />

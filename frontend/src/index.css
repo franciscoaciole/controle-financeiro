@@ -10,9 +10,10 @@
   --color-muted-2: #59585F;
   --color-accent: #EDEAE0;
   --color-accent-dim: #B8B6AC;
-  /* Destaque forte: só no número do dia, no + do menu, na aba ativa e no botão principal */
+  /* Verde-lima: a cor da marca. O verde de "positivo" é o mesmo lima;
+     aviso (amarelo) e estouro (vermelho) seguem diferentes */
   --color-lime: #C8F031;
-  --color-pos: #4ED9A0;
+  --color-pos: #C8F031;
   --color-neg: #F2786F;
   --color-warn: #F2C46F;
 
@@ -34,7 +35,7 @@
 body {
   background:
     radial-gradient(1200px 600px at 15% -10%, rgba(237,234,224,0.05), transparent 60%),
-    radial-gradient(900px 500px at 85% 10%, rgba(78,217,160,0.045), transparent 55%),
+    radial-gradient(900px 500px at 85% 10%, rgba(200, 240, 49,0.045), transparent 55%),
     var(--color-bg);
   -webkit-font-smoothing: antialiased;
 }
@@ -132,7 +133,7 @@ select option {
 .wordmark-spot {
   background: radial-gradient(
       260px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(78, 217, 160, 0.95),
+      rgba(200, 240, 49, 0.95),
       rgba(237, 234, 224, 0.25) 45%,
       rgba(237, 234, 224, 0.06) 70%
     );

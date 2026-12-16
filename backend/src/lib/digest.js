@@ -133,7 +133,7 @@ function renderHtml({ greeting, sections, footer, appUrl, unsubscribeUrl }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F1F0EC;padding:24px 12px;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:14px;padding:28px;">
-  <tr><td style="background:#08080C;border-radius:10px;padding:14px 18px;font-size:18px;font-weight:700;color:#F5F5F4;">Finan<span style="color:#4ED9A0;">+</span></td></tr>
+  <tr><td style="background:#08080C;border-radius:10px;padding:14px 18px;font-size:18px;font-weight:700;color:#F5F5F4;">Finan<span style="color:#C8F031;">+</span></td></tr>
   <tr><td style="padding-top:14px;font-size:15px;color:#16161A;">${escapeHtml(greeting)}</td></tr>
   ${body}
   <tr><td style="padding-top:24px;">
