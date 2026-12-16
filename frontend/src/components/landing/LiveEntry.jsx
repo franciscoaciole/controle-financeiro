@@ -273,7 +273,7 @@ function LiveEntry() {
       {error && <p className="mt-3 text-[12px] text-neg text-center">{error}</p>}
 
       {/* Cartão de vidro flutuante: o resumo por IA */}
-      <div className="float-slow hidden sm:block absolute -right-10 lg:-right-24 -bottom-10 w-[230px] rounded-[16px] border border-white/10 bg-white/[0.06] backdrop-blur-xl p-3.5 shadow-2xl">
+      <div className="float-slow hidden sm:block relative ml-auto mt-5 sm:mr-[-1.5rem] lg:mr-[-4rem] w-[230px] rounded-[16px] border border-white/10 bg-white/[0.06] backdrop-blur-xl p-3.5 shadow-2xl">
         <p className="flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.14em] uppercase text-pos">
           <Sparkles size={11} aria-hidden="true" /> Resumo do mês · IA
         </p>
