@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import AuthLayout from '../components/AuthLayout';
+import ServerStatus from '../components/ServerStatus';
+import { useServerStatus } from '../hooks/useServerStatus';
 
 const inputClass =
   'w-full bg-panel-strong border border-panel-border rounded-[10px] px-4 py-3 text-base sm:text-[13px] text-text placeholder:text-muted outline-none transition focus:border-accent/60';
@@ -12,8 +14,13 @@ function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { login, startDemo } = useAuth();
   const navigate = useNavigate();
+  const serverStatus = useServerStatus();
+
+  function handleDemo() {
+    if (startDemo()) navigate('/dashboard');
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -49,6 +56,8 @@ function Login() {
         </>
       }
     >
+      <ServerStatus showDemoHint />
+
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5">
           <span className="text-[11px] text-muted">Email</span>
@@ -83,9 +92,27 @@ function Login() {
           disabled={loading}
           className="bg-accent text-bg rounded-[10px] py-3 mt-2 text-[13px] font-semibold transition hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? 'Entrando...' : 'Entrar'}
+          {loading
+            ? serverStatus === 'ready'
+              ? 'Entrando...'
+              : 'Acordando o servidor...'
+            : 'Entrar'}
         </button>
       </form>
+
+      <div className="flex items-center gap-3 my-6 text-[11px] text-muted-2" aria-hidden="true">
+        <span className="h-px flex-1 bg-panel-border" />
+        ou
+        <span className="h-px flex-1 bg-panel-border" />
+      </div>
+
+      <button
+        type="button"
+        onClick={handleDemo}
+        className="w-full border border-panel-border bg-panel rounded-[10px] py-3 text-[13px] font-medium text-text transition hover:border-accent/40 hover:bg-panel-strong"
+      >
+        Ver demonstração sem cadastro
+      </button>
     </AuthLayout>
   );
 }

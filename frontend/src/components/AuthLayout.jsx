@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 
 function AuthLayout({ title, subtitle, children, footer }) {
   useEffect(() => {
@@ -11,10 +12,14 @@ function AuthLayout({ title, subtitle, children, footer }) {
       <div className="flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-sm">
           {/* Marca pequena, visível só no celular */}
-          <div className="flex items-center gap-2.5 mb-12">
-            <img src="/logo.jpg" alt="Finan+" className="w-9 h-9 mix-blend-screen" />
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2.5 mb-12 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            aria-label="Finan+, voltar para a página inicial"
+          >
+            <img src="/logo.jpg" alt="" className="w-9 h-9 mix-blend-screen" />
             <span className="font-display text-[15px] font-semibold">Finan+</span>
-          </div>
+          </Link>
 
           <h1 className="font-display text-[30px] font-semibold tracking-tight">
             {title}

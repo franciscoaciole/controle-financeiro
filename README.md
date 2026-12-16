@@ -6,11 +6,14 @@ Aplicação web full stack de controle financeiro pessoal. Registre receitas e d
 
 **Acesse:** https://meufinanmais.vercel.app
 
-> **Como testar:** crie uma conta em "Cadastre-se". Ela já nasce com as categorias padrão (Salário, Alimentação, Transporte, Moradia, Saúde, Entretenimento e Lazer).
+> **Como testar:** clique em **Ver demo** na página inicial (ou abra `/demo`). A demonstração abre na hora, com quatro meses de dados fictícios, e tudo o que você mudar fica só no seu navegador. Para usar de verdade, crie uma conta em "Criar conta"; ela já nasce com as categorias padrão (Salário, Alimentação, Transporte, Moradia, Saúde, Entretenimento e Lazer).
 >
-> O backend roda em um plano gratuito, então a primeira visita depois de um período sem uso pode demorar um pouco para responder.
+> O backend roda em um plano gratuito, então a primeira visita depois de um período sem uso pode levar até 1 minuto. A página inicial já começa a acordar o servidor, e o login mostra um aviso enquanto isso.
 
 ## Funcionalidades
+
+- Página de apresentação com um lançamento rápido de verdade para testar ali mesmo e o botão "Ver demo"
+- Modo demonstração sem cadastro: as mesmas telas do app, respondidas por um "servidor de mentira" no navegador (adaptador do axios + sessionStorage), sem depender do backend e sem expor nenhuma conta real
 
 - Cadastro e login com autenticação JWT e senhas protegidas com hash (bcrypt)
 - Categorias padrão criadas automaticamente no cadastro de cada usuário

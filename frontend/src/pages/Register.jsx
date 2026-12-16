@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import AuthLayout from '../components/AuthLayout';
 import PasswordField from '../components/PasswordField';
+import ServerStatus from '../components/ServerStatus';
 
 const inputClass =
   'w-full bg-panel-strong border border-panel-border rounded-[10px] px-4 py-3 text-base sm:text-[13px] text-text placeholder:text-muted outline-none transition focus:border-accent/60';
@@ -80,6 +81,8 @@ function Register() {
         </>
       }
     >
+      <ServerStatus />
+
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5">
           <span className="text-[11px] text-muted">Nome</span>

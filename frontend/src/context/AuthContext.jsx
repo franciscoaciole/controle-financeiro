@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import api, { setUnauthorizedHandler } from '../services/api';
 import { showToast } from '../lib/toast';
 import { flushDeletes } from '../lib/pendingDeletes';
 import { AuthContext } from './authContextObject';
+import { isDemo, startDemoSession, endDemoSession, DEMO_USER } from '../lib/demo/session';
 
 function clearSession() {
   try {
@@ -35,6 +36,8 @@ function readToken() {
 
 // Só aceita a sessão salva se token e usuário estiverem íntegros
 function readInitialSession() {
+  // Demo aberta nesta aba vale mais que uma sessão salva
+  if (isDemo()) return DEMO_USER;
   const storedUser = readStoredUser();
   if (readToken() && storedUser) return storedUser;
   clearSession();
@@ -69,6 +72,13 @@ export function AuthProvider({ children }) {
     setUser(user);
   }
 
+  // Entra na conta de demonstração: nada vai ao servidor, nenhuma senha envolvida
+  const startDemo = useCallback(() => {
+    if (!startDemoSession()) return false;
+    setUser(DEMO_USER);
+    return true;
+  }, []);
+
   async function register(name, email, password) {
     await api.post('/auth/register', { name, email, password });
   }
@@ -76,12 +86,18 @@ export function AuthProvider({ children }) {
   async function logout() {
     // Exclusões no prazo do "Desfazer" vão antes, enquanto o token ainda existe
     await flushDeletes();
+    if (isDemo()) {
+      // sai da demo sem apagar uma sessão real que esteja salva
+      endDemoSession();
+      setUser(readInitialSession());
+      return;
+    }
     clearSession();
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, startDemo, loading }}>
       {children}
     </AuthContext.Provider>
   );

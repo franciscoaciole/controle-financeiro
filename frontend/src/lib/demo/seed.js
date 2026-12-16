@@ -1,0 +1,111 @@
+// Dados fictícios da demo: 4 meses de uma vida financeira plausível,
+// sempre contados a partir de "hoje" para a demo nunca parecer velha.
+// Gerador com semente fixa: a mesma data gera sempre os mesmos dados (testável).
+
+const CATEGORIES = [
+  { name: 'Salário', type: 'INCOME' },
+  { name: 'Freelas', type: 'INCOME' },
+  { name: 'Alimentação', type: 'EXPENSE' },
+  { name: 'Transporte', type: 'EXPENSE' },
+  { name: 'Moradia', type: 'EXPENSE' },
+  { name: 'Saúde', type: 'EXPENSE' },
+  { name: 'Entretenimento', type: 'EXPENSE' },
+  { name: 'Lazer', type: 'EXPENSE' },
+];
+
+// Lançamentos que se repetem todo mês: [dia, descrição, categoria, valor base, variação]
+const MONTHLY = [
+  [5, 'Salário', 'Salário', 4200, 0],
+  [8, 'Aluguel', 'Moradia', 1150, 0],
+  [10, 'Conta de luz', 'Moradia', 142, 40],
+  [12, 'Internet fibra', 'Moradia', 99.9, 0],
+  [15, 'Spotify', 'Entretenimento', 21.9, 0],
+  [15, 'Netflix', 'Entretenimento', 44.9, 0],
+  [20, 'Plano de saúde', 'Saúde', 189, 0],
+];
+
+// Lançamentos do dia a dia: [descrição, categoria, mínimo, máximo, vezes por mês]
+const DAILY = [
+  ['Mercado', 'Alimentação', 60, 260, 4],
+  ['iFood', 'Alimentação', 32, 78, 4],
+  ['Padaria', 'Alimentação', 9, 28, 5],
+  ['Uber', 'Transporte', 12, 38, 6],
+  ['Gasolina', 'Transporte', 120, 210, 2],
+  ['Farmácia', 'Saúde', 18, 90, 1],
+  ['Cinema', 'Entretenimento', 28, 60, 1],
+  ['Bar com amigos', 'Lazer', 45, 140, 2],
+];
+
+const FREELAS = ['Freela: landing page', 'Freela: ajuste em site', 'Freela: planilha automatizada'];
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+const pad = (n) => String(n).padStart(2, '0');
+const isoDay = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+
+export function buildDemoData(now = new Date()) {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const today = now.getDate();
+  const random = rng(year * 100 + month);
+  const createdAt = new Date(Date.UTC(year, month - 4, 1)).toISOString();
+
+  const categories = CATEGORIES.map((c, i) => ({
+    id: `demo-cat-${i + 1}`,
+    name: c.name,
+    type: c.type,
+    createdAt,
+    userId: 'demo',
+  }));
+  const byName = Object.fromEntries(categories.map((c) => [c.name, c]));
+
+  const transactions = [];
+  let next = 1;
+  function add(y, m, d, description, categoryName, amount) {
+    transactions.push({
+      id: `demo-tx-${next++}`,
+      description,
+      amount: (Math.round(amount * 100) / 100).toFixed(2),
+      date: `${isoDay(y, m, d)}T00:00:00.000Z`,
+      createdAt,
+      userId: 'demo',
+      categoryId: byName[categoryName].id,
+    });
+  }
+
+  // 3 meses fechados + o mês atual até hoje
+  for (let offset = 3; offset >= 0; offset -= 1) {
+    const ref = new Date(year, month - offset, 1);
+    const y = ref.getFullYear();
+    const m = ref.getMonth();
+    const lastDay = offset === 0 ? today : new Date(y, m + 1, 0).getDate();
+
+    for (const [day, description, category, base, spread] of MONTHLY) {
+      if (day > lastDay) continue;
+      add(y, m, day, description, category, base + random() * spread);
+    }
+
+    for (const [description, category, min, max, times] of DAILY) {
+      // mês atual ainda não terminou: menos lançamentos, na proporção dos dias
+      const count = offset === 0 ? Math.round((times * lastDay) / 30) : times;
+      for (let i = 0; i < count; i += 1) {
+        const day = 1 + Math.floor(random() * lastDay);
+        add(y, m, day, description, category, min + random() * (max - min));
+      }
+    }
+
+    // freela em meses alternados (o "extra" que aparece no resumo)
+    if (offset % 2 === 1 && lastDay >= 18) {
+      add(y, m, 18, FREELAS[offset % FREELAS.length], 'Freelas', 600 + random() * 500);
+    }
+  }
+
+  transactions.sort((a, b) => b.date.localeCompare(a.date));
+  return { categories, transactions, nextId: next };
+}

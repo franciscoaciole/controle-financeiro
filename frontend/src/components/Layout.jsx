@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import { LayoutDashboard, Receipt, Tags, LogOut, Eye, EyeOff, Keyboard } from 'lucide-react';
+import { LayoutDashboard, Receipt, Tags, LogOut, Eye, EyeOff, Keyboard, FlaskConical } from 'lucide-react';
 import { toggleHidden } from '../lib/privacy';
 import { shortcutFor } from '../lib/shortcuts';
 import { useHideValues } from '../hooks/useHideValues';
@@ -63,6 +63,13 @@ function Layout({ children }) {
   }, [pageLabel]);
 
   const initial = user?.name?.charAt(0).toUpperCase();
+  const isDemo = Boolean(user?.demo);
+
+  // Saindo da demo, a pessoa volta para a página inicial (ou vai criar a conta)
+  async function handleLogout(next) {
+    await logout();
+    if (isDemo) navigate(typeof next === 'string' ? next : '/', { replace: true });
+  }
 
   return (
     <div className="flex min-h-dvh bg-bg text-text font-sans">
@@ -121,15 +128,15 @@ function Layout({ children }) {
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold truncate">{user?.name}</p>
-              <p className="text-[10.5px] text-muted">Conta pessoal</p>
+              <p className="text-[10.5px] text-muted">{isDemo ? 'Demonstração' : 'Conta pessoal'}</p>
             </div>
           </div>
           <button
-            onClick={logout}
+            onClick={handleLogout}
             className="flex items-center gap-2 px-[10px] py-2 rounded-lg text-[12.5px] text-muted hover:text-neg transition"
           >
             <LogOut size={14} />
-            Sair
+            {isDemo ? 'Sair da demonstração' : 'Sair'}
           </button>
         </div>
       </aside>
@@ -154,7 +161,7 @@ function Layout({ children }) {
               {initial}
             </div>
             <button
-              onClick={logout}
+              onClick={handleLogout}
               aria-label="Sair"
               className="w-9 h-9 flex items-center justify-center text-muted hover:text-neg transition"
             >
@@ -162,6 +169,34 @@ function Layout({ children }) {
             </button>
           </div>
         </header>
+
+        {isDemo && (
+          <div
+            role="note"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 md:px-10 py-2.5 border-b border-panel-border bg-pos/[0.06] text-[12px]"
+          >
+            <span className="flex items-center gap-2 text-text">
+              <FlaskConical size={14} className="text-pos shrink-0" aria-hidden="true" />
+              Demonstração com dados fictícios. O que você mudar fica só nesta aba.
+            </span>
+            <span className="flex items-center gap-3 ml-auto">
+              <button
+                type="button"
+                onClick={() => handleLogout('/register')}
+                className="text-pos font-medium hover:underline underline-offset-4"
+              >
+                Criar minha conta
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLogout('/')}
+                className="text-muted hover:text-text"
+              >
+                Sair da demo
+              </button>
+            </span>
+          </div>
+        )}
 
         {/* Conteúdo principal */}
         <main className="flex flex-1 flex-col min-w-0 w-full max-w-[1280px] px-4 pt-5 pb-28 md:px-10 md:py-7">

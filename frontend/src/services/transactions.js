@@ -1,4 +1,6 @@
 import api from './api';
+import { isDemo } from '../lib/demo/session';
+import { runDemoRequest } from '../lib/demo/adapter';
 
 export async function getSummary() {
   const response = await api.get('/transactions/summary');
@@ -27,6 +29,10 @@ export async function deleteTransaction(id) {
 // Usada quando a aba está fechando ou recarregando: com keepalive, o navegador
 // termina de enviar a requisição mesmo depois que a página some.
 export function deleteTransactionOnUnload(id) {
+  if (isDemo()) {
+    runDemoRequest({ method: 'delete', url: `/transactions/${encodeURIComponent(id)}` });
+    return;
+  }
   let token = null;
   try {
     token = localStorage.getItem('token');

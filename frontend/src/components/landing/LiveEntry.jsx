@@ -1,0 +1,289 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CornerDownLeft, Sparkles } from 'lucide-react';
+import { parseQuickEntry } from '../../lib/quickEntry';
+import { buildDemoData } from '../../lib/demo/seed';
+import { formatCurrency } from '../../lib/format';
+import { formatISODate } from '../../lib/dates';
+import { prefersReducedMotion } from './useReveal';
+
+const EXAMPLES = ['mercado 87,50', 'uber 23 ontem', 'farmácia 32,90 dia 3', 'netflix 44,90', 'gasolina 150'];
+
+// Número que "corre" até o valor novo (some com a preferência de pouca animação)
+function useAnimatedNumber(target) {
+  const [value, setValue] = useState(target);
+  const fromRef = useRef(target);
+
+  const reduced = prefersReducedMotion();
+
+  useEffect(() => {
+    if (reduced) {
+      fromRef.current = target;
+      return undefined;
+    }
+    const from = fromRef.current;
+    const start = performance.now();
+    let frame;
+    function step(now) {
+      const t = Math.min((now - start) / 700, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const current = from + (target - from) * eased;
+      setValue(current);
+      fromRef.current = current;
+      if (t < 1) frame = requestAnimationFrame(step);
+    }
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target, reduced]);
+
+  return reduced ? target : value;
+}
+
+// Placeholder que se digita sozinho enquanto o campo está vazio e sem foco
+function useTypewriter(active) {
+  const [text, setText] = useState(EXAMPLES[0]);
+
+  useEffect(() => {
+    if (!active || prefersReducedMotion()) return undefined;
+    let example = 0;
+    let index = 0;
+    let deleting = false;
+    let timer;
+    function tick() {
+      const word = EXAMPLES[example];
+      if (!deleting) {
+        index += 1;
+        setText(word.slice(0, index));
+        if (index === word.length) {
+          deleting = true;
+          timer = setTimeout(tick, 1600);
+          return;
+        }
+      } else {
+        index -= 1;
+        setText(word.slice(0, index));
+        if (index === 0) {
+          deleting = false;
+          example = (example + 1) % EXAMPLES.length;
+        }
+      }
+      timer = setTimeout(tick, deleting ? 35 : 75);
+    }
+    timer = setTimeout(tick, 400);
+    return () => clearTimeout(timer);
+  }, [active]);
+
+  return text;
+}
+
+const monthName = (d) => d.toLocaleDateString('pt-BR', { month: 'long' });
+
+// O momento-assinatura da página: a pessoa escreve um gasto como fala,
+// vê o Finan+ separar valor, data e categoria e o saldo se mexer na hora.
+function LiveEntry() {
+  const now = useMemo(() => new Date(), []);
+  const seed = useMemo(() => buildDemoData(now), [now]);
+  const categories = seed.categories;
+  const monthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+  const [entries, setEntries] = useState(() =>
+    seed.transactions
+      .filter((t) => t.date.startsWith(monthPrefix))
+      .map((t) => ({ ...t, amount: Number(t.amount) })),
+  );
+  const [input, setInput] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [lastId, setLastId] = useState(null);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const typed = useTypewriter(!focused && input === '');
+
+  const byId = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories]);
+  const parsed = input.trim() ? parseQuickEntry(input, categories, now) : null;
+  const preview = parsed?.ok ? parsed.entry : null;
+
+  const totals = useMemo(() => {
+    let income = 0;
+    const expense = {};
+    for (const t of entries) {
+      const cat = byId[t.categoryId];
+      if (cat?.type === 'INCOME') income += t.amount;
+      else {
+        const name = cat?.name || 'Outros';
+        expense[name] = (expense[name] || 0) + t.amount;
+      }
+    }
+    const spent = Object.values(expense).reduce((a, b) => a + b, 0);
+    const bars = Object.entries(expense)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+    return { income, spent, balance: income - spent, bars };
+  }, [entries, byId]);
+
+  const balance = useAnimatedNumber(totals.balance);
+  const maxBar = totals.bars[0]?.[1] || 1;
+  const lastEntry = entries.find((t) => t.id === lastId);
+  const lastCategory = lastEntry ? byId[lastEntry.categoryId]?.name || 'Outros' : null;
+  const lastIsIncome = lastEntry ? byId[lastEntry.categoryId]?.type === 'INCOME' : false;
+  const topExpense = totals.bars[0]?.[0];
+
+  function add(text) {
+    const result = parseQuickEntry(text, categories, now);
+    if (!result.ok) {
+      const text = result.message || 'Escreva algo como "mercado 87,50".';
+      setError(text);
+      setMessage(text);
+      return;
+    }
+    setError('');
+    const id = `live-${Date.now()}`;
+    const entry = { ...result.entry, id };
+    setEntries((list) => [entry, ...list]);
+    setLastId(id);
+    setInput('');
+    const category = byId[entry.categoryId]?.name;
+    setMessage(
+      `${entry.description}: ${formatCurrency(entry.amount)} em ${category || 'Outros'}. Saldo atualizado.`,
+    );
+  }
+
+  return (
+    <div className="relative w-full max-w-[460px] mx-auto">
+      {/* Cartão principal: o "app" */}
+      <div className="relative rounded-[22px] border border-white/10 bg-[#0e0e13]/85 backdrop-blur-2xl shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] overflow-hidden">
+        <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-white/[0.06]">
+          <span className="font-mono text-[10.5px] tracking-[0.14em] uppercase text-muted">
+            Lançamento rápido
+          </span>
+          <span className="flex gap-1.5" aria-hidden="true">
+            <span className="w-2 h-2 rounded-full bg-white/10" />
+            <span className="w-2 h-2 rounded-full bg-white/10" />
+            <span className="w-2 h-2 rounded-full bg-pos/70" />
+          </span>
+        </div>
+
+        <form
+          className="px-5 pt-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            add(input);
+          }}
+        >
+          <label htmlFor="live-entry" className="sr-only">
+            Experimente: escreva um gasto do jeito que você fala
+          </label>
+          <div className="relative flex items-center gap-2 rounded-[14px] border border-white/10 bg-white/[0.04] focus-within:border-pos/50 transition px-4">
+            <input
+              id="live-entry"
+              value={input}
+              onChange={(e) => {
+                setInput(e.target.value);
+                setError('');
+              }}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              autoComplete="off"
+              maxLength={120}
+              className="peer flex-1 min-w-0 bg-transparent py-3.5 text-base sm:text-[15px] text-text outline-none"
+            />
+            {input === '' && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-4 text-base sm:text-[15px] text-muted"
+              >
+                {focused ? 'escreva um gasto…' : typed}
+                {!focused && <span className="caret ml-px text-pos">|</span>}
+              </span>
+            )}
+            <button
+              type="submit"
+              aria-label="Lançar"
+              className="shrink-0 w-8 h-8 rounded-[9px] flex items-center justify-center bg-pos text-bg transition hover:opacity-90 disabled:opacity-30"
+              disabled={!input.trim()}
+            >
+              <CornerDownLeft size={15} />
+            </button>
+          </div>
+        </form>
+
+        {/* O que o Finan+ entendeu, ao vivo */}
+        <div className="px-5 pt-3 min-h-[44px]" aria-hidden="true">
+          {preview ? (
+            <div className="flex flex-wrap gap-1.5 font-mono text-[10.5px]">
+              <span className="px-2 py-1 rounded-md bg-white/[0.05] text-text">{preview.description}</span>
+              <span className="px-2 py-1 rounded-md bg-neg/10 text-neg">{formatCurrency(preview.amount)}</span>
+              <span className="px-2 py-1 rounded-md bg-white/[0.05] text-muted">{formatISODate(preview.date)}</span>
+              <span className="px-2 py-1 rounded-md bg-pos/10 text-pos">
+                {byId[preview.categoryId]?.name || 'sem categoria'}
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {EXAMPLES.slice(0, 3).map((ex) => (
+                <span key={ex} className="font-mono text-[10.5px] text-muted-2">
+                  ↳ {ex}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Saldo e categorias se mexendo */}
+        <div className="px-5 pt-3 pb-5">
+          <p className="text-[11px] text-muted">
+            Saldo de {monthName(now)} até agora
+          </p>
+          <p className="num text-[34px] font-semibold tracking-tight leading-tight">
+            {formatCurrency(balance)}
+          </p>
+
+          <ul className="mt-4 flex flex-col gap-2.5">
+            {totals.bars.map(([name, value]) => {
+              const hit = name === lastCategory;
+              return (
+                <li key={name} className="grid grid-cols-[92px_1fr_auto] items-center gap-3 text-[11.5px]">
+                  <span className={hit ? 'text-pos' : 'text-muted'}>{name}</span>
+                  <span className="h-[6px] rounded-full bg-white/[0.05] overflow-hidden">
+                    <span
+                      className={`block h-full rounded-full transition-[width] duration-700 ease-out ${hit ? 'bg-pos' : 'bg-accent/60'}`}
+                      style={{ width: `${Math.max(4, (value / maxBar) * 100)}%` }}
+                    />
+                  </span>
+                  <span className="num text-text/80">{formatCurrency(value)}</span>
+                </li>
+              );
+            })}
+          </ul>
+
+          {lastEntry && (
+            <div key={lastEntry.id} className="entry-in mt-4 flex items-center justify-between rounded-[12px] border border-pos/20 bg-pos/[0.06] px-3.5 py-2.5 text-[12px]">
+              <span className="truncate">
+                {lastEntry.description} <span className="text-muted">· {lastCategory}</span>
+              </span>
+              <span className={`num shrink-0 ${lastIsIncome ? 'text-pos' : 'text-neg'}`}>
+                {lastIsIncome ? '+' : '−'} {formatCurrency(lastEntry.amount)}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <p role="status" aria-live="polite" className="sr-only">
+        {message}
+      </p>
+      {error && <p className="mt-3 text-[12px] text-neg text-center">{error}</p>}
+
+      {/* Cartão de vidro flutuante: o resumo por IA */}
+      <div className="float-slow hidden sm:block absolute -right-10 lg:-right-24 -bottom-10 w-[230px] rounded-[16px] border border-white/10 bg-white/[0.06] backdrop-blur-xl p-3.5 shadow-2xl">
+        <p className="flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.14em] uppercase text-pos">
+          <Sparkles size={11} aria-hidden="true" /> Resumo do mês · IA
+        </p>
+        <p className="mt-1.5 text-[11.5px] leading-snug text-text/85">
+          O maior gasto até agora é <span className="text-text">{topExpense}</span>. E cada valor que a IA cita é
+          conferido antes de aparecer.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default LiveEntry;
