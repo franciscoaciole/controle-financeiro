@@ -10,7 +10,7 @@ import { Skeleton } from './Skeleton';
 const MAX_ITEMS = 4;
 
 // Cartão do painel: as categorias mais perto de estourar o limite do mês
-function BudgetCard({ monthLabel }) {
+function BudgetCard({ monthLabel, refreshKey }) {
   const [report, setReport] = useState(null);
   const [failed, setFailed] = useState(false);
 
@@ -22,7 +22,7 @@ function BudgetCard({ monthLabel }) {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [refreshKey]);
 
   if (failed) return null;
 

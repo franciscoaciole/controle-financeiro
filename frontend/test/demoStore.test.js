@@ -132,3 +132,32 @@ test('orçamento da demo: limites, status e categoria de receita recusada', () =
   assert.equal(res.status, 204);
   assert.equal(res.db.budgets.length, 4);
 });
+
+test('contas fixas da demo: pagar cria a transação, desfazer apaga, pagar de novo dá 409', () => {
+  let db = buildDemoData(NOW);
+  let res = handleDemoRequest(db, { method: 'get', url: '/bills' }, NOW);
+  assert.equal(res.status, 200);
+  assert.equal(res.data.items.length, 6);
+  const plano = res.data.items.find((i) => i.description === 'Plano de saúde');
+  assert.equal(plano.paidThisMonth, false);
+  assert.equal(plano.status, 'due_soon');
+
+  const before = db.transactions.length;
+  res = handleDemoRequest(db, { method: 'post', url: `/bills/${plano.id}/pay`, data: {} }, NOW);
+  assert.equal(res.status, 201);
+  assert.equal(res.data.payment.month, '2026-12');
+  db = res.db;
+  assert.equal(db.transactions.length, before + 1);
+
+  res = handleDemoRequest(db, { method: 'post', url: `/bills/${plano.id}/pay`, data: { month: '2026-12' } }, NOW);
+  assert.equal(res.status, 409);
+
+  res = handleDemoRequest(db, { method: 'delete', url: `/bills/${plano.id}/pay/2026-12` }, NOW);
+  assert.equal(res.status, 204);
+  assert.equal(res.db.transactions.length, before);
+
+  const moradia = db.categories.find((c) => c.name === 'Moradia');
+  res = handleDemoRequest(db, { method: 'delete', url: `/categories/${moradia.id}` }, NOW);
+  assert.equal(res.status, 409);
+  assert.match(res.data.error, /conta fixa/);
+});

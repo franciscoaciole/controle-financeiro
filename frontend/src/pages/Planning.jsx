@@ -1,7 +1,18 @@
+import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import BudgetSection from '../components/planning/BudgetSection';
+import BillsSection from '../components/planning/BillsSection';
 
 // Planejamento: o que olha para a frente (limites do mês, contas a vencer)
 function Planning() {
+  const { hash } = useLocation();
+
+  // Links do painel apontam para uma seção (ex.: /planning#contas)
+  useEffect(() => {
+    if (!hash) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [hash]);
+
   return (
     <div className="flex flex-1 flex-col gap-4 md:gap-[18px]">
       <div className="mb-2 md:mb-4">
@@ -12,6 +23,7 @@ function Planning() {
       </div>
 
       <BudgetSection />
+      <BillsSection />
     </div>
   );
 }

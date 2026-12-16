@@ -21,6 +21,7 @@ model User {
   categories   Category[]
   transactions Transaction[]
   budgets      Budget[]
+  bills        Bill[]
 }
 
 model Category {
@@ -34,6 +35,7 @@ model Category {
 
   transactions Transaction[]
   budget       Budget?
+  bills        Bill[]
 }
 
 model Transaction {
@@ -48,6 +50,9 @@ model Transaction {
 
   categoryId String
   category   Category @relation(fields: [categoryId], references: [id])
+
+  // Preenchido quando a transação nasceu de "marcar conta fixa como paga"
+  billPayment BillPayment?
 
   // Consultas por mês (orçamento, resumo) filtram por usuário e data
   @@index([userId, date])
@@ -69,4 +74,45 @@ model Budget {
   category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// Conta fixa: aluguel, internet, assinatura. Vence todo mês no mesmo dia.
+model Bill {
+  id          String   @id @default(uuid())
+  description String
+  amount      Decimal  @db.Decimal(10, 2)
+  // 1 a 31. Em mês mais curto, vence no último dia (31 vira 30, 29 ou 28)
+  dueDay      Int
+  // Pausada: não aparece nos avisos de vencimento
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Categoria usada na transação criada ao pagar (não pode ser apagada enquanto houver conta)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  payments BillPayment[]
+
+  @@index([userId])
+}
+
+// Pagamento de uma conta fixa em um mês. Uma conta só pode ser paga
+// uma vez por mês: a restrição única no banco garante isso mesmo com
+// dois cliques ao mesmo tempo.
+model BillPayment {
+  id     String   @id @default(uuid())
+  month  String   // "AAAA-MM"
+  paidAt DateTime @default(now())
+
+  billId String
+  bill   Bill   @relation(fields: [billId], references: [id], onDelete: Cascade)
+
+  // Apagar a transação desfaz o pagamento (a conta volta a ficar pendente)
+  transactionId String      @unique
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@unique([billId, month])
 }
