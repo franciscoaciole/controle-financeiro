@@ -3,29 +3,28 @@ import { prefersReducedMotion } from './useReveal';
 
 const SCREENS = [
   {
-    id: 'inicio',
-    src: '/landing/dashboard.webp',
-    w: 1296,
-    h: 629,
-    label: 'Início',
-    text: 'Saldo, receitas e despesas do mês, gastos por categoria e o resumo escrito por IA.',
+    id: 'hoje',
+    src: '/landing/hoje.webp',
+    w: 1280,
+    h: 621,
+    label: 'Hoje',
+    text: 'Quanto dá pra gastar hoje, a próxima conta e os últimos lançamentos.',
   },
   {
-    id: 'transacoes',
-    src: '/landing/transacoes.webp',
-    w: 1058,
-    h: 768,
-    label: 'Transações',
-    text: 'Lançamento em uma frase, busca, filtros por mês e importação de extrato OFX ou CSV.',
+    id: 'extrato',
+    src: '/landing/extrato.webp',
+    w: 1280,
+    h: 621,
+    label: 'Extrato',
+    text: 'Tudo o que entrou e saiu, com busca, filtro por mês e importação de extrato OFX ou CSV.',
   },
   {
-    id: 'categorias',
-    src: '/landing/categorias.webp',
-    w: 1360,
-    h: 389,
-    fit: 'object-contain object-center',
-    label: 'Categorias',
-    text: 'Já vêm prontas no cadastro, e dá para criar, renomear e apagar as suas.',
+    id: 'mes',
+    src: '/landing/mes.webp',
+    w: 1280,
+    h: 621,
+    label: 'Mês',
+    text: 'Orçamento por categoria, contas fixas e análise do mês, cada um na sua aba.',
   },
 ];
 
@@ -102,7 +101,7 @@ function ScreenTabs() {
       <p className="md:hidden text-[13px] text-muted mt-3 min-h-[2.6em]">{SCREENS[active].text}</p>
 
       <div className="relative mt-4 rounded-[22px] border border-white/10 bg-[#101015] p-2.5 md:p-3 shadow-[0_30px_90px_-40px_rgba(0,0,0,0.95)]">
-        <div className="relative aspect-[1296/629] overflow-hidden rounded-[14px] bg-[#0b0b10]">
+        <div className="relative aspect-[1280/621] overflow-hidden rounded-[14px] bg-[#0b0b10]">
           {SCREENS.map((s, i) => (
             <img
               key={s.id}

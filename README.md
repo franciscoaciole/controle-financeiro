@@ -41,17 +41,17 @@ Aplicação web full stack de controle financeiro pessoal. Registre receitas e d
 
 ## Telas
 
-![Dashboard](docs/dashboard.png)
+![Hoje: quanto dá pra gastar hoje](docs/hoje.png)
 
-![Transações](docs/transacoes.png)
+![Extrato](docs/extrato.png)
 
-![Categorias](docs/categorias.png)
+![Mês: orçamento por categoria](docs/mes.png)
 
 ### No celular
 
 O app é responsivo e pode ser instalado na tela de início.
 
-<img src="docs/mobile.png" alt="Finan+ no celular" width="320" />
+<img src="docs/mobile.png" alt="Tela Hoje no celular" width="280" /> <img src="docs/registro.png" alt="Registro de gasto pelo teclado de botões" width="280" />
 
 ## Tecnologias
 
