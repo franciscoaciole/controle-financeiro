@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node src/server.js",
     "postinstall": "prisma generate && node scripts/migrate-on-render.js",
-    "test": "node --test"
+    "test": "node --test test/*.test.js",
+    "test:integration": "node --test --test-concurrency=1 --test-force-exit test/integration/*.test.js"
   },
   "engines": {
     "node": "24.x"
@@ -34,5 +35,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.1.1"
+  },
+  "overrides": {
+    "effect": "^3.22.6"
   }
 }
