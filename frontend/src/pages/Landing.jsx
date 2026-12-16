@@ -211,7 +211,9 @@ function Landing() {
             }}
           />
           {/* Trevo da logo gigante, só o contorno, cortado pela borda de baixo */}
-          <CloverOutline className="pointer-events-none select-none absolute left-1/2 -translate-x-1/2 bottom-[-28vw] md:bottom-[-16vw] w-[118vw] md:w-[52vw] max-w-none" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <CloverOutline className="select-none absolute left-1/2 -translate-x-1/2 bottom-[-44vw] md:bottom-[-24vw] w-[118vw] md:w-[52vw] max-w-none" />
+          </div>
 
           <div className="relative flex-1 w-full max-w-[1200px] mx-auto px-5 md:px-8 grid lg:grid-cols-[1.05fr_1fr] gap-14 lg:gap-10 items-center">
             <div>
