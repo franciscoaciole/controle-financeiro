@@ -112,8 +112,10 @@ function ExpenseChart({ data, dayTotals }) {
           Poucas movimentações {current.text} para desenhar o gráfico.
         </p>
       ) : (
-        <div className="flex-1 min-h-[220px]">
-          <ResponsiveContainer width="100%" height="100%">
+        // Altura fixa: com height="100%" dentro de um flex-1 sem altura definida o
+        // ResponsiveContainer media 0 e o gráfico sumia
+        <div className="h-[240px] w-full min-w-0">
+          <ResponsiveContainer width="100%" height={240}>
             <AreaChart data={formattedData} margin={{ top: 16, right: 4, left: 4, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorBalance" x1="0" y1="0" x2="0" y2="1">

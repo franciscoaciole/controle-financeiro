@@ -107,7 +107,7 @@ function Month() {
         <h1 className="font-display text-[22px] font-semibold tracking-tight">{title}</h1>
         {balance !== null && (
           <p className="text-muted text-[12.5px]">
-            Saldo <span className="money num text-text">{formatCurrency(balance)}</span>
+            Saldo total <span className="money num text-text">{formatCurrency(balance)}</span>
           </p>
         )}
       </div>
