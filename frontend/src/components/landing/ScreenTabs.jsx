@@ -5,6 +5,7 @@ const SCREENS = [
   {
     id: 'hoje',
     src: '/landing/hoje.webp',
+    mobile: '/landing/hoje-mobile.webp',
     w: 1280,
     h: 621,
     label: 'Hoje',
@@ -13,6 +14,7 @@ const SCREENS = [
   {
     id: 'extrato',
     src: '/landing/extrato.webp',
+    mobile: '/landing/extrato-mobile.webp',
     w: 1280,
     h: 621,
     label: 'Extrato',
@@ -21,6 +23,7 @@ const SCREENS = [
   {
     id: 'mes',
     src: '/landing/mes.webp',
+    mobile: '/landing/mes-mobile.webp',
     w: 1280,
     h: 621,
     label: 'Mês',
@@ -100,11 +103,13 @@ function ScreenTabs() {
 
       <p className="md:hidden text-[13px] text-muted mt-3 min-h-[2.6em]">{SCREENS[active].text}</p>
 
-      <div className="relative mt-4 rounded-[22px] border border-white/10 bg-[#101015] p-2.5 md:p-3 shadow-[0_30px_90px_-40px_rgba(0,0,0,0.95)]">
-        <div className="relative aspect-[1280/621] overflow-hidden rounded-[14px] bg-[#0b0b10]">
+      <div className="relative mt-4 mx-auto max-w-[300px] md:max-w-none rounded-[28px] md:rounded-[22px] border border-white/10 bg-[#101015] p-2 md:p-3 shadow-[0_30px_90px_-40px_rgba(0,0,0,0.95)]">
+        <div className="relative aspect-[500/900] md:aspect-[1280/621] overflow-hidden rounded-[20px] md:rounded-[14px] bg-[#0b0b10]">
           {SCREENS.map((s, i) => (
+            <picture key={s.id}>
+              {/* No celular, o print é do próprio celular: a tela larga ficaria ilegível em 300 px. */}
+              <source media="(max-width: 767px)" srcSet={s.mobile} width={500} height={900} />
             <img
-              key={s.id}
               id={`painel-${s.id}`}
               role="tabpanel"
               aria-labelledby={`tab-${s.id}`}
@@ -119,6 +124,7 @@ function ScreenTabs() {
                 i === active ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.02] pointer-events-none'
               }`}
             />
+            </picture>
           ))}
         </div>
       </div>
