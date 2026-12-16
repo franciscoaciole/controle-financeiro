@@ -25,7 +25,7 @@ const DECISIONS = [
   },
   {
     icon: ShieldCheck,
-    title: 'Segurança de verdade, mesmo sendo portfólio',
+    title: 'Segurança de verdade',
     teaser: 'O básico bem feito, do login ao extrato do banco.',
     points: [
       'Senhas com bcrypt, sessão com JWT e limite de tentativas.',
@@ -198,7 +198,7 @@ function Landing() {
           <div className="relative flex-1 w-full max-w-[1200px] mx-auto px-5 md:px-8 grid lg:grid-cols-[1.05fr_1fr] gap-14 lg:gap-10 items-center">
             <div>
               <p className="reveal font-mono text-[10.5px] md:text-[11px] tracking-[0.18em] uppercase text-muted">
-                Finanças pessoais · projeto de portfólio
+                Finanças pessoais
               </p>
               <h1 className="reveal font-display font-semibold tracking-[-0.035em] leading-[0.98] text-[44px] sm:text-[60px] lg:text-[76px] mt-5" style={{ '--delay': '80ms' }}>
                 Fale ou toque.
