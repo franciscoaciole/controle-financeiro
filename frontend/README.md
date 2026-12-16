@@ -1,16 +1,38 @@
-# React + Vite
+# Finan+ (frontend)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Site e app do Finan+, feitos com React 19, Vite e Tailwind CSS v4. A visão geral do projeto está no [README principal](../README.md).
 
-Currently, two official plugins are available:
+## Rodar no computador
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+cp .env.example .env   # VITE_API_URL aponta para a API local
+npm run dev            # abre em http://localhost:5173
+```
 
-## React Compiler
+## Comandos
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- `npm run dev`: servidor de desenvolvimento
+- `npm run build`: gera a versão de produção em `dist/`
+- `npm run lint`: confere o código com o ESLint
+- `npm test`: testes das regras em `src/lib` (extrato, frase falada, orçamento, contas fixas, datas)
 
-## Expanding the ESLint configuration
+## Publicação
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+O site principal fica no Firebase Hosting (https://meufinanmais.web.app). Para publicar, a partir desta pasta:
+
+```bash
+npm install
+firebase deploy --only hosting --project meufinanmais
+```
+
+O `firebase.json` roda o build antes, manda toda rota para o `index.html` (sem erro 404 ao recarregar), aplica os cabeçalhos de segurança e guarda os arquivos de `/assets` em cache por um ano. O endereço da API usado no build vem de `.env.production` (não é segredo).
+
+A cópia na Vercel (https://meufinanmais.vercel.app) é publicada sozinha a cada mudança na `main`.
+
+## Pastas
+
+- `src/pages`: uma tela por rota (Hoje, Extrato, Mês, Mais, Categorias, login e site)
+- `src/components`: peças reutilizadas (modais, registro rápido, gráficos, esqueletos de carregamento)
+- `src/lib`: regras sem tela, cobertas por testes em `test/`
+- `src/services`: chamadas à API (e o modo demonstração, que responde no próprio navegador)

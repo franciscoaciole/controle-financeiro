@@ -12,7 +12,6 @@ const billRoutes = require('./routes/billRoutes');
 const digestRoutes = require('./routes/digestRoutes');
 const jobRoutes = require('./routes/jobRoutes');
 const accountRoutes = require('./routes/accountRoutes');
-const prisma = require('./lib/prisma');
 
 // Sem a chave dos tokens o login nem funciona: melhor falhar já na partida
 if (!process.env.JWT_SECRET) {
@@ -38,8 +37,8 @@ const allowedOrigins = [
   // Firebase Hosting (os dois endereços que o Firebase dá ao site)
   'https://meufinanmais.web.app',
   'https://meufinanmais.firebaseapp.com',
-  'http://localhost:5173',
 ];
+// Em desenvolvimento, o endereço local vem do .env (LOCAL_ORIGIN)
 if (process.env.LOCAL_ORIGIN) allowedOrigins.push(process.env.LOCAL_ORIGIN);
 
 app.use(cors({
@@ -86,18 +85,6 @@ app.use('/account', apiLimiter, accountRoutes);
 // Rota leve só para manter o servidor acordado (não toca no banco)
 app.get('/ping', (req, res) => {
   res.send('pong');
-});
-
-// Rota de teste simples
-app.get('/health', async (req, res) => {
-  try {
-    // faz uma consulta simples pra manter o banco ativo
-    await prisma.user.count();
-    res.json({ status: 'ok', database: 'connected' });
-  } catch (error) {
-    console.error('Erro ao consultar banco no /health:', error);
-    res.status(500).json({ status: 'error', database: 'disconnected' });
-  }
 });
 
 // Erros de requisição (JSON quebrado ou grande demais) viram respostas claras

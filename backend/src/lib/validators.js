@@ -178,6 +178,7 @@ function parseRegister(body) {
 }
 
 module.exports = {
+  MIN_PASSWORD,
   MAX_AMOUNT,
   AMOUNT_RANGE_TEXT,
   MAX_PASSWORD,
