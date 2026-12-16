@@ -8,15 +8,11 @@ const { sendEmail, isEmailConfigured } = require('../lib/mailer');
 const { parseMonth } = require('../lib/monthSummary');
 const { todayInAppZone, addDays, dayKey, monthKeyOf } = require('../lib/dates');
 const { loadBudgetReport, loadBillsOverview } = require('./reports');
+const { appUrl } = require('../lib/appUrl');
 
-const DEFAULT_APP_URL = 'https://meufinanmais.web.app';
 // Teto por chamada: o plano grátis do Resend manda 100 e-mails por dia.
 // Quem ficar de fora entra na próxima chamada (a consulta pula quem já recebeu).
 const BATCH_SIZE = 50;
-
-function appUrl(env = process.env) {
-  return (env.APP_URL || DEFAULT_APP_URL).replace(/\/+$/, '');
-}
 
 // Semana = segunda a domingo. A chave é a data da segunda-feira.
 function weekKeyOf(today) {

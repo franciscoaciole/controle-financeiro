@@ -23,6 +23,7 @@ export const MESSAGES = Object.freeze({
   email: 'Informe um email válido.',
   loginRequired: 'Email e senha são obrigatórios.',
   month: 'Mês inválido. Use o formato AAAA-MM.',
+  resetLink: 'Este link expirou ou já foi usado. Peça um novo.',
 });
 
 // A coluna amount é Decimal(10, 2): no máximo 8 dígitos antes da vírgula
@@ -159,6 +160,33 @@ export function buildContracts(z) {
     { error: MESSAGES.loginRequired },
   );
 
+  // Esqueci a senha: o e-mail segue a regra do cadastro
+  const passwordText = `A senha deve ter entre ${MIN_PASSWORD} e ${MAX_PASSWORD} caracteres.`;
+  const forgotPasswordInput = z.object(
+    {
+      email: z
+        .string({ error: MESSAGES.email })
+        .trim()
+        .toLowerCase()
+        .max(254, { error: MESSAGES.email })
+        .regex(EMAIL_REGEX, { error: MESSAGES.email }),
+    },
+    { error: MESSAGES.email },
+  );
+  // O código do link tem 43 caracteres (32 bytes em base64url)
+  const resetPasswordInput = z.object(
+    {
+      token: z
+        .string({ error: MESSAGES.resetLink })
+        .regex(/^[A-Za-z0-9_-]{43}$/, { error: MESSAGES.resetLink }),
+      password: z
+        .string({ error: passwordText })
+        .min(MIN_PASSWORD, { error: passwordText })
+        .max(MAX_PASSWORD, { error: passwordText }),
+    },
+    { error: MESSAGES.resetLink },
+  );
+
   const transactionCreateInput = z.object({ description, amount, date, categoryId });
 
   // Edição: só o que veio é conferido; o que não veio fica como está
@@ -222,6 +250,8 @@ export function buildContracts(z) {
     input: {
       register: registerInput,
       login: loginInput,
+      forgotPassword: forgotPasswordInput,
+      resetPassword: resetPasswordInput,
       transactionCreate: transactionCreateInput,
       transactionUpdate: transactionUpdateInput,
       categoryCreate: categoryCreateInput,

@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const { parseRegister, MAX_PASSWORD } = require('../lib/validators');
 const { input, firstError } = require('../lib/contracts');
 const { isPwnedPassword, PWNED_MESSAGE } = require('../lib/pwned');
+const passwordReset = require('../services/passwordReset');
 
 // Hash falso, usado quando o email não existe: assim o login leva o mesmo
 // tempo nos dois casos e ninguém descobre quais emails têm conta
@@ -108,4 +109,58 @@ async function login(req, res) {
   }
 }
 
-module.exports = { register, login };
+const FORGOT_RESPONSE = Object.freeze({
+  message: `Se houver uma conta com esse e-mail, enviamos um link para criar uma senha nova. Ele vale por ${passwordReset.RESET_MINUTES} minutos.`,
+});
+const RESET_DISABLED = 'Recuperar a senha por e-mail ainda não está disponível.';
+
+// O app pergunta antes de mostrar o link "Esqueci a senha"
+function passwordResetStatus(req, res) {
+  return res.status(200).json({ enabled: passwordReset.isPasswordResetEnabled() });
+}
+
+async function forgotPassword(req, res) {
+  if (!passwordReset.isPasswordResetEnabled()) {
+    return res.status(503).json({ error: RESET_DISABLED });
+  }
+  const parsed = input.forgotPassword.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: firstError(parsed) });
+  }
+
+  // Responde antes de procurar a conta e mandar o e-mail: a resposta e o
+  // tempo dela são iguais existindo ou não a conta
+  res.status(200).json(FORGOT_RESPONSE);
+  passwordReset.requestPasswordReset(parsed.data.email).catch((error) => {
+    // Sem o e-mail no log
+    console.error('Falha ao enviar link de senha nova:', error.message);
+  });
+}
+
+async function resetPassword(req, res) {
+  if (!passwordReset.isPasswordResetEnabled()) {
+    return res.status(503).json({ error: RESET_DISABLED });
+  }
+  const parsed = input.resetPassword.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({ error: firstError(parsed) });
+  }
+  const { token, password } = parsed.data;
+
+  if (await isPwnedPassword(password)) {
+    return res.status(400).json({ error: PWNED_MESSAGE });
+  }
+
+  try {
+    const changed = await passwordReset.resetPassword(token, password);
+    if (!changed) {
+      return res.status(400).json({ error: 'Este link expirou ou já foi usado. Peça um novo.' });
+    }
+    return res.status(200).json({ message: 'Senha nova criada. Entre com ela.' });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: 'Erro ao criar a senha nova.' });
+  }
+}
+
+module.exports = { register, login, passwordResetStatus, forgotPassword, resetPassword };

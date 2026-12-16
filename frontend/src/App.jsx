@@ -11,6 +11,9 @@ const Categories = lazy(() => import('./pages/Categories'));
 const Month = lazy(() => import('./pages/Month'));
 const More = lazy(() => import('./pages/More'));
 const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 import Layout from './components/Layout';
 import Toaster from './components/Toaster';
 
@@ -102,6 +105,25 @@ function App() {
           }
         />
         <Route
+          path="/esqueci-senha"
+          element={
+            <PublicRoute>
+              <Suspense fallback={null}>
+                <ForgotPassword />
+              </Suspense>
+            </PublicRoute>
+          }
+        />
+        {/* Link do e-mail. Abre mesmo logado: quem pediu pode estar em outro aparelho */}
+        <Route
+          path="/redefinir-senha"
+          element={
+            <Suspense fallback={null}>
+              <ResetPassword />
+            </Suspense>
+          }
+        />
+        <Route
           path="/dashboard"
           element={
             <PrivateRoute>
@@ -148,6 +170,15 @@ function App() {
           element={
             <Suspense fallback={null}>
               <Unsubscribe />
+            </Suspense>
+          }
+        />
+        {/* Pública: o Google Play pede o endereço da política de privacidade */}
+        <Route
+          path="/privacidade"
+          element={
+            <Suspense fallback={null}>
+              <Privacy />
             </Suspense>
           }
         />

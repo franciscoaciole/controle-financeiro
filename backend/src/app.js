@@ -29,13 +29,16 @@ const allowedOrigins = [
   'https://meufinanmais.web.app',
   'https://meufinanmais.firebaseapp.com',
 ];
+// Prévias do Firebase (meufinanmais--<canal>-<código>.web.app): só quem tem
+// acesso ao projeto meufinanmais consegue criar um canal com esse nome
+const PREVIEW_ORIGIN = /^https:\/\/meufinanmais--[a-z0-9-]+\.web\.app$/;
 // Em desenvolvimento, o endereço local vem do .env (LOCAL_ORIGIN)
 if (process.env.LOCAL_ORIGIN) allowedOrigins.push(process.env.LOCAL_ORIGIN);
 
 app.use(cors({
   origin: function (origin, callback) {
     // permite requisições sem "origin" (ex: Postman, curl) e as da lista
-    callback(null, !origin || allowedOrigins.includes(origin));
+    callback(null, !origin || allowedOrigins.includes(origin) || PREVIEW_ORIGIN.test(origin));
   },
 }));
 

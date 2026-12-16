@@ -341,6 +341,12 @@ function Landing() {
       {/* ---------- Rodapé ---------- */}
       <footer ref={footerRef} className="relative border-t border-white/[0.07] overflow-hidden">
         <div className="max-w-[1200px] mx-auto px-5 md:px-8 pt-10 flex flex-wrap items-center sm:justify-end gap-3">
+          <Link
+            to="/privacidade"
+            className="inline-flex min-h-11 items-center px-3 text-[13.5px] text-muted transition hover:text-text sm:mr-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime rounded-full"
+          >
+            Política de privacidade
+          </Link>
           <a
             href={PROFILE_GITHUB}
             target="_blank"

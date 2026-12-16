@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink, MonitorSmartphone } from 'lucide-react';
+import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink, MonitorSmartphone, Smartphone, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useHideValues } from '../hooks/useHideValues';
 import { toggleHidden } from '../lib/privacy';
+import { promptInstall } from '../lib/pwa';
+import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import DigestSection from '../components/planning/DigestSection';
 import PasswordField from '../components/PasswordField';
 import { GithubIcon as Github, LinkedinIcon as Linkedin } from '../components/landing/BrandIcons';
@@ -24,6 +26,7 @@ function More() {
   const [exporting, setExporting] = useState(false);
   const [endingAll, setEndingAll] = useState(false);
   const isDemo = Boolean(user?.demo);
+  const installable = useInstallPrompt();
 
   function toggle(key) {
     setOpen((current) => (current === key ? null : key));
@@ -65,6 +68,10 @@ function More() {
     }
   }
 
+  async function handleInstall() {
+    if (await promptInstall()) showToast('Finan+ instalado. Ele abre direto da tela inicial.', 'success');
+  }
+
   async function handleLogout() {
     await logout();
     if (isDemo) navigate('/', { replace: true });
@@ -80,6 +87,15 @@ function More() {
       </div>
 
       <div className="border-t border-panel-border">
+        {/* Só aparece quando o navegador deixa instalar (Chrome/Edge, fora do app) */}
+        {installable && (
+          <button type="button" onClick={handleInstall} className={ROW}>
+            <Smartphone size={19} className="text-lime" aria-hidden="true" />
+            <span className="flex-1">Instalar o app</span>
+            <span className="text-[12.5px] text-muted">Tela inicial</span>
+          </button>
+        )}
+
         <Link to="/categories" className={ROW}>
           <Tags size={19} className="text-muted" aria-hidden="true" />
           <span className="flex-1">Categorias</span>
@@ -143,6 +159,11 @@ function More() {
 
       <h2 className="mt-7 mb-1 text-[11px] uppercase tracking-[0.08em] text-muted">Sobre o Finan+</h2>
       <div className="border-t border-panel-border">
+        <Link to="/privacidade" className={ROW}>
+          <ShieldCheck size={19} className="text-muted" aria-hidden="true" />
+          <span className="flex-1">Política de privacidade</span>
+          <ChevronRight size={16} className="text-muted" aria-hidden="true" />
+        </Link>
         <a href="https://github.com/franciscoaciole/controle-financeiro" target="_blank" rel="noopener noreferrer" className={ROW}>
           <Github size={19} className="text-muted" aria-hidden="true" />
           <span className="flex-1">Código no GitHub</span>
