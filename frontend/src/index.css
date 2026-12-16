@@ -10,10 +10,11 @@
   --color-muted-2: #59585F;
   --color-accent: #EDEAE0;
   --color-accent-dim: #B8B6AC;
-  /* Verde-lima: a cor da marca. O verde de "positivo" é o mesmo lima;
-     aviso (amarelo) e estouro (vermelho) seguem diferentes */
+  /* Verde-lima: a cor da marca (destaques, botão principal, aba ativa).
+     Verde de estado (receita, dentro do orçamento, pago) é outro tom,
+     pra não confundir destaque com resultado. 10,2:1 sobre o fundo. */
   --color-lime: #C8F031;
-  --color-pos: #C8F031;
+  --color-pos: #2BD46A;
   --color-neg: #F2786F;
   --color-warn: #F2C46F;
 

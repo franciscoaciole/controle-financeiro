@@ -68,7 +68,7 @@ function DecisionCard({ icon: Icon, title, teaser, points, index }) {
   return (
     <li
       className={`reveal rounded-[18px] border transition ${
-        open ? 'border-pos/30 bg-pos/[0.04]' : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20'
+        open ? 'border-lime/30 bg-lime/[0.04]' : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20'
       }`}
       style={{ '--delay': `${index * 90}ms` }}
     >
@@ -79,7 +79,7 @@ function DecisionCard({ icon: Icon, title, teaser, points, index }) {
         onClick={() => setOpen((v) => !v)}
         className="w-full flex items-start gap-4 p-5 md:p-6 text-left"
       >
-        <span className="shrink-0 mt-0.5 w-9 h-9 rounded-[10px] bg-pos/10 text-pos flex items-center justify-center">
+        <span className="shrink-0 mt-0.5 w-9 h-9 rounded-[10px] bg-lime/10 text-lime flex items-center justify-center">
           <Icon size={17} aria-hidden="true" />
         </span>
         <span className="flex-1">
@@ -91,14 +91,14 @@ function DecisionCard({ icon: Icon, title, teaser, points, index }) {
         <Plus
           size={18}
           aria-hidden="true"
-          className={`shrink-0 mt-1 text-muted transition duration-300 ${open ? 'rotate-45 text-pos' : ''}`}
+          className={`shrink-0 mt-1 text-muted transition duration-300 ${open ? 'rotate-45 text-lime' : ''}`}
         />
       </button>
       <div id={id} className="expand" data-open={open}>
         <div>
           <ul className="px-5 md:px-6 pb-5 md:pb-6 pl-[4.25rem] md:pl-[4.75rem] flex flex-col gap-2">
             {points.map((p) => (
-              <li key={p} className="relative text-[13.5px] text-text/80 leading-relaxed before:content-[''] before:absolute before:-left-4 before:top-[0.6em] before:w-1.5 before:h-1.5 before:rounded-full before:bg-pos/60">
+              <li key={p} className="relative text-[13.5px] text-text/80 leading-relaxed before:content-[''] before:absolute before:-left-4 before:top-[0.6em] before:w-1.5 before:h-1.5 before:rounded-full before:bg-lime/60">
                 {p}
               </li>
             ))}
@@ -205,7 +205,7 @@ function Landing() {
                 <br />
                 você fala.
                 <br />
-                <span className="font-serif italic font-normal tracking-[-0.01em] text-pos">
+                <span className="font-serif italic font-normal tracking-[-0.01em] text-lime">
                   O Finan+ faz as contas.
                 </span>
               </h1>
@@ -218,7 +218,7 @@ function Landing() {
                 <button
                   type="button"
                   onClick={openDemo}
-                  className="group inline-flex items-center gap-2 rounded-full bg-pos text-bg pl-6 pr-5 py-3.5 text-[14px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200, 240, 49,0.7)]"
+                  className="group inline-flex items-center gap-2 rounded-full bg-lime text-bg pl-6 pr-5 py-3.5 text-[14px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200, 240, 49,0.7)]"
                 >
                   Ver demo
                   <ArrowRight size={16} className="transition group-hover:translate-x-0.5" aria-hidden="true" />
@@ -265,7 +265,7 @@ function Landing() {
             <button
               type="button"
               onClick={openDemo}
-              className="reveal self-start md:self-auto inline-flex items-center gap-2 text-[13.5px] text-pos hover:underline underline-offset-4"
+              className="reveal self-start md:self-auto inline-flex items-center gap-2 text-[13.5px] text-lime hover:underline underline-offset-4"
             >
               Mexer nele agora <ArrowRight size={14} aria-hidden="true" />
             </button>
@@ -298,7 +298,7 @@ function Landing() {
                 <button
                   type="button"
                   onClick={openDemo}
-                  className="group inline-flex items-center gap-2 rounded-full bg-pos text-bg pl-5 pr-4 py-3 text-[13.5px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200, 240, 49,0.7)]"
+                  className="group inline-flex items-center gap-2 rounded-full bg-lime text-bg pl-5 pr-4 py-3 text-[13.5px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200, 240, 49,0.7)]"
                 >
                   Ver demo
                   <ArrowRight size={15} className="transition group-hover:translate-x-0.5" aria-hidden="true" />

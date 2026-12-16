@@ -76,10 +76,10 @@ function ScreenTabs() {
               tabIndex={on ? 0 : -1}
               onClick={() => setActive(i)}
               className={`group relative overflow-hidden rounded-[14px] border px-3 md:px-4 py-3 text-left transition ${
-                on ? 'border-pos/40 bg-pos/[0.06]' : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20'
+                on ? 'border-lime/40 bg-lime/[0.06]' : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20'
               }`}
             >
-              <span className={`font-mono text-[10px] tracking-[0.16em] ${on ? 'text-pos' : 'text-muted-2'}`}>
+              <span className={`font-mono text-[10px] tracking-[0.16em] ${on ? 'text-lime' : 'text-muted-2'}`}>
                 0{i + 1}
               </span>
               <span className={`block font-display text-[15px] md:text-[17px] font-semibold tracking-tight mt-0.5 ${on ? 'text-text' : 'text-muted'}`}>
@@ -90,7 +90,7 @@ function ScreenTabs() {
                 <span
                   key={`${active}-${paused}`}
                   aria-hidden="true"
-                  className="tab-progress absolute left-0 bottom-0 h-[2px] bg-pos"
+                  className="tab-progress absolute left-0 bottom-0 h-[2px] bg-lime"
                   style={{ animationDuration: `${INTERVAL}ms`, animationPlayState: paused ? 'paused' : 'running' }}
                 />
               )}
