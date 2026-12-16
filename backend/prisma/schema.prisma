@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client-js"
   output   = "../generated/prisma"
@@ -42,6 +37,9 @@ model Category {
   transactions Transaction[]
   budget       Budget?
   bills        Bill[]
+
+  // Toda tela busca as categorias do usuário
+  @@index([userId])
 }
 
 model Transaction {
@@ -62,6 +60,8 @@ model Transaction {
 
   // Consultas por mês (orçamento, resumo) filtram por usuário e data
   @@index([userId, date])
+  // Conferir se uma categoria está em uso antes de apagar ou mudar o tipo
+  @@index([categoryId])
 }
 
 // Limite mensal de gasto de uma categoria de despesa. Vale para todos os
@@ -103,6 +103,7 @@ model Bill {
   payments BillPayment[]
 
   @@index([userId])
+  @@index([categoryId])
 }
 
 // Pagamento de uma conta fixa em um mês. Uma conta só pode ser paga
