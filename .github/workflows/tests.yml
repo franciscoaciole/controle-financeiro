@@ -25,6 +25,44 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # Mesmos fluxos, mas contra um Postgres de verdade: migrações aplicadas,
+  # travas do banco (únicos, cascatas) e o formato real das respostas
+  backend-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: finan
+          POSTGRES_PASSWORD: finan
+          POSTGRES_DB: finan_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U finan"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Banco descartável do próprio job. Os testes recusam qualquer banco fora do localhost.
+      INTEGRATION_DATABASE_URL: postgresql://finan:finan@localhost:5432/finan_test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Aplicar as migrações no banco do teste
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ env.INTEGRATION_DATABASE_URL }}
+      - run: npm run test:integration
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
