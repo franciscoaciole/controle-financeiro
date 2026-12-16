@@ -34,6 +34,9 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 const allowedOrigins = [
   'https://meufinanmais.vercel.app',
+  // Firebase Hosting (os dois endereços que o Firebase dá ao site)
+  'https://finanmais.web.app',
+  'https://finanmais.firebaseapp.com',
   'http://localhost:5173',
 ];
 if (process.env.LOCAL_ORIGIN) allowedOrigins.push(process.env.LOCAL_ORIGIN);
