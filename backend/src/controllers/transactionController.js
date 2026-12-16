@@ -7,6 +7,7 @@ const {
   MAX_TRANSACTIONS_PER_USER,
   AMOUNT_RANGE_TEXT,
 } = require('../lib/validators');
+const { parseMonth } = require('../lib/monthSummary');
 
 const AMOUNT_ERROR = `O valor deve estar entre ${AMOUNT_RANGE_TEXT}.`;
 
@@ -108,14 +109,61 @@ async function importMany(req, res) {
   }
 }
 
+const MAX_LIST_LIMIT = 200;
+
+// Lê os filtros opcionais da listagem. Sem nenhum, devolve tudo (exportação CSV).
+// month=AAAA-MM: só aquele mês. from/to=AAAA-MM-DD: intervalo com as duas pontas.
+// limit=N: só os N mais recentes (até 200).
+function parseListQuery(query = {}) {
+  const where = {};
+  const { month, from, to, limit } = query;
+
+  if (month !== undefined) {
+    const range = parseMonth(month);
+    if (!range) return { error: 'Mês inválido. Use o formato AAAA-MM.' };
+    where.date = { gte: range.start, lt: range.end };
+  }
+
+  if (from !== undefined || to !== undefined) {
+    if (where.date) return { error: 'Use mês ou intervalo, não os dois.' };
+    const start = from !== undefined ? parseDate(from) : null;
+    const endDay = to !== undefined ? parseDate(to) : null;
+    if ((from !== undefined && !start) || (to !== undefined && !endDay)) {
+      return { error: 'Data inválida. Use o formato AAAA-MM-DD.' };
+    }
+    if (start && endDay && start > endDay) {
+      return { error: 'A data inicial vem depois da final.' };
+    }
+    where.date = {};
+    if (start) where.date.gte = start;
+    if (endDay) where.date.lt = new Date(endDay.getTime() + 24 * 60 * 60 * 1000);
+  }
+
+  let take;
+  if (limit !== undefined) {
+    const n = Number(limit);
+    if (!Number.isInteger(n) || n < 1 || n > MAX_LIST_LIMIT) {
+      return { error: `O limite deve ser um número de 1 a ${MAX_LIST_LIMIT}.` };
+    }
+    take = n;
+  }
+
+  return { where, take };
+}
+
 async function list(req, res) {
   const userId = req.userId;
+  const parsed = parseListQuery(req.query);
+  if (parsed.error) {
+    return res.status(400).json({ error: parsed.error });
+  }
 
   try {
     const transactions = await prisma.transaction.findMany({
-      where: { userId },
+      where: { userId, ...parsed.where },
       include: { category: true }, // já traz os dados da categoria junto
-      orderBy: { date: 'desc' },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      ...(parsed.take ? { take: parsed.take } : {}),
     });
     return res.status(200).json(transactions);
   } catch (error) {
@@ -124,57 +172,60 @@ async function list(req, res) {
   }
 }
 
+// Monta o resumo a partir de somas por dia e categoria, já feitas no banco.
+// Assim a conta não precisa trazer todos os lançamentos para a memória.
+function buildSummary(groups, categories) {
+  const typeOf = new Map(categories.map((c) => [c.id, c.type]));
+  let totalIncome = 0;
+  let totalExpense = 0;
+  const days = new Map();
+
+  for (const g of groups) {
+    const type = typeOf.get(g.categoryId);
+    const amount = Number(g._sum?.amount ?? 0);
+    const date = new Date(g.date).toISOString().slice(0, 10);
+    if (!days.has(date)) days.set(date, { income: 0, expense: 0 });
+    const day = days.get(date);
+    if (type === 'INCOME') {
+      totalIncome += amount;
+      day.income += amount;
+    } else if (type === 'EXPENSE') {
+      totalExpense += amount;
+      day.expense += amount;
+    }
+  }
+
+  const round2 = (n) => Math.round(n * 100) / 100;
+  let running = 0;
+  const dailyData = [...days.keys()].sort().map((date) => {
+    const { income, expense } = days.get(date);
+    running += income - expense;
+    return { date, balance: round2(running), income: round2(income), expense: round2(expense) };
+  });
+  const months = [...new Set(dailyData.map((d) => d.date.slice(0, 7)))].sort().reverse();
+
+  return {
+    totalIncome: round2(totalIncome),
+    totalExpense: round2(totalExpense),
+    balance: round2(totalIncome - totalExpense),
+    dailyData,
+    months,
+  };
+}
+
 async function summary(req, res) {
   const userId = req.userId;
 
   try {
-    const transactions = await prisma.transaction.findMany({
-      where: { userId },
-      include: { category: true },
-      orderBy: { date: 'asc' },
-    });
-
-    let totalIncome = 0;
-    let totalExpense = 0;
-    const dailyMap = {};
-
-    for (const transaction of transactions) {
-      const amount = Number(transaction.amount);
-      const dateKey = transaction.date.toISOString().split('T')[0];
-
-      if (transaction.category.type === 'INCOME') {
-        totalIncome += amount;
-      } else if (transaction.category.type === 'EXPENSE') {
-        totalExpense += amount;
-      }
-
-      if (!dailyMap[dateKey]) {
-        dailyMap[dateKey] = { date: dateKey, net: 0 };
-      }
-
-      dailyMap[dateKey].net +=
-        transaction.category.type === 'INCOME' ? amount : -amount;
-    }
-
-    const balance = totalIncome - totalExpense;
-
-    // Transforma o mapa em array ordenado e calcula o saldo acumulado
-    const sortedDays = Object.values(dailyMap).sort((a, b) =>
-      a.date.localeCompare(b.date)
-    );
-
-    let running = 0;
-    const dailyData = sortedDays.map((day) => {
-      running += day.net;
-      return { date: day.date, balance: running };
-    });
-
-    return res.status(200).json({
-      totalIncome,
-      totalExpense,
-      balance,
-      dailyData,
-    });
+    const [groups, categories] = await Promise.all([
+      prisma.transaction.groupBy({
+        by: ['date', 'categoryId'],
+        where: { userId },
+        _sum: { amount: true },
+      }),
+      prisma.category.findMany({ where: { userId }, select: { id: true, type: true } }),
+    ]);
+    return res.status(200).json(buildSummary(groups, categories));
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: 'Erro ao calcular resumo.' });
@@ -270,4 +321,4 @@ async function remove(req, res) {
   }
 }
 
-module.exports = { create, importMany, list, update, remove, summary };
+module.exports = { create, importMany, list, update, remove, summary, parseListQuery, buildSummary };

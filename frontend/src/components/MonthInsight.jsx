@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { FileText, Sparkles } from 'lucide-react';
 import { getMonthInsight } from '../services/insights';
-import { monthsWithTransactions, formatMonthKey } from '../lib/months';
+import { formatMonthKey } from '../lib/months';
 import { getErrorMessage } from '../lib/toast';
 
 // "outubro de 2026" -> "Outubro de 2026" (o CSS capitalize deixaria "De" maiúsculo)
 const capitalizeFirst = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // compact: cartão de duas linhas para a aba Análise; "Ler tudo" abre o texto inteiro
-function MonthInsight({ transactions, compact = false }) {
-  const months = monthsWithTransactions(transactions);
+// months: meses com lançamentos, do mais recente para o mais antigo
+function MonthInsight({ months = [], compact = false }) {
   const [month, setMonth] = useState(months[0] || '');
   // Resumos já gerados ficam guardados por mês: trocar e voltar não refaz o pedido
   const [results, setResults] = useState({});

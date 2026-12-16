@@ -11,16 +11,6 @@ export function currentMonthKey(now = new Date()) {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
-// Meses (AAAA-MM) que têm transações, do mais recente para o mais antigo.
-export function monthsWithTransactions(transactions, limit = 12) {
-  const keys = new Set();
-  for (const t of transactions) {
-    const key = monthKeyOf(t.date);
-    if (key) keys.add(key);
-  }
-  return [...keys].sort().reverse().slice(0, limit);
-}
-
 // "2026-10" + 1 -> "2026-11"; "2026-01" - 1 -> "2025-12"
 export function shiftMonth(key, delta) {
   const [year, month] = key.split('-').map(Number);

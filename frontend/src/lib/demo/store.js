@@ -51,26 +51,66 @@ function withCategory(db, t) {
   return { ...t, category: db.categories.find((c) => c.id === t.categoryId) };
 }
 
+// Mesmo formato do back: totais, saldo acumulado por dia (com entradas e
+// saídas do dia) e os meses que têm lançamentos, do mais recente para o mais antigo.
 function summary(db) {
+  const round2 = (n) => Math.round(n * 100) / 100;
   let totalIncome = 0;
   let totalExpense = 0;
   const daily = {};
   for (const t of db.transactions) {
     const type = db.categories.find((c) => c.id === t.categoryId)?.type;
     const amount = Number(t.amount);
-    if (type === 'INCOME') totalIncome += amount;
-    else if (type === 'EXPENSE') totalExpense += amount;
     const key = t.date.slice(0, 10);
-    daily[key] = (daily[key] || 0) + (type === 'INCOME' ? amount : -amount);
+    daily[key] ??= { income: 0, expense: 0 };
+    if (type === 'INCOME') {
+      totalIncome += amount;
+      daily[key].income += amount;
+    } else if (type === 'EXPENSE') {
+      totalExpense += amount;
+      daily[key].expense += amount;
+    }
   }
   let running = 0;
   const dailyData = Object.keys(daily)
     .sort()
     .map((date) => {
-      running += daily[date];
-      return { date, balance: running };
+      const { income, expense } = daily[date];
+      running += income - expense;
+      return { date, balance: round2(running), income: round2(income), expense: round2(expense) };
     });
-  return { totalIncome, totalExpense, balance: totalIncome - totalExpense, dailyData };
+  const months = [...new Set(dailyData.map((d) => d.date.slice(0, 7)))].sort().reverse();
+  return {
+    totalIncome: round2(totalIncome),
+    totalExpense: round2(totalExpense),
+    balance: round2(totalIncome - totalExpense),
+    dailyData,
+    months,
+  };
+}
+
+// Filtros da listagem, iguais aos do back: month, from/to e limit
+function filterList(list, params = {}) {
+  const { month, from, to, limit } = params;
+  if (month !== undefined) {
+    if (!parseMonth(month)) return { error: 'Mês inválido. Use o formato AAAA-MM.' };
+    list = list.filter((t) => t.date.slice(0, 7) === month);
+  }
+  const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  if (from !== undefined || to !== undefined) {
+    if (month !== undefined) return { error: 'Use mês ou intervalo, não os dois.' };
+    if ((from !== undefined && !isDay(from)) || (to !== undefined && !isDay(to))) {
+      return { error: 'Data inválida. Use o formato AAAA-MM-DD.' };
+    }
+    if (from !== undefined) list = list.filter((t) => t.date.slice(0, 10) >= from);
+    if (to !== undefined) list = list.filter((t) => t.date.slice(0, 10) <= to);
+  }
+  if (limit !== undefined) {
+    const n = Number(limit);
+    if (!Number.isInteger(n) || n < 1 || n > 200) return { error: 'O limite deve ser um número de 1 a 200.' };
+    list = list.slice(0, n);
+  }
+  return { list };
 }
 
 function monthInsight(db, body, now) {
@@ -241,7 +281,7 @@ function validateTransaction(db, body, partial) {
   return { data };
 }
 
-// request: { method, url, data } como o axios monta. now: "hoje" (para testes)
+// request: { method, url, params, data } como o axios monta. now: "hoje" (para testes)
 export function handleDemoRequest(dbIn, request, now = new Date()) {
   let db = dbIn || buildDemoData(now);
   const method = (request.method || 'get').toUpperCase();
@@ -259,10 +299,12 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
 
   // ---- Transações ----
   if (path === '/transactions' && method === 'GET') {
-    const list = [...db.transactions]
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .map((t) => withCategory(db, t));
-    return ok(200, list, db);
+    const sorted = [...db.transactions].sort(
+      (a, b) => b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''),
+    );
+    const filtered = filterList(sorted, request.params);
+    if (filtered.error) return ok(400, { error: filtered.error }, db);
+    return ok(200, filtered.list.map((t) => withCategory(db, t)), db);
   }
   if (path === '/transactions/summary' && method === 'GET') return ok(200, summary(db), db);
 

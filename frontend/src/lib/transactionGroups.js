@@ -42,19 +42,6 @@ export function groupByDay(transactions) {
     .sort((a, b) => b.key.localeCompare(a.key));
 }
 
-// Entradas e saídas de cada dia, para o tooltip do gráfico
-export function dailyTotals(transactions) {
-  const totals = {};
-  for (const t of transactions) {
-    const key = dayKeyOf(t.date);
-    if (!key) continue;
-    totals[key] ??= { income: 0, expense: 0 };
-    if (t.category.type === 'INCOME') totals[key].income += Number(t.amount);
-    else totals[key].expense += Number(t.amount);
-  }
-  return totals;
-}
-
 // Soma de um conjunto: entradas, saídas e saldo
 export function sumTransactions(transactions) {
   let income = 0;
@@ -92,15 +79,4 @@ export function dayLabel(key, now = new Date()) {
 export function restoreTransaction(list, transaction) {
   if (list.some((t) => t.id === transaction.id)) return list;
   return [...list, transaction].sort((a, b) => new Date(b.date) - new Date(a.date));
-}
-
-// Os últimos lançamentos: data mais recente primeiro; no mesmo dia, o criado por último
-export function latestTransactions(transactions = [], count = 3) {
-  return [...transactions]
-    .sort((a, b) => {
-      const byDate = new Date(b.date) - new Date(a.date);
-      if (byDate !== 0) return byDate;
-      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
-    })
-    .slice(0, count);
 }

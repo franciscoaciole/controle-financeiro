@@ -8,8 +8,7 @@ import CategoryDonut from '../components/CategoryDonut';
 import ExpenseChart from '../components/ExpenseChart';
 import { Skeleton } from '../components/Skeleton';
 import { formatCurrency } from '../lib/format';
-import { monthKeyOf, currentMonthKey } from '../lib/months';
-import { dailyTotals } from '../lib/transactionGroups';
+import { currentMonthKey } from '../lib/months';
 import { onDataChanged } from '../lib/quickAddEvents';
 import { showToast, getErrorMessage } from '../lib/toast';
 
@@ -19,13 +18,20 @@ const TABS = [
   { id: 'analise', label: 'Análise' },
 ];
 
-// Análise: resumo de duas linhas, para onde foi o dinheiro e o gasto por dia
+// Entradas e saídas de cada dia, para a dica do gráfico
+function dayTotalsOf(dailyData = []) {
+  return Object.fromEntries(dailyData.map((d) => [d.date, { income: d.income, expense: d.expense }]));
+}
+
+// Análise: resumo de duas linhas, para onde foi o dinheiro e o gasto por dia.
+// O resumo já vem somado do banco; lançamentos, só os do mês corrente.
 function Analysis({ refreshKey }) {
   const [data, setData] = useState(null);
+  const monthKey = currentMonthKey();
 
   useEffect(() => {
     let alive = true;
-    Promise.all([getSummary(), getTransactions()])
+    Promise.all([getSummary(), getTransactions({ month: monthKey })])
       .then(([summary, transactions]) => alive && setData({ summary, transactions }))
       .catch((error) => {
         if (!alive) return;
@@ -35,7 +41,7 @@ function Analysis({ refreshKey }) {
     return () => {
       alive = false;
     };
-  }, [refreshKey]);
+  }, [refreshKey, monthKey]);
 
   if (!data) {
     return (
@@ -46,15 +52,14 @@ function Analysis({ refreshKey }) {
     );
   }
 
-  const monthKey = currentMonthKey();
-  const monthTransactions = data.transactions.filter((t) => monthKeyOf(t.date) === monthKey);
   const monthLabel = new Date().toLocaleDateString('pt-BR', { month: 'long' });
+  const dailyData = data.summary?.dailyData || [];
 
   return (
     <div className="flex flex-col gap-4">
-      <MonthInsight transactions={data.transactions} compact />
-      <CategoryDonut transactions={monthTransactions} periodLabel={monthLabel} monthKey={monthKey} />
-      <ExpenseChart data={data.summary?.dailyData || []} dayTotals={dailyTotals(data.transactions)} />
+      <MonthInsight months={(data.summary?.months || []).slice(0, 12)} compact />
+      <CategoryDonut transactions={data.transactions} periodLabel={monthLabel} monthKey={monthKey} />
+      <ExpenseChart data={dailyData} dayTotals={dayTotalsOf(dailyData)} />
     </div>
   );
 }

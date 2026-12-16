@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import { getTransactions } from '../services/transactions';
+import { isDeletePending } from '../lib/pendingDeletes';
+import { getErrorMessage } from '../lib/toast';
 import { Upload, AlertTriangle } from 'lucide-react';
 import Modal from './Modal';
 import {
@@ -20,8 +23,10 @@ function ImportStatement({ isOpen, ...props }) {
   return <ImportForm {...props} />;
 }
 
-function ImportForm({ onClose, onImport, categories, existing }) {
+function ImportForm({ onClose, onImport, categories }) {
   const [parsed, setParsed] = useState(null); // { fileName, rows, skipped }
+  // Lançamentos já gravados nas datas do arquivo, para marcar os repetidos
+  const [existing, setExisting] = useState([]);
   const [error, setError] = useState('');
   const [inverted, setInverted] = useState(false);
   const [overrides, setOverrides] = useState({});
@@ -65,6 +70,18 @@ function ImportForm({ onClose, onImport, categories, existing }) {
         setError(result.message);
         return;
       }
+      // Busca só o que já existe entre a primeira e a última data do arquivo
+      const days = result.rows.map((r) => r.date).sort();
+      let already;
+      try {
+        already = await getTransactions({ from: days[0], to: days[days.length - 1] });
+      } catch (err) {
+        setParsed(null);
+        setError(getErrorMessage(err, 'Não foi possível conferir o que já foi lançado. Tente de novo.'));
+        return;
+      }
+      // O que está no prazo do "Desfazer" já saiu da lista
+      setExisting(already.filter((t) => !isDeletePending(t.id)));
       setParsed({ fileName: file.name, rows: result.rows, skipped: result.skipped });
       setInverted(false);
       setOverrides({});

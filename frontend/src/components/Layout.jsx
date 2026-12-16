@@ -65,13 +65,14 @@ function Layout({ children }) {
   ];
   const isActiveItem = (item) => location.pathname === item.to || item.also?.includes(location.pathname);
 
-  // Registro aberto pelo +: carrega categorias e lançamentos na hora de abrir
+  // Registro aberto pelo +: carrega categorias e os 200 lançamentos mais recentes
+  // (bastam para os valores frequentes e a ordem das categorias)
   const [quickAdd, setQuickAdd] = useState(null);
   useEffect(
     () =>
       onOpenQuickAdd(async ({ type, voice }) => {
         try {
-          const [categories, transactions] = await Promise.all([getCategories(), getTransactions()]);
+          const [categories, transactions] = await Promise.all([getCategories(), getTransactions({ limit: 200 })]);
           setQuickAdd({ type, voice, categories, transactions });
         } catch (error) {
           showToast(getErrorMessage(error, 'Não foi possível abrir o registro.'));
