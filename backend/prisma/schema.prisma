@@ -23,6 +23,7 @@ model User {
   budgets      Budget[]
   bills        Bill[]
   digestLogs   DigestLog[]
+  passwordResets PasswordReset[]
 }
 
 model Category {
@@ -136,4 +137,20 @@ model DigestLog {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, weekKey])
+}
+
+// Pedido de "esqueci a senha". O link do e-mail leva um código aleatório;
+// aqui fica só o hash SHA-256 dele, então quem lê o banco não consegue usar
+// o link. Vale por pouco tempo (expiresAt) e uma única vez (usedAt).
+model PasswordReset {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

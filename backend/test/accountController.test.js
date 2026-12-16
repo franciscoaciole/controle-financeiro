@@ -22,6 +22,7 @@ const fakePrisma = {
   budget: { deleteMany: async () => 'budget.deleteMany' },
   category: { deleteMany: async () => 'category.deleteMany' },
   digestLog: { deleteMany: async () => 'digestLog.deleteMany' },
+  passwordReset: { deleteMany: async () => 'passwordReset.deleteMany' },
   $transaction: async (list) => {
     ops = await Promise.all(list);
     return ops;

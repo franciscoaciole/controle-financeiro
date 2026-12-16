@@ -8,6 +8,19 @@ function isEmailConfigured(env = process.env) {
   return Boolean(env.RESEND_API_KEY);
 }
 
+// Remetente: MAIL_FROM (domínio próprio, ex.: "Finan+ <nao-responda@finanmais.com.br>").
+// DIGEST_FROM fica como nome antigo da mesma variável.
+function mailFrom(env = process.env) {
+  return env.MAIL_FROM || env.DIGEST_FROM || DEFAULT_FROM;
+}
+
+// O remetente de teste do Resend (onboarding@resend.dev) só entrega para o
+// dono da conta. "Esqueci a senha" precisa chegar a qualquer pessoa, então só
+// liga com a chave E um remetente de domínio próprio.
+function hasOwnSender(env = process.env) {
+  return Boolean(env.MAIL_FROM || env.DIGEST_FROM);
+}
+
 // No log aparece "fr***@gmail.com", nunca o endereço inteiro
 function maskEmail(email) {
   const [user, domain] = String(email).split('@');
@@ -26,7 +39,7 @@ async function sendEmail({ to, subject, html, text }, { env = process.env, fetch
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ from: env.DIGEST_FROM || DEFAULT_FROM, to: [to], subject, html, text }),
+    body: JSON.stringify({ from: mailFrom(env), to: [to], subject, html, text }),
     signal: AbortSignal.timeout(10000),
   });
 
@@ -37,4 +50,4 @@ async function sendEmail({ to, subject, html, text }, { env = process.env, fetch
   return { id: data.id || null, dryRun: false };
 }
 
-module.exports = { sendEmail, isEmailConfigured, maskEmail };
+module.exports = { sendEmail, isEmailConfigured, hasOwnSender, mailFrom, maskEmail };
