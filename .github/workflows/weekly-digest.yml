@@ -1,0 +1,39 @@
+name: Resumo semanal
+
+# Toda segunda às 11:00 UTC (8h em Brasília) pede ao backend que mande o
+# resumo da semana para quem ligou a opção. O agendador fica aqui, e não
+# no Render, porque o plano grátis do Render dorme e não tem cron.
+#
+# Precisa do segredo CRON_SECRET no repositório (Settings > Secrets > Actions),
+# igual ao CRON_SECRET do backend. Sem ele, o job só avisa e termina.
+# Chamar de novo é seguro: o backend não manda dois resumos na mesma semana.
+on:
+  schedule:
+    - cron: '0 11 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API_URL: https://controle-financeiro-1kk5.onrender.com
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Enviar o resumo semanal
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::notice::CRON_SECRET não configurado; resumo semanal desligado."
+            exit 0
+          fi
+          # acorda o servidor antes (o Render grátis pode estar dormindo)
+          curl --silent --max-time 90 --retry 3 --retry-delay 20 "$API_URL/ping" > /dev/null || true
+          # cada chamada manda até 50 e-mails; repete enquanto houver gente na fila
+          for i in 1 2 3 4 5; do
+            result=$(curl --fail --silent --show-error --max-time 120 --retry 3 --retry-delay 20 \
+              -X POST -H "Authorization: Bearer $CRON_SECRET" "$API_URL/jobs/weekly-digest")
+            echo "$result"
+            echo "$result" | grep -q '"hasMore":true' || break
+          done

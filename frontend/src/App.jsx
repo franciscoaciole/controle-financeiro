@@ -9,6 +9,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Transactions = lazy(() => import('./pages/Transactions'));
 const Categories = lazy(() => import('./pages/Categories'));
 const Planning = lazy(() => import('./pages/Planning'));
+const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
 import Layout from './components/Layout';
 import Toaster from './components/Toaster';
 
@@ -119,6 +120,15 @@ function App() {
             <PrivateRoute>
               <Planning />
             </PrivateRoute>
+          }
+        />
+        {/* Link do e-mail: abre com ou sem login */}
+        <Route
+          path="/digest/unsubscribe"
+          element={
+            <Suspense fallback={null}>
+              <Unsubscribe />
+            </Suspense>
           }
         />
         <Route path="*" element={<FallbackRoute />} />

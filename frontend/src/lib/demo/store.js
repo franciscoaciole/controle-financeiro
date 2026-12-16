@@ -5,6 +5,7 @@ import { buildDemoData } from './seed.js';
 import { parseMonth, currentMonthKey, buildMonthStats, buildSummaryText } from './monthSummary.js';
 import { buildBudgetReport } from './budgets.js';
 import { buildBillsOverview, nextOccurrence, demoToday } from './bills.js';
+import { buildDigest } from './digest.js';
 
 const MAX_IMPORT = 500;
 const MAX_AMOUNT = 99999999.99;
@@ -124,6 +125,47 @@ function budgetReport(db, monthKey, now) {
 }
 
 const MAX_BILLS = 100;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Mesma conta do servidor: últimos 7 dias antes de hoje e a semana anterior
+function digestPreview(db, now) {
+  const today = demoToday(now);
+  const start = new Date(today.getTime() - 7 * DAY_MS);
+  const previousStart = new Date(today.getTime() - 14 * DAY_MS);
+  const week = { expense: 0, income: 0, count: 0, previousExpense: 0, topCategories: [] };
+  const byCategory = {};
+  for (const t of db.transactions) {
+    const date = new Date(t.date);
+    const category = db.categories.find((c) => c.id === t.categoryId);
+    const amount = Number(t.amount);
+    if (date >= previousStart && date < start && category?.type === 'EXPENSE') week.previousExpense += amount;
+    if (date < start || date >= today) continue;
+    week.count += 1;
+    if (category?.type === 'INCOME') week.income += amount;
+    else if (category?.type === 'EXPENSE') {
+      week.expense += amount;
+      byCategory[category.name] = (byCategory[category.name] || 0) + amount;
+    }
+  }
+  week.topCategories = Object.entries(byCategory)
+    .map(([name, amount]) => ({ name, amount }))
+    .sort((a, b) => b.amount - a.amount);
+  week.expense = Math.round(week.expense * 100) / 100;
+  week.income = Math.round(week.income * 100) / 100;
+
+  const key = (d) => d.toISOString().slice(0, 10);
+  const { subject, text, greeting, sections } = buildDigest({
+    name: 'Visitante',
+    weekStart: key(start),
+    weekEnd: key(new Date(today.getTime() - DAY_MS)),
+    week,
+    budget: budgetReport(db, currentMonthKey(now), now).data,
+    bills: billsOverview(db, now),
+    appUrl: 'https://meufinanmais.vercel.app/dashboard',
+    unsubscribeUrl: 'https://meufinanmais.vercel.app/digest/unsubscribe',
+  });
+  return { subject, text, greeting, sections };
+}
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 function billWithCategory(db, bill) {
@@ -444,6 +486,22 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
         billPayments: (db.billPayments || []).filter((p) => p.billId !== id),
       });
     }
+  }
+
+  // ---- Resumo semanal por e-mail (na demo nada é enviado) ----
+  if (path === '/digest/settings' && method === 'GET') {
+    return ok(200, { email: 'visitante@demo.finan', weeklyDigest: Boolean(db.weeklyDigest), sending: false }, db);
+  }
+  if (path === '/digest/settings' && method === 'PUT') {
+    if (typeof body.weeklyDigest !== 'boolean') {
+      return fail(400, 'O campo weeklyDigest deve ser verdadeiro ou falso.', db);
+    }
+    db = { ...db, weeklyDigest: body.weeklyDigest };
+    return ok(200, { email: 'visitante@demo.finan', weeklyDigest: body.weeklyDigest, sending: false }, db);
+  }
+  if (path === '/digest/preview' && method === 'GET') return ok(200, digestPreview(db, now), db);
+  if (path === '/digest/unsubscribe' && method === 'POST') {
+    return ok(200, { weeklyDigest: false }, { ...db, weeklyDigest: false });
   }
 
   // ---- Resumo do mês ----

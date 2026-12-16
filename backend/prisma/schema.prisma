@@ -17,11 +17,14 @@ model User {
   email        String   @unique
   passwordHash String
   createdAt    DateTime @default(now())
+  // Resumo semanal por e-mail: só recebe quem liga (opt-in)
+  weeklyDigest Boolean  @default(false)
 
   categories   Category[]
   transactions Transaction[]
   budgets      Budget[]
   bills        Bill[]
+  digestLogs   DigestLog[]
 }
 
 model Category {
@@ -115,4 +118,18 @@ model BillPayment {
   transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
 
   @@unique([billId, month])
+}
+
+// Um registro por pessoa por semana: (userId, weekKey) único impede o e-mail
+// de sair duas vezes se o agendador chamar o job de novo (retry, clique manual)
+model DigestLog {
+  id        String   @id @default(uuid())
+  weekKey   String   // segunda-feira da semana, AAAA-MM-DD
+  status    String   @default("pending") // "pending" enquanto envia; depois "sent" ou "simulated" (sem provedor)
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, weekKey])
 }

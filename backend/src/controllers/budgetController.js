@@ -1,7 +1,7 @@
 const prisma = require('../lib/prisma');
 const { parseAmount, AMOUNT_RANGE_TEXT } = require('../lib/validators');
 const { parseMonth } = require('../lib/monthSummary');
-const { buildBudgetReport } = require('../lib/budgets');
+const { loadBudgetReport } = require('../services/reports');
 const { todayInAppZone, monthKeyOf } = require('../lib/dates');
 
 // GET /budgets?month=2026-12  (sem month = mês atual)
@@ -17,48 +17,7 @@ async function list(req, res) {
   }
 
   try {
-    const [budgets, sums] = await Promise.all([
-      prisma.budget.findMany({
-        where: { userId },
-        select: {
-          categoryId: true,
-          amount: true,
-          category: { select: { name: true, type: true } },
-        },
-      }),
-      // A soma é feita pelo banco (GROUP BY), não no JavaScript:
-      // só volta uma linha por categoria, não importa quantas transações existam.
-      prisma.transaction.groupBy({
-        by: ['categoryId'],
-        where: {
-          userId,
-          date: { gte: range.start, lt: range.end },
-          category: { type: 'EXPENSE' },
-        },
-        _sum: { amount: true },
-      }),
-    ]);
-
-    const spentByCategory = {};
-    for (const row of sums) {
-      spentByCategory[row.categoryId] = Number(row._sum.amount || 0);
-    }
-
-    // No mês em andamento dá para projetar o fechamento pelo ritmo de gasto
-    const ongoing = monthKey === currentKey;
-    const progress = ongoing
-      ? {
-          year: today.getUTCFullYear(),
-          monthIndex: today.getUTCMonth(),
-          dayOfMonth: today.getUTCDate(),
-        }
-      : null;
-
-    return res.status(200).json({
-      month: monthKey,
-      ongoing,
-      ...buildBudgetReport(budgets, spentByCategory, progress),
-    });
+    return res.status(200).json(await loadBudgetReport(userId, monthKey, range, today));
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: 'Erro ao carregar o orçamento.' });
