@@ -153,7 +153,7 @@ function Landing() {
           className="flex items-center gap-1 md:gap-2 rounded-full border border-white/10 bg-[#0c0c11]/70 backdrop-blur-xl pl-3 pr-1.5 py-1.5 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.8)]"
         >
           <a href="#topo" className="flex items-center gap-2 pr-2 md:pr-3 rounded-full">
-            <img src="/logo.jpg" alt="" className="w-7 h-7 mix-blend-screen" />
+            <img src="/logo.svg" alt="" className="w-7 h-7" />
             <span className="font-display font-semibold text-[14.5px] tracking-tight">Finan+</span>
           </a>
           <a href="#telas" className="hidden sm:block px-3 py-1.5 text-[12.5px] text-muted hover:text-text transition">
