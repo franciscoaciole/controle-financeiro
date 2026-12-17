@@ -22,6 +22,8 @@ Aplicação web full stack de controle financeiro pessoal. Registre receitas e d
 - Dashboard com saldo total, receitas e despesas do mês, gastos por categoria e gráfico de evolução do saldo com filtro de período (1M, 3M, 6M e 1A)
 - A frase falada é entendida no navegador: o app separa valor, data e categoria (ex.: "uber 25,90 ontem")
 - Importação de extrato bancário em OFX ou CSV, com passo a passo de onde baixar o arquivo em cada banco (Nubank, Itaú, Inter, Bradesco, Banco do Brasil, Caixa, Santander, C6 e Mercado Pago), prévia só com toques, categoria sugerida pelo nome e pelo que a pessoa já usou, aviso de repetidos e importação em lote. Também fica na aba Mais
+- Lançar pelo print: a pessoa escolhe o print do comprovante (Pix, notificação do banco ou compra no cartão) e o app lê valor, data, para quem e se é gasto ou receita, mostrando o cartão para conferir antes de salvar. No Android com o app instalado, dá para compartilhar o comprovante direto do app do banco para o Finan+ (Web Share Target). Na demonstração há um comprovante de exemplo para testar sem print
+- A barra da demonstração deixa voltar ao site ou criar a conta a qualquer momento, e sair da demo apaga os dados de exemplo
 - Resumo do mês com IA: no Dashboard, o usuário escolhe um mês e recebe um texto curto, redigido por um LLM (Google Gemini), com o panorama de receitas e despesas, a categoria que mais pesou, a comparação com o mês anterior e uma sugestão prática
 - Orçamento por categoria: um limite por mês para cada tipo de gasto, com barra que fica amarela a partir de 80% e vermelha quando passa, quanto falta ("faltam R$ 120 de mercado") e a projeção de fechamento do mês pelo ritmo atual
 - Contas fixas (aluguel, internet, assinaturas): o painel mostra o que vence nos próximos 7 dias; o botão "Paguei" lança a despesa nas transações e pode ser desfeito
@@ -55,7 +57,7 @@ O app é responsivo e pode ser instalado na tela de início.
 
 ## Tecnologias
 
-**Frontend:** React, Vite, Tailwind CSS v4, React Router, Axios, Recharts, Lucide React
+**Frontend:** React, Vite, Tailwind CSS v4, React Router, Axios, Recharts, Lucide React, Tesseract.js (leitura do print no aparelho)
 
 **Backend:** Node.js, Express, Prisma ORM v7 (driver adapter `pg`), JWT (jsonwebtoken), bcryptjs, helmet e express-rate-limit
 
@@ -84,6 +86,7 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - **Leitura do extrato no navegador:** o arquivo é interpretado no frontend (OFX e CSV, com detecção de separador, colunas de débito/crédito, coluna de tipo "Entrada/Saída", valor em reais quando a fatura também traz dólar, arquivo sem cabeçalho e codificação UTF-8 ou Windows-1252), então nada sai do computador do usuário antes da confirmação na prévia. O leitor reconhece o banco pelo código do OFX ou pelas colunas do CSV e sabe se é conta ou fatura de cartão: na fatura, o pagamento da própria fatura já vem desmarcado para não virar receita.
 - **Repetidos em dois níveis:** igual (mesma data, valor e descrição) e parecido (mesma data e valor, outro nome, como um Pix que você lançou com outro texto). Os dois começam desmarcados e com etiqueta; o identificador do OFX (FITID) também evita a mesma linha duas vezes no arquivo.
 - **Passo a passo por banco com fonte:** os passos que vêm da página de ajuda do próprio banco aparecem com o selo "Passos da página de ajuda do banco"; os outros aparecem como passo geral, sem inventar nome de menu.
+- **Print lido no aparelho, não na nuvem:** o print de comprovante tem nome, parte do CPF e dados de conta. O plano gratuito da API do Gemini permite que o Google use e revise o que é enviado, então a leitura é feita no próprio navegador com Tesseract.js (WebAssembly). O motor e o português ficam no próprio site (copiados de `node_modules` no build), carregados só no primeiro print e guardados no navegador; a política de segurança do site (CSP) liberou apenas `wasm-unsafe-eval`, sem scripts de fora. O texto lido passa por regras próprias (valor com rótulo "Valor", sem "saldo" ou "limite"; data sem ano no futuro vira o ano passado; "RS" e ponto decimal tolerados, erros comuns da leitura) e nada é salvo sem a confirmação.
 - **Importação tudo ou nada:** o backend valida o lote inteiro (até 500 lançamentos) e confere se todas as categorias pertencem ao usuário antes de gravar; se uma linha for inválida, nada é salvo.
 - **Resumo do mês com IA e reserva local:** o servidor calcula os totais do mês e monta um texto de referência com regras próprias. Esses totais vão para o Gemini, que só redige; o modelo não faz contas. Antes de exibir, o servidor confere se todo valor em reais citado pela IA existe nos dados enviados e descarta a resposta se não existir (proteção contra números inventados). Sem chave configurada, com erro, limite de uso ou demora acima de 8 segundos, o app mostra o texto local, então o recurso nunca fica fora do ar. A tela indica de onde veio o texto.
 - **Datas como dia de calendário:** as datas são gravadas e exibidas em UTC, para uma transação de 11 de outubro continuar aparecendo como 11 de outubro em qualquer fuso.
@@ -103,6 +106,7 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - Senhas com hash (bcrypt); o login compara o hash mesmo quando o e-mail não existe, para dificultar descobrir quais e-mails têm conta
 - Campos de autenticação, transações e categorias validados no servidor, independentemente do formulário usado
 - Cada usuário acessa apenas os próprios dados, inclusive ao vincular transações a categorias
+- Prints de comprovante são lidos no aparelho e não são enviados nem guardados
 - Para o resumo com IA, só totais agregados por categoria saem do servidor: descrições de transações, nome e e-mail do usuário não são enviados, e a chave da API fica apenas no backend
 - Limite de requisições por IP e limite de tentativas de login e cadastro
 - A importação de extrato é a única rota com corpo maior (150 KB), com limite próprio de 10 importações por IP a cada 15 minutos
@@ -124,6 +128,7 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - Não há recuperação de senha nem confirmação de e-mail (dependem de um domínio próprio para enviar e-mails)
 - Os testes ainda não cobrem os componentes de tela (só as regras em `src/lib`)
 - A importação foi testada com amostras montadas a partir dos formatos conhecidos de cada banco (OFX, CSV de conta e de fatura, débito/crédito, coluna de tipo, texto sem cabeçalho), não com arquivos reais de todos eles; algum banco pode precisar de ajuste
+- A leitura de print acerta melhor em prints nítidos de comprovantes; em notificações cortadas ou fotos tortas, a pessoa ajusta no cartão de conferir. No iPhone, compartilhar direto do app do banco não existe (limitação do Safari); lá vale o botão do print
 - Próximos passos: detecção automática de gastos recorrentes e sugestão de contas fixas a partir do extrato
 
 ## Como rodar localmente

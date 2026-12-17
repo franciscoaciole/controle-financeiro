@@ -25,3 +25,6 @@ dist-ssr
 .env
 # Cache do Firebase CLI
 .firebase/
+
+# Leitor de print: copiado de node_modules no build (vite.ocr.js)
+public/ocr/
