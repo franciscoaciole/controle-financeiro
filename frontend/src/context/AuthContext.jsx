@@ -5,6 +5,7 @@ import { showToast } from '../lib/toast';
 import { flushDeletes } from '../lib/pendingDeletes';
 import { AuthContext } from './authContextObject';
 import { isDemo, startDemoSession, endDemoSession, DEMO_USER } from '../lib/demo/session';
+import { tokenExpired } from '../lib/token';
 
 function clearSession() {
   try {
@@ -40,7 +41,9 @@ function readInitialSession() {
   // Demo aberta nesta aba vale mais que uma sessão salva
   if (isDemo()) return DEMO_USER;
   const storedUser = readStoredUser();
-  if (readToken() && storedUser) return storedUser;
+  // Sessão vencida não leva ao app: abre o site/login direto, sem passar por uma tela que expulsa
+  const token = readToken();
+  if (token && storedUser && !tokenExpired(token)) return storedUser;
   clearSession();
   return null;
 }
