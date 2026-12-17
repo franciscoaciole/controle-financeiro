@@ -95,3 +95,12 @@ test('comprovante de exemplo da demonstração vira um gasto de padaria', async 
   assert.equal(r.entry.type, 'EXPENSE');
   assert.match(r.entry.description, /Padaria/);
 });
+
+test('Pix enviado com "recebido" no texto continua sendo gasto', () => {
+  const r = entryFromReceiptText(`Pix enviado
+Valor R$ 32,00
+Para: Mercadinho Exemplo
+Valor recebido pelo destino em 16/12/2026`, categories, now);
+  assert.equal(r.entry.type, 'EXPENSE');
+  assert.equal(r.entry.amount, 32);
+});

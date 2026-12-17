@@ -9,6 +9,7 @@ import {
   normalizeSpeech,
   entryFromSpeech,
   autoCategoryId,
+  findSameEntry,
 } from '../src/lib/quickAdd.js';
 
 const type = (keys, start = '') => keys.reduce((text, k) => pressKey(text, k), start);
@@ -108,5 +109,19 @@ describe('autoCategoryId (comprovante salvo sozinho)', () => {
   });
   test('sem categorias, devolve vazio', () => {
     assert.equal(autoCategoryId('', [], [], 'EXPENSE'), '');
+  });
+});
+
+describe('findSameEntry (mesmo comprovante compartilhado duas vezes)', () => {
+  const saved = [{ id: 9, amount: '15.40', date: '2026-12-08T00:00:00.000Z', description: 'Pix para Lanchonete Exemplo' }];
+  const entry = { amount: 15.4, date: '2026-12-08', description: 'Pix para Lanchonete Exemplo' };
+
+  test('acha o igual (valor que vem como texto do servidor)', () => {
+    assert.equal(findSameEntry(entry, saved)?.id, 9);
+  });
+  test('valor, dia ou descrição diferente não é repetido', () => {
+    assert.equal(findSameEntry({ ...entry, amount: 15.5 }, saved), null);
+    assert.equal(findSameEntry({ ...entry, date: '2026-12-09' }, saved), null);
+    assert.equal(findSameEntry({ ...entry, description: 'Pix para Padaria' }, saved), null);
   });
 });

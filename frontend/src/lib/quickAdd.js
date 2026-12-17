@@ -86,6 +86,21 @@ export function autoCategoryId(suggestedId, categories = [], transactions = [], 
   return rankCategories(categories, transactions, type)[0]?.id || '';
 }
 
+// Lançamento igual já salvo (mesmo valor, dia e descrição): evita salvar duas vezes
+// o mesmo comprovante compartilhado de novo.
+export function findSameEntry(entry, transactions = []) {
+  if (!entry) return null;
+  const desc = String(entry.description || '').trim().toLowerCase();
+  return (
+    transactions.find(
+      (t) =>
+        Math.abs(Number(t.amount) - Number(entry.amount)) < 0.005 &&
+        String(t.date || '').slice(0, 10) === entry.date &&
+        String(t.description || '').trim().toLowerCase() === desc
+    ) || null
+  );
+}
+
 // O reconhecimento de voz às vezes escreve "25 reais e 90 centavos" ou "R$ 25,90"
 export function normalizeSpeech(text) {
   return (text || '')
