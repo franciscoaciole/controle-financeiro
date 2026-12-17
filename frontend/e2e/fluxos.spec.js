@@ -80,7 +80,7 @@ test.describe('Fluxos principais', () => {
   test('cadastro leva direto para a conta', async () => {
     await page.goto('/register');
     await page.getByLabel('Nome').fill(account.name);
-    await page.getByLabel('E-mail').fill(account.email);
+    await page.getByLabel('Email', { exact: true }).fill(account.email);
     await page.getByLabel('Senha', { exact: true }).fill(account.password);
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await expect(page).toHaveURL(/\/dashboard/);
@@ -89,7 +89,7 @@ test.describe('Fluxos principais', () => {
   test('login entra na conta', async () => {
     await page.evaluate(() => localStorage.clear());
     await page.goto('/login');
-    await page.getByLabel('E-mail').fill(account.email);
+    await page.getByLabel('Email', { exact: true }).fill(account.email);
     await page.getByLabel('Senha', { exact: true }).fill(account.password);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page).toHaveURL(/\/dashboard/);
@@ -178,7 +178,7 @@ test.describe('Fluxos principais', () => {
   test('link sem a chave nunca salva sozinho: abre o cartão de conferir', async () => {
     const token = await tokenOf(page);
     const before = (await listTransactions(page.request, token)).length;
-    const text = receipt('12,30', 'Banca do Ze');
+    const text = receipt('12,30', 'Padaria Central');
 
     await page.goto(`/registrar#texto=${encodeURIComponent(text)}`);
     await expect(page.getByText('Confira antes de salvar')).toBeVisible();

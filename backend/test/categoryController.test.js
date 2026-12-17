@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 let category = null;
 let counts = { transaction: 0, budget: 0, bill: 0 };
 let lastUpdate = null;
+let deleteError = null;
 
 const fakePrisma = {
   category: {
@@ -11,6 +12,10 @@ const fakePrisma = {
     update: async (args) => {
       lastUpdate = args;
       return { ...category, ...args.data };
+    },
+    delete: async () => {
+      if (deleteError) throw deleteError;
+      return category;
     },
   },
   transaction: { count: async () => counts.transaction },
@@ -21,7 +26,7 @@ const fakePrisma = {
 const prismaPath = require.resolve('../src/lib/prisma');
 require.cache[prismaPath] = { id: prismaPath, filename: prismaPath, loaded: true, exports: fakePrisma };
 
-const { update } = require('../src/controllers/categoryController');
+const { update, remove } = require('../src/controllers/categoryController');
 
 function fakeRes() {
   return {
@@ -42,6 +47,7 @@ test.beforeEach(() => {
   category = { id: 'c1', name: 'Mercado', type: 'EXPENSE', userId: 'user-1' };
   counts = { transaction: 0, budget: 0, bill: 0 };
   lastUpdate = null;
+  deleteError = null;
 });
 
 test('troca o tipo de uma categoria sem uso', async () => {
@@ -70,4 +76,17 @@ test('categoria que não é do usuário responde 404', async () => {
   category = null;
   const res = await call({ type: 'INCOME' });
   assert.equal(res.statusCode, 404);
+});
+
+test('apagar categoria livre responde 204', async () => {
+  const res = { ...fakeRes(), send() { return this; } };
+  await remove({ userId: 'user-1', params: { id: 'c1' } }, res);
+  assert.equal(res.statusCode, 204);
+});
+
+test('lançamento que entra na categoria durante a exclusão vira 409, não erro 500', async () => {
+  deleteError = Object.assign(new Error('Foreign key constraint violated'), { code: 'P2003' });
+  const res = { ...fakeRes(), send() { return this; } };
+  await remove({ userId: 'user-1', params: { id: 'c1' } }, res);
+  assert.equal(res.statusCode, 409);
 });
