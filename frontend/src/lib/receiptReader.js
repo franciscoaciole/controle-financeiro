@@ -1,11 +1,14 @@
-// Lê o texto de um print de comprovante.
-// Na demonstração a leitura é simulada: nenhuma imagem sai do navegador.
-import { isDemo } from './demo/session.js';
+// Lê o texto de um print de comprovante no próprio aparelho (Tesseract, em WebAssembly).
+// A imagem não sai do navegador: nada é enviado a servidor nem a IA.
+// Os arquivos do leitor (motor + português) ficam no próprio site, em /ocr/,
+// e só são baixados na primeira leitura; depois ficam guardados no aparelho.
 import { toISODate } from './dates.js';
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB
+const READ_TIMEOUT_MS = 60_000;
+const OCR_BASE = '/ocr';
 
-function demoText(now = new Date()) {
+export function sampleReceiptText(now = new Date()) {
   const [y, m, d] = toISODate(now).split('-');
   return `Comprovante de Pix
 Pix enviado
@@ -18,15 +21,51 @@ Padaria Pão Quente
 CNPJ 12.345.678/0001-90`;
 }
 
-export async function readReceiptImage(file) {
+export function checkReceiptImage(file) {
   if (!file || !/^image\//.test(file.type)) {
     throw new Error('Escolha uma imagem (print ou foto do comprovante).');
   }
   if (file.size > MAX_IMAGE_BYTES) throw new Error('Imagem grande demais (máximo de 8 MB).');
+}
 
-  if (isDemo()) {
-    await new Promise((r) => setTimeout(r, 900)); // simula o tempo de leitura
-    return demoText();
+function withTimeout(promise, ms, onTimeout) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      onTimeout?.();
+      reject(new Error('A leitura demorou demais. Tente um print mais nítido ou lance pelos botões.'));
+    }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+// onProgress(etapa): 'baixando' na primeira vez (arquivos do leitor), 'lendo' depois.
+export async function readReceiptImage(file, { onProgress } = {}) {
+  checkReceiptImage(file);
+
+  let worker;
+  const run = async () => {
+    const { default: Tesseract } = await import('tesseract.js/dist/tesseract.esm.min.js');
+    worker = await Tesseract.createWorker('por', Tesseract.OEM.LSTM_ONLY, {
+      workerPath: `${OCR_BASE}/worker.min.js`,
+      corePath: `${OCR_BASE}/`,
+      langPath: OCR_BASE,
+      workerBlobURL: false, // o site não libera blob: para scripts
+      logger: ({ status }) => {
+        if (/loading/.test(status)) onProgress?.('baixando');
+        else if (/recognizing/.test(status)) onProgress?.('lendo');
+      },
+    });
+    const { data } = await worker.recognize(file);
+    return data?.text || '';
+  };
+
+  try {
+    return await withTimeout(run(), READ_TIMEOUT_MS, () => worker?.terminate());
+  } catch (error) {
+    if (/demorou demais/.test(error?.message)) throw error;
+    throw new Error('Não deu pra ler esse print. Tente de novo ou lance pelos botões.');
+  } finally {
+    worker?.terminate();
   }
-  throw new Error('A leitura de print ainda não está ligada nesta versão. Lance pelos botões ou pela voz.');
 }

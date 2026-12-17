@@ -17,7 +17,8 @@ import {
 } from '../lib/quickAdd';
 import { useSpeech, isSpeechSupported } from '../hooks/useSpeech';
 import { entryFromReceiptText } from '../lib/receipt';
-import { readReceiptImage } from '../lib/receiptReader';
+import { readReceiptImage, sampleReceiptText } from '../lib/receiptReader';
+import { isDemo } from '../lib/demo/session';
 import { canReceiveShares } from '../lib/sharedReceipt';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
@@ -125,9 +126,9 @@ function QuickAddSheet({
   const [description, setDescription] = useState('');
   const [showDescription, setShowDescription] = useState(false);
   const [heard, setHeard] = useState('');
-  // Veio de um comprovante: { source: 'print' | 'texto', unsure: { date, description } }
+  // Veio de um comprovante: { source: 'print' | 'texto' | 'exemplo', unsure: { date, description } }
   const [receipt, setReceipt] = useState(null);
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useState(false); // false | 'baixando' | 'lendo'
   const [receiptError, setReceiptError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -145,17 +146,20 @@ function QuickAddSheet({
   // o cartão para conferir. Nada é salvo sem o toque em Salvar.
   async function handleReceipt({ file, text }) {
     setReceiptError('');
-    setReading(true);
+    setReading('lendo');
     try {
       let content = text || '';
-      if (file) content = `${await readReceiptImage(file)}\n${content}`;
+      if (file) {
+        const read = await readReceiptImage(file, { onProgress: (stage) => setReading(stage) });
+        content = `${read}\n${content}`;
+      }
       const result = entryFromReceiptText(content, categories);
       if (!result.ok) {
         setReceiptError(result.message);
         return;
       }
       setHeard('');
-      setReceipt({ source: file ? 'print' : 'texto', unsure: result.unsure });
+      setReceipt({ source: file ? 'print' : text === sampleReceiptText() ? 'exemplo' : 'texto', unsure: result.unsure });
       applyEntry(result.entry);
     } catch (error) {
       setReceiptError(error?.message || 'Não foi possível ler o comprovante.');
@@ -195,8 +199,13 @@ function QuickAddSheet({
   // Aberto pelo botão do microfone: já começa ouvindo.
   // Aberto por um comprovante compartilhado: já lê.
   useEffect(() => {
-    if (initialReceipt) handleReceipt(initialReceipt);
-    else if (startWithVoice && canSpeak) speech.start();
+    if (initialReceipt) {
+      // fora do corpo do efeito: a leitura mexe no estado da tela
+      const timer = setTimeout(() => handleReceipt(initialReceipt), 0);
+      return () => clearTimeout(timer);
+    }
+    if (startWithVoice && canSpeak) speech.start();
+    return undefined;
     // só na abertura
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -330,14 +339,27 @@ function QuickAddSheet({
                   : 'Pix, notificação do banco ou compra no cartão'}
               </span>
             </span>
-            <input type="file" accept="image/*" onChange={pickReceiptFile} disabled={reading} className="sr-only" />
+            <input type="file" accept="image/*" onChange={pickReceiptFile} disabled={Boolean(reading)} className="sr-only" />
           </label>
+          {isDemo() && (
+            <button
+              type="button"
+              onClick={() => handleReceipt({ text: sampleReceiptText() })}
+              disabled={Boolean(reading)}
+              className="-mt-2 mb-4 min-h-11 px-1 text-[13px] font-medium text-lime underline underline-offset-4 decoration-lime/40"
+            >
+              Sem print à mão? Testar com um comprovante de exemplo
+            </button>
+          )}
 
           {/* Valor ou o que está sendo ouvido */}
           <div className="min-h-[92px] flex flex-col justify-center mb-4" aria-live="polite">
             {reading ? (
               <p className="flex items-center gap-2 text-[15px] text-muted" role="status">
-                <Loader2 size={18} className="animate-spin" aria-hidden="true" /> Lendo o comprovante…
+                <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                {reading === 'baixando'
+                  ? 'Preparando o leitor (só na primeira vez)…'
+                  : 'Lendo o comprovante no seu celular…'}
               </p>
             ) : speech.listening ? (
               <>
@@ -509,7 +531,7 @@ function QuickAddSheet({
               <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
                 <dt className="text-[13px] text-muted shrink-0">Lido</dt>
                 <dd className="text-[12.5px] text-right">
-                  {receipt.source === 'print' ? 'do print' : 'do app do banco'}
+                  {receipt.source === 'print' ? 'do print' : receipt.source === 'exemplo' ? 'do comprovante de exemplo' : 'do app do banco'}
                   {(receipt.unsure.date || receipt.unsure.description) && (
                     <span className="block text-warn">
                       Confira {receipt.unsure.date && receipt.unsure.description ? 'a data e a descrição' : receipt.unsure.date ? 'a data' : 'a descrição'}

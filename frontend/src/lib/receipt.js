@@ -10,18 +10,22 @@ import { toISODate } from './dates.js';
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-// "1.234,56" -> 1234.56 (só o formato brasileiro com centavos ou inteiro)
+// "1.234,56" -> 1234.56. Lido de print, a vírgula às vezes vira ponto: "38.50" -> 38.5
 function moneyValue(raw) {
-  const clean = raw.replace(/\s/g, '');
-  const n = Number(clean.replace(/\./g, '').replace(',', '.'));
+  const clean = raw.replace(/\s/g, '').replace(/[.,]$/, '');
+  const decimalDot = !clean.includes(',') && /\.\d{2}$/.test(clean);
+  const n = decimalDot
+    ? Number(clean.slice(0, -3).replace(/\./g, '') + clean.slice(-3))
+    : Number(clean.replace(/\./g, '').replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
 }
 
-// Todos os "R$ x" do texto, na ordem, com a linha onde apareceram
+// Todos os "R$ x" do texto, na ordem, com a linha onde apareceram.
+// Lido de print, o "$" pode vir como S ou 5 ("RS 38,50").
 function moneyMentions(lines) {
   const out = [];
   lines.forEach((line, index) => {
-    for (const m of line.matchAll(/R\$\s*([\d.]+(?:,\d{2})?)/gi)) {
+    for (const m of line.matchAll(/(?<![A-Za-z])R\s?[$S5§]\s*(\d[\d.]*(?:,\d{2})?)/g)) {
       const value = moneyValue(m[1]);
       // Só o trecho logo antes do valor diz do que ele é ("Saldo R$ …", "Valor R$ …")
       const before = line.slice(Math.max(0, m.index - 28), m.index);

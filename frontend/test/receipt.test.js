@@ -75,3 +75,23 @@ test('sem valor: explica o que fazer', () => {
   assert.equal(r.ok, false);
   assert.match(r.message, /valor/);
 });
+
+test('print lido com ruído: RS no lugar de R$ e ponto no lugar da vírgula', () => {
+  const now = new Date(2026, 11, 17, 10);
+  const r = entryFromReceiptText('Comprovante de Pix\nValor RS 38.50\nPara\nPadaria Pão Quente\n17/12/2026', [], now);
+  assert.equal(r.ok, true);
+  assert.equal(r.entry.amount, 38.5);
+  const big = entryFromReceiptText('Valor R$ 1.234,56\n17/12/2026', [], now);
+  assert.equal(big.entry.amount, 1234.56);
+  const thousand = entryFromReceiptText('Valor R$ 1.200\n17/12/2026', [], now);
+  assert.equal(thousand.entry.amount, 1200);
+});
+
+test('comprovante de exemplo da demonstração vira um gasto de padaria', async () => {
+  const { sampleReceiptText } = await import('../src/lib/receiptReader.js');
+  const r = entryFromReceiptText(sampleReceiptText(new Date()), []);
+  assert.equal(r.ok, true);
+  assert.equal(r.entry.amount, 38.5);
+  assert.equal(r.entry.type, 'EXPENSE');
+  assert.match(r.entry.description, /Padaria/);
+});

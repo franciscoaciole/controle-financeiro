@@ -82,6 +82,7 @@ function Privacy() {
             <li>O Finan+ guarda só o que você registra nele e o necessário para a sua conta funcionar.</li>
             <li>Não vendemos dados, não mostramos anúncios e não usamos ferramentas de rastreamento.</li>
             <li>Não pedimos senha de banco, número de cartão nem CPF.</li>
+            <li>Prints de comprovante são lidos no seu celular e não saem dele.</li>
             <li>Você exporta seus lançamentos ou apaga a conta inteira quando quiser, pela aba Mais.</li>
           </ul>
         </div>
@@ -109,6 +110,12 @@ function Privacy() {
             vão para o servidor; o arquivo não é enviado.
           </p>
           <p>
+            Ao ler um print de comprovante, a leitura é feita no seu próprio aparelho: a imagem não é enviada ao
+            servidor nem a nenhuma IA, e não é guardada. O mesmo vale para um comprovante compartilhado do app do
+            banco. Só o lançamento que você confirma vai para o servidor. Na primeira leitura, o app baixa do
+            próprio site do Finan+ os arquivos do leitor, que ficam guardados no navegador para as próximas vezes.
+          </p>
+          <p>
             Ao falar um gasto, o reconhecimento de voz é feito pelo navegador ou pelo sistema do seu aparelho. No
             Chrome e no Android, o áudio é processado pelo serviço de voz do Google, conforme a política de
             privacidade do Google. O Finan+ recebe só o texto da frase e não guarda áudio.
@@ -118,7 +125,8 @@ function Privacy() {
         <Section id="aparelho" title="O que fica no seu aparelho">
           <p>
             O Finan+ não usa cookies. No armazenamento do navegador ficam: o token da sua sessão (vale 7 dias), seu
-            nome e e-mail para mostrar na tela e a preferência de esconder valores. Na demonstração, os dados de
+            nome e e-mail para mostrar na tela, a preferência de esconder valores e, depois da primeira leitura de print,
+            os arquivos do leitor. Na demonstração, os dados de
             exemplo ficam só na aba aberta e somem ao fechá-la. Ao sair da conta, a sessão é apagada do aparelho.
           </p>
         </Section>
