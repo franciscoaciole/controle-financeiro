@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tokenExpired } from '../src/lib/token.js';
 
-const jwt = (payload) =>
-  `x.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.y`;
+const base64url = (text) => btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const jwt = (payload) => `x.${base64url(JSON.stringify(payload))}.y`;
 
 test('token válido não expira antes da hora', () => {
   const now = Date.UTC(2026, 11, 17);
