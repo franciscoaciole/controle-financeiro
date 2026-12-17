@@ -62,7 +62,8 @@ async function readPdf(file, onProgress) {
   const pdfjs = await loadPdfJs();
   const data = new Uint8Array(await file.arrayBuffer());
   // isEvalSupported: false — o site não libera eval (Content-Security-Policy)
-  const doc = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+  const task = pdfjs.getDocument({ data, isEvalSupported: false });
+  const doc = await task.promise;
   try {
     const pages = Math.min(doc.numPages, MAX_PDF_PAGES);
     let text = '';
@@ -84,7 +85,8 @@ async function readPdf(file, onProgress) {
     if (!blob) throw new Error('sem imagem');
     return readReceiptImage(new File([blob], 'pagina.png', { type: 'image/png' }), { onProgress });
   } finally {
-    doc.destroy();
+    // pdf.js 6: quem libera o worker é a tarefa de carga (o documento não tem mais destroy)
+    task.destroy().catch(() => {});
   }
 }
 
@@ -100,7 +102,6 @@ export async function readReceiptFile(file, { onProgress } = {}) {
     return await readPdf(file, onProgress);
   } catch (error) {
     if (/demorou demais|Não deu pra ler/.test(error?.message)) throw error;
-    // DEBUG temporário (prévia): mostra o motivo
-    throw new Error(`Não deu pra ler esse PDF. [${error?.name}: ${String(error?.message).slice(0, 160)}]`, { cause: error });
+    throw new Error('Não deu pra ler esse PDF. Tente um print do comprovante ou lance pelos botões.', { cause: error });
   }
 }
