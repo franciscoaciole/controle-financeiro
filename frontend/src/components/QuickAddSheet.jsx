@@ -19,7 +19,7 @@ import { useSpeech, isSpeechSupported } from '../hooks/useSpeech';
 import { entryFromReceiptText } from '../lib/receipt';
 import { readReceiptImage, sampleReceiptText } from '../lib/receiptReader';
 import { isDemo } from '../lib/demo/session';
-import { canReceiveShares } from '../lib/sharedReceipt';
+import { receiptDevice, receiptHint, iosShortcutUrl } from '../lib/sharedReceipt';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
 
@@ -336,13 +336,24 @@ function QuickAddSheet({
             <span className="flex-1 min-w-0">
               <span className="block text-[14px] font-semibold text-text">Ler print do comprovante</span>
               <span className="block text-[12px] text-muted truncate">
-                {canReceiveShares()
-                  ? 'Pix, notificação ou compra. Ou compartilhe direto do app do banco.'
-                  : 'Pix, notificação do banco ou compra no cartão'}
+                {receiptDevice() === 'ios' && !iosShortcutUrl() ? receiptHint('other') : receiptHint(receiptDevice())}
               </span>
             </span>
             <input type="file" accept="image/*" onChange={pickReceiptFile} disabled={Boolean(reading)} className="sr-only" />
           </label>
+
+          {/* iPhone e iPad: o Safari não recebe compartilhamento, então o atalho do app Atalhos faz a ponte */}
+          {receiptDevice() === 'ios' && iosShortcutUrl() && (
+            <a
+              href={iosShortcutUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="-mt-2 mb-4 flex items-center justify-center gap-2 min-h-11 rounded-[12px] text-[13px] font-medium text-lime hover:underline"
+            >
+              <Plus size={15} aria-hidden="true" />
+              Adicionar atalho ao Compartilhar do iPhone
+            </a>
+          )}
           {isDemo() && (
             <button
               type="button"

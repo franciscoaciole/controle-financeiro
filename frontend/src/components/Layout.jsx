@@ -10,7 +10,7 @@ import QuickAddSheet from './QuickAddSheet';
 import { getTransactions } from '../services/transactions';
 import { getCategories } from '../services/categories';
 import { openQuickAdd, onOpenQuickAdd, notifyDataChanged } from '../lib/quickAddEvents';
-import { takeSharedReceipt } from '../lib/sharedReceipt';
+import { takeSharedReceipt, cleanSharedText, imageFromTransfer, transferHasImage } from '../lib/sharedReceipt';
 import { showToast, getErrorMessage } from '../lib/toast';
 
 // Botão do olho: esconde ou mostra todos os valores em reais
@@ -74,7 +74,7 @@ function Layout({ children }) {
       onOpenQuickAdd(async ({ type, voice, receipt }) => {
         try {
           const [categories, transactions] = await Promise.all([getCategories(), getTransactions({ limit: 200 })]);
-          setQuickAdd({ type, voice, receipt, categories, transactions });
+          setQuickAdd({ id: Date.now(), type, voice, receipt, categories, transactions });
         } catch (error) {
           showToast(getErrorMessage(error, 'Não foi possível abrir o registro.'));
         }
@@ -94,6 +94,66 @@ function Layout({ children }) {
     };
     // só ao abrir o app
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Atalho do iPhone: /registrar?texto=... abre o mesmo cartão de conferir.
+  // O texto vem de fora, então é limpo e cortado, e nada é salvo sem o toque em Salvar.
+  useEffect(() => {
+    if (location.pathname !== '/registrar') return;
+    const text = cleanSharedText(new URLSearchParams(location.search).get('texto'));
+    navigate('/dashboard', { replace: true });
+    if (text) openQuickAdd('EXPENSE', false, { text });
+    else showToast('O atalho não trouxe texto. Tente de novo com o print.');
+  }, [location.pathname, location.search, navigate]);
+
+  // Computador: colar o print (Ctrl+V) ou arrastar a imagem pra tela abre o registro com ele
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    // Outra janela aberta (ex.: importar extrato) cuida dos próprios arquivos
+    const otherDialogOpen = () =>
+      Array.from(document.querySelectorAll('[role="dialog"]')).some((el) => !el.closest('[data-quick-add]'));
+
+    function handlePaste(event) {
+      const file = imageFromTransfer(event.clipboardData);
+      if (!file || otherDialogOpen()) return;
+      event.preventDefault();
+      openQuickAdd('EXPENSE', false, { file });
+    }
+
+    let depth = 0;
+    function handleDragEnter(event) {
+      if (!transferHasImage(event.dataTransfer) || otherDialogOpen()) return;
+      depth += 1;
+      setDragging(true);
+    }
+    function handleDragOver(event) {
+      if (transferHasImage(event.dataTransfer) && !otherDialogOpen()) event.preventDefault();
+    }
+    function handleDragLeave() {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDragging(false);
+    }
+    function handleDrop(event) {
+      depth = 0;
+      setDragging(false);
+      const file = imageFromTransfer(event.dataTransfer);
+      if (!file || otherDialogOpen()) return;
+      event.preventDefault();
+      openQuickAdd('EXPENSE', false, { file });
+    }
+
+    window.addEventListener('paste', handlePaste);
+    window.addEventListener('dragenter', handleDragEnter);
+    window.addEventListener('dragover', handleDragOver);
+    window.addEventListener('dragleave', handleDragLeave);
+    window.addEventListener('drop', handleDrop);
+    return () => {
+      window.removeEventListener('paste', handlePaste);
+      window.removeEventListener('dragenter', handleDragEnter);
+      window.removeEventListener('dragover', handleDragOver);
+      window.removeEventListener('dragleave', handleDragLeave);
+      window.removeEventListener('drop', handleDrop);
+    };
   }, []);
 
   // Título da aba por página: ajuda no histórico, nas abas e em leitores de tela
@@ -325,16 +385,31 @@ function Layout({ children }) {
 
       <ShortcutsHelp isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
 
+      {dragging && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-[60] grid place-items-center bg-bg/80 backdrop-blur-sm pointer-events-none"
+        >
+          <div className="rounded-[18px] border-2 border-dashed border-lime/70 bg-lime/[0.06] px-8 py-6 text-center">
+            <p className="text-[16px] font-semibold text-text">Solte o print pra registrar</p>
+            <p className="mt-1 text-[13px] text-muted">A leitura é feita aqui no aparelho</p>
+          </div>
+        </div>
+      )}
+
       {quickAdd && (
-        <QuickAddSheet
-          initialType={quickAdd.type}
-          startWithVoice={quickAdd.voice}
-          initialReceipt={quickAdd.receipt}
-          categories={quickAdd.categories}
-          transactions={quickAdd.transactions}
-          onClose={() => setQuickAdd(null)}
-          onSaved={notifyDataChanged}
-        />
+        <div data-quick-add>
+          <QuickAddSheet
+            key={quickAdd.id}
+            initialType={quickAdd.type}
+            startWithVoice={quickAdd.voice}
+            initialReceipt={quickAdd.receipt}
+            categories={quickAdd.categories}
+            transactions={quickAdd.transactions}
+            onClose={() => setQuickAdd(null)}
+            onSaved={notifyDataChanged}
+          />
+        </div>
       )}
     </div>
   );

@@ -22,7 +22,7 @@ Aplicação web full stack de controle financeiro pessoal. Registre receitas e d
 - Dashboard com saldo total, receitas e despesas do mês, gastos por categoria e gráfico de evolução do saldo com filtro de período (1M, 3M, 6M e 1A)
 - A frase falada é entendida no navegador: o app separa valor, data e categoria (ex.: "uber 25,90 ontem")
 - Importação de extrato bancário em OFX ou CSV, com passo a passo de onde baixar o arquivo em cada banco (Nubank, Itaú, Inter, Bradesco, Banco do Brasil, Caixa, Santander, C6 e Mercado Pago), prévia só com toques, categoria sugerida pelo nome e pelo que a pessoa já usou, aviso de repetidos e importação em lote. Também fica na aba Mais
-- Lançar pelo print: a pessoa escolhe o print do comprovante (Pix, notificação do banco ou compra no cartão) e o app lê valor, data, para quem e se é gasto ou receita, mostrando o cartão para conferir antes de salvar. No Android com o app instalado, dá para compartilhar o comprovante direto do app do banco para o Finan+ (Web Share Target). Na demonstração há um comprovante de exemplo para testar sem print
+- Lançar pelo print: a pessoa escolhe o print do comprovante (Pix, notificação do banco ou compra no cartão) e o app lê valor, data, para quem e se é gasto ou receita, mostrando o cartão para conferir antes de salvar. No Android com o app instalado, dá para compartilhar o comprovante direto do app do banco para o Finan+ (Web Share Target). No iPhone e no iPad, um atalho do app Atalhos faz a mesma ponte (veja abaixo). No computador, basta colar o print (Ctrl+V ou ⌘V) ou arrastar a imagem pra tela. Na demonstração há um comprovante de exemplo para testar sem print
 - A barra da demonstração deixa voltar ao site ou criar a conta a qualquer momento, e sair da demo apaga os dados de exemplo
 - Quem já tem conta abre direto no app (aba Hoje), sem passar pela página de apresentação; o app instalado também abre na aba Hoje, e sem sessão vai para o login. A página continua a um toque em Mais > Sobre o Finan+
 - Sessão vencida é conferida ao abrir (validade do token), para não mostrar o app de alguém que precisa entrar de novo
@@ -43,6 +43,20 @@ Aplicação web full stack de controle financeiro pessoal. Registre receitas e d
 - Instalável na tela de início do celular e do tablet, com nome e ícone próprios (testado no iPad)
 - Tratamento de sessão expirada: o app encerra a sessão e leva o usuário de volta ao login
 - Proteção contra envio repetido enquanto o salvamento está em andamento
+
+### Compartilhar no iPhone e no iPad (app Atalhos)
+
+O Safari não deixa um site aparecer na lista de Compartilhar. O atalho faz a ponte: lê o print no próprio aparelho com o Texto ao Vivo da Apple e abre `/registrar?texto=...`, que cai no mesmo cartão de conferir. A rota exige login, limpa e corta o texto em 2.000 caracteres e nunca salva sozinha.
+
+Montar uma vez no app Atalhos (nomes das ações em português podem variar um pouco com a versão do iOS):
+
+1. Novo atalho, chamado **Finan+**.
+2. Em Detalhes (ícone ⓘ), ligar **Mostrar na Folha de Compartilhamento** (*Show in Share Sheet*) e deixar a entrada só com **Imagens**.
+3. **Extrair Texto da Imagem** (*Extract Text from Image*) com a Entrada do Atalho.
+4. **Codificar URL** (*URL Encode*) com o Texto.
+5. **URL** com `https://meufinanmais.web.app/registrar?texto=` seguido do texto codificado.
+6. **Abrir URLs** (*Open URLs*).
+7. Compartilhar o atalho e **Copiar Link do iCloud**. Esse link vai em `VITE_IOS_SHORTCUT_URL` (`frontend/.env.production`); com ele preenchido, o app mostra no iPhone o botão "Adicionar atalho ao Compartilhar do iPhone".
 
 ## Telas
 
@@ -131,7 +145,7 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - Não há recuperação de senha nem confirmação de e-mail (dependem de um domínio próprio para enviar e-mails)
 - Os testes ainda não cobrem os componentes de tela (só as regras em `src/lib`)
 - A importação foi testada com amostras montadas a partir dos formatos conhecidos de cada banco (OFX, CSV de conta e de fatura, débito/crédito, coluna de tipo, texto sem cabeçalho), não com arquivos reais de todos eles; algum banco pode precisar de ajuste
-- A leitura de print acerta melhor em prints nítidos de comprovantes; em notificações cortadas ou fotos tortas, a pessoa ajusta no cartão de conferir. No iPhone, compartilhar direto do app do banco não existe (limitação do Safari); lá vale o botão do print
+- A leitura de print acerta melhor em prints nítidos de comprovantes; em notificações cortadas ou fotos tortas, a pessoa ajusta no cartão de conferir. No iPhone o Safari não recebe compartilhamento de outros apps, por isso a ponte é o atalho do app Atalhos, que abre o Finan+ no Safari (pode pedir login uma vez lá, mesmo com o app na tela de início)
 - Próximos passos: detecção automática de gastos recorrentes e sugestão de contas fixas a partir do extrato
 
 ## Como rodar localmente

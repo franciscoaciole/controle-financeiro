@@ -342,34 +342,36 @@ function Landing() {
 
       {/* ---------- Rodapé ---------- */}
       <footer ref={footerRef} className="relative border-t border-white/[0.07] overflow-hidden">
-        {/* Celular: GitHub e LinkedIn lado a lado e a política centralizada embaixo.
-            Do sm pra cima: política à esquerda, perfis à direita, tudo numa linha. */}
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8 pt-10 flex flex-col-reverse items-center gap-2 sm:flex-row sm:justify-between sm:gap-3">
+        {/* Os botões grandes de GitHub e LinkedIn ficam só em "Por dentro", logo acima.
+            Aqui eles viram ícones discretos, numa linha só com a política (toque de 44px). */}
+        <div className="max-w-[1200px] mx-auto px-5 md:px-8 pt-10 flex items-center justify-between gap-3">
           <Link
             to="/privacidade"
-            className="inline-flex min-h-11 items-center px-3 text-[13.5px] text-muted transition hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime rounded-full"
+            className="inline-flex min-h-11 items-center -ml-3 px-3 text-[13.5px] text-muted transition hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime rounded-full"
           >
             Política de privacidade
           </Link>
-          <div className="grid grid-cols-2 gap-3 w-full max-w-[320px] sm:flex sm:w-auto sm:max-w-none">
-          <a
-            href={PROFILE_GITHUB}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Meu perfil no GitHub (abre em nova aba)"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 px-5 text-[13.5px] text-text transition hover:border-white/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
-          >
-            <Github size={16} aria-hidden="true" /> GitHub
-          </a>
-          <a
-            href={PROFILE_LINKEDIN}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Meu perfil no LinkedIn (abre em nova aba)"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 px-5 text-[13.5px] text-text transition hover:border-white/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
-          >
-            <Linkedin size={16} aria-hidden="true" /> LinkedIn
-          </a>
+          <div className="flex items-center gap-1 -mr-2">
+            <a
+              href={PROFILE_GITHUB}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Meu perfil no GitHub (abre em nova aba)"
+              title="GitHub"
+              className="grid size-11 place-items-center rounded-full text-muted transition hover:text-text hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            >
+              <Github size={19} aria-hidden="true" />
+            </a>
+            <a
+              href={PROFILE_LINKEDIN}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Meu perfil no LinkedIn (abre em nova aba)"
+              title="LinkedIn"
+              className="grid size-11 place-items-center rounded-full text-muted transition hover:text-text hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            >
+              <Linkedin size={19} aria-hidden="true" />
+            </a>
           </div>
         </div>
         <p

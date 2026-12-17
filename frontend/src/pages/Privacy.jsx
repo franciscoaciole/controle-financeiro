@@ -112,7 +112,10 @@ function Privacy() {
           <p>
             Ao ler um print de comprovante, a leitura é feita no seu próprio aparelho: a imagem não é enviada ao
             servidor nem a nenhuma IA, e não é guardada. O mesmo vale para um comprovante compartilhado do app do
-            banco. Só o lançamento que você confirma vai para o servidor. Na primeira leitura, o app baixa do
+            banco. No iPhone e no iPad, o atalho do Finan+ no app Atalhos lê o print no próprio aparelho e abre o
+            Finan+ levando só o texto lido no endereço do link; nada é salvo até você conferir e tocar em Salvar. No
+            computador, colar ou arrastar o print segue a mesma leitura local. Só o lançamento que você confirma vai
+            para o servidor. Na primeira leitura, o app baixa do
             próprio site do Finan+ os arquivos do leitor, que ficam guardados no navegador para as próximas vezes.
           </p>
           <p>
