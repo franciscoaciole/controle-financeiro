@@ -7,7 +7,7 @@ export async function payWithUndo(item, onChange) {
   try {
     const { payment } = await payBill(item.id);
     onChange();
-    showToast(`${item.description} marcada como paga.`, 'success', {
+    showToast(`Conta paga: ${item.description}.`, 'success', {
       duration: 6000,
       action: {
         label: 'Desfazer',
