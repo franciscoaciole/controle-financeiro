@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink, MonitorSmartphone, Smartphone, ShieldCheck } from 'lucide-react';
+import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink, MonitorSmartphone, Smartphone, ShieldCheck, Upload } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useHideValues } from '../hooks/useHideValues';
 import { toggleHidden } from '../lib/privacy';
@@ -95,6 +95,12 @@ function More() {
             <span className="text-[12.5px] text-muted">Tela inicial</span>
           </button>
         )}
+
+        <Link to="/transactions?importar=1" className={ROW}>
+          <Upload size={19} className="text-lime" aria-hidden="true" />
+          <span className="flex-1">Importar extrato do banco</span>
+          <span className="text-[12.5px] text-muted">OFX ou CSV</span>
+        </Link>
 
         <Link to="/categories" className={ROW}>
           <Tags size={19} className="text-muted" aria-hidden="true" />

@@ -65,7 +65,8 @@ function Transactions() {
   const [months, setMonths] = useState(null); // meses com lançamentos
   const [categories, setCategories] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
+  // ?importar=1 (atalho da aba Mais) já abre a importação
+  const [importOpen, setImportOpen] = useState(() => searchParams.get('importar') === '1');
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [filter, setFilter] = useState('ALL');
   const [query, setQuery] = useState('');
@@ -239,6 +240,14 @@ function Transactions() {
     },
     [transactions]
   );
+
+  // Tira o ?importar=1 do endereço para não reabrir ao voltar
+  useEffect(() => {
+    if (!searchParams.has('importar')) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('importar');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   function clearCategory() {
     const next = new URLSearchParams(searchParams);

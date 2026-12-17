@@ -224,18 +224,18 @@ function Landing() {
                 gastar hoje, e a IA escreve o resumo do mês com um toque.
               </p>
 
-              <div className="reveal flex flex-wrap items-center gap-3 mt-8" style={{ '--delay': '240ms' }}>
+              <div className="reveal flex flex-col gap-3 mt-8 sm:flex-row sm:flex-wrap sm:items-center" style={{ '--delay': '240ms' }}>
                 <button
                   type="button"
                   onClick={openDemo}
-                  className="group inline-flex items-center gap-2 rounded-full bg-lime text-bg pl-6 pr-5 py-3.5 text-[14px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200,240,49,0.7)]"
+                  className="group inline-flex items-center justify-center gap-2 rounded-full bg-lime text-bg pl-6 pr-5 py-3.5 text-[14px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200,240,49,0.7)]"
                 >
                   Ver demo
                   <ArrowRight size={16} className="transition group-hover:translate-x-0.5" aria-hidden="true" />
                 </button>
                 <Link
                   to="/register"
-                  className="inline-flex items-center rounded-full border border-white/15 px-5 py-3.5 text-[14px] text-text transition hover:border-white/35"
+                  className="inline-flex items-center justify-center rounded-full border border-white/15 px-5 py-3.5 text-[14px] text-text transition hover:border-white/35"
                 >
                   Criar conta grátis
                 </Link>
@@ -271,7 +271,7 @@ function Landing() {
             <button
               type="button"
               onClick={openDemo}
-              className="reveal self-start md:self-auto inline-flex items-center gap-2 text-[13.5px] text-lime hover:underline underline-offset-4"
+              className="reveal self-start md:self-auto inline-flex min-h-11 items-center gap-2 text-[13.5px] text-lime hover:underline underline-offset-4"
             >
               Mexer nele agora <ArrowRight size={14} aria-hidden="true" />
             </button>
@@ -300,11 +300,11 @@ function Landing() {
                   </div>
                 ))}
               </dl>
-              <div className="reveal flex flex-wrap gap-3 mt-8">
+              <div className="reveal grid grid-cols-2 gap-3 mt-8 sm:flex sm:flex-wrap">
                 <button
                   type="button"
                   onClick={openDemo}
-                  className="group inline-flex items-center gap-2 rounded-full bg-lime text-bg pl-5 pr-4 py-3 text-[13.5px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200,240,49,0.7)]"
+                  className="col-span-2 group inline-flex items-center justify-center gap-2 rounded-full bg-lime text-bg pl-5 pr-4 py-3 text-[13.5px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200,240,49,0.7)]"
                 >
                   Ver demo
                   <ArrowRight size={15} className="transition group-hover:translate-x-0.5" aria-hidden="true" />
@@ -313,16 +313,19 @@ function Landing() {
                   href={GITHUB_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 text-[13.5px] transition hover:border-white/35"
+                  aria-label="Código no GitHub (abre em nova aba)"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 sm:px-5 py-3 text-[13.5px] transition hover:border-white/35"
                 >
-                  <Github size={16} aria-hidden="true" /> Código no GitHub
+                  <Github size={16} aria-hidden="true" />
+                  <span className="sm:hidden">GitHub</span>
+                  <span className="hidden sm:inline">Código no GitHub</span>
                 </a>
                 <a
                   href={PROFILE_LINKEDIN}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Meu perfil no LinkedIn (abre em nova aba)"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-3 text-[13.5px] transition hover:border-white/35"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 sm:px-5 py-3 text-[13.5px] transition hover:border-white/35"
                 >
                   <Linkedin size={16} aria-hidden="true" /> LinkedIn
                 </a>
@@ -340,19 +343,22 @@ function Landing() {
 
       {/* ---------- Rodapé ---------- */}
       <footer ref={footerRef} className="relative border-t border-white/[0.07] overflow-hidden">
-        <div className="max-w-[1200px] mx-auto px-5 md:px-8 pt-10 flex flex-wrap items-center sm:justify-end gap-3">
+        {/* Celular: GitHub e LinkedIn lado a lado e a política centralizada embaixo.
+            Do sm pra cima: política à esquerda, perfis à direita, tudo numa linha. */}
+        <div className="max-w-[1200px] mx-auto px-5 md:px-8 pt-10 flex flex-col-reverse items-center gap-2 sm:flex-row sm:justify-between sm:gap-3">
           <Link
             to="/privacidade"
-            className="inline-flex min-h-11 items-center px-3 text-[13.5px] text-muted transition hover:text-text sm:mr-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime rounded-full"
+            className="inline-flex min-h-11 items-center px-3 text-[13.5px] text-muted transition hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime rounded-full"
           >
             Política de privacidade
           </Link>
+          <div className="grid grid-cols-2 gap-3 w-full max-w-[320px] sm:flex sm:w-auto sm:max-w-none">
           <a
             href={PROFILE_GITHUB}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Meu perfil no GitHub (abre em nova aba)"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 px-5 text-[13.5px] text-text transition hover:border-white/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 px-5 text-[13.5px] text-text transition hover:border-white/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
           >
             <Github size={16} aria-hidden="true" /> GitHub
           </a>
@@ -361,10 +367,11 @@ function Landing() {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Meu perfil no LinkedIn (abre em nova aba)"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 px-5 text-[13.5px] text-text transition hover:border-white/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/15 px-5 text-[13.5px] text-text transition hover:border-white/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
           >
             <Linkedin size={16} aria-hidden="true" /> LinkedIn
           </a>
+          </div>
         </div>
         <p
           aria-hidden="true"

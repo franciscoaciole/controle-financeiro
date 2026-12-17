@@ -74,8 +74,8 @@ CHARSET:1252
   assert.equal(r.format, 'ofx');
   assert.equal(r.skipped, 1);
   assert.deepEqual(r.rows, [
-    { id: 0, date: '2026-10-20', description: 'Uber *Trip', amount: 25.9, kind: 'EXPENSE' },
-    { id: 1, date: '2026-10-05', description: 'Salário Empresa & Cia', amount: 3000, kind: 'INCOME' },
+    { id: 0, date: '2026-10-20', description: 'Uber *Trip', amount: 25.9, kind: 'EXPENSE', ref: 'abc1' },
+    { id: 1, date: '2026-10-05', description: 'Salário Empresa & Cia', amount: 3000, kind: 'INCOME', ref: 'abc2' },
   ]);
 });
 
@@ -168,7 +168,7 @@ test('decodifica UTF-8 e Windows-1252', () => {
 });
 
 const base = [
-  { id: 0, date: '2026-10-20', description: 'Uber *Trip', amount: 25.9, kind: 'EXPENSE' },
+  { id: 0, date: '2026-10-20', description: 'Uber *Trip', amount: 25.9, kind: 'EXPENSE', ref: 'abc1' },
   { id: 1, date: '2026-10-05', description: 'Salário Empresa', amount: 3000, kind: 'INCOME' },
   { id: 2, date: '2026-10-21', description: 'Pix Maria', amount: 80, kind: 'EXPENSE' },
   { id: 3, date: '2026-10-22', description: 'Pix Maria', amount: 80, kind: 'EXPENSE' },

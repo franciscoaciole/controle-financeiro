@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import { House, Receipt, ChartColumn, Ellipsis, Plus, LogOut, Eye, EyeOff, Keyboard, FlaskConical } from 'lucide-react';
+import { House, Receipt, ChartColumn, Ellipsis, Plus, LogOut, Eye, EyeOff, Keyboard, FlaskConical, ArrowLeft } from 'lucide-react';
 import { toggleHidden } from '../lib/privacy';
 import { shortcutFor } from '../lib/shortcuts';
 import { useHideValues } from '../hooks/useHideValues';
@@ -185,9 +185,10 @@ function Layout({ children }) {
 
       {/* Coluna principal */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Barra do topo: só no celular */}
+        {/* Topo fixo: barra do celular + aviso da demo (os dois ficam à vista ao rolar) */}
+        <div className="sticky top-0 z-40">
         <header
-          className="md:hidden sticky top-0 z-40 flex items-center justify-between px-4 pb-3 bg-bg/90 backdrop-blur-xl border-b border-panel-border"
+          className="md:hidden flex items-center justify-between px-4 pb-3 bg-bg/90 backdrop-blur-xl border-b border-panel-border"
           style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))' }}
         >
           <Link
@@ -199,6 +200,11 @@ function Layout({ children }) {
             <span className="font-display font-semibold text-[16px] tracking-tight">
               Finan+
             </span>
+            {isDemo && (
+              <span className="rounded-full border border-lime/40 px-2 py-0.5 text-[10.5px] font-semibold text-lime">
+                Demo
+              </span>
+            )}
           </Link>
 
           {/* Sair mora na aba Mais: aqui ficaria a um toque de distância, no canto */}
@@ -215,35 +221,36 @@ function Layout({ children }) {
             </Link>
           </div>
         </header>
-
-        {isDemo && (
-          <div
-            role="note"
-            className="flex items-center gap-x-3 px-4 md:px-10 py-2 border-b border-panel-border bg-lime/[0.06] text-[12px]"
-          >
-            <span className="flex items-center gap-2 text-text">
-              <FlaskConical size={14} className="text-lime shrink-0" aria-hidden="true" />
-              <span className="sm:hidden">Demo com dados fictícios</span>
-              <span className="hidden sm:inline">Demonstração com dados fictícios. O que você mudar fica só nesta aba.</span>
-            </span>
-            <span className="flex items-center gap-3 ml-auto">
-              <button
-                type="button"
-                onClick={() => handleLogout('/register')}
-                className="min-h-9 text-lime font-medium hover:underline underline-offset-4"
-              >
-                Criar conta
-              </button>
+          {/* Demo: saída sempre à vista. Voltar ao site encerra a demo e apaga os dados
+              de exemplo desta aba; Criar minha conta é o próximo passo de quem gostou */}
+          {isDemo && (
+            <div
+              role="region"
+              aria-label="Modo demonstração"
+              className="flex items-center gap-2 px-3 md:px-10 py-1.5 border-b border-panel-border bg-[#0d0f08]/95 backdrop-blur-xl text-[12.5px]"
+            >
               <button
                 type="button"
                 onClick={() => handleLogout('/')}
-                className="min-h-9 text-muted hover:text-text"
+                className="min-h-11 inline-flex items-center gap-1.5 px-2 -ml-1 rounded-lg text-text font-medium hover:text-lime transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/60"
               >
-                Sair
+                <ArrowLeft size={16} aria-hidden="true" />
+                Voltar ao site
               </button>
-            </span>
-          </div>
-        )}
+              <span className="hidden sm:flex items-center gap-2 text-muted min-w-0">
+                <FlaskConical size={14} className="text-lime shrink-0" aria-hidden="true" />
+                <span className="truncate">Demonstração com dados fictícios. Nada aqui é salvo.</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => handleLogout('/register')}
+                className="ml-auto min-h-11 inline-flex items-center px-4 rounded-full bg-lime text-bg font-semibold transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+              >
+                Criar minha conta
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Conteúdo principal */}
         <main className="flex flex-1 flex-col min-w-0 w-full max-w-[1280px] px-4 pt-5 pb-28 md:px-10 md:py-7">
