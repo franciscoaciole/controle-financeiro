@@ -32,7 +32,10 @@ export function subscribe(listener) {
 
 // Transforma o erro do axios em uma frase que a pessoa entende
 export function getErrorMessage(error, fallback = 'Algo deu errado. Tente novamente.') {
-  if (!error.response) {
+  if (!error?.response) {
+    if (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT') {
+      return 'O servidor demorou demais pra responder. Tente de novo em instantes.';
+    }
     return 'Sem conexão com o servidor. Verifique sua internet e tente de novo.';
   }
   return error.response.data?.error || fallback;

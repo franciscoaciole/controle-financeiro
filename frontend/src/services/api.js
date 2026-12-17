@@ -2,8 +2,13 @@ import axios from 'axios';
 import { isDemo } from '../lib/demo/session';
 import { demoAdapter } from '../lib/demo/adapter';
 
+// Sem limite, uma requisição presa deixava a tela carregando pra sempre.
+// 65 s cobre o servidor acordando (Render grátis leva até ~50 s).
+export const REQUEST_TIMEOUT_MS = 65000;
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
+  timeout: REQUEST_TIMEOUT_MS,
 });
 
 api.interceptors.request.use((config) => {
