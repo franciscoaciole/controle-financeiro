@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { safeRedirect } from '../lib/redirect';
 import { useAuth } from '../context/useAuth';
 import AuthLayout from '../components/AuthLayout';
 import ServerStatus from '../components/ServerStatus';
@@ -19,6 +20,7 @@ function Login() {
 
   const { login, startDemo } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const serverStatus = useServerStatus();
 
   useEffect(() => {
@@ -42,7 +44,7 @@ function Login() {
 
     try {
       await login(email, password);
-      navigate('/dashboard');
+      navigate(safeRedirect(location.state?.from), { replace: true });
     } catch (err) {
       if (!err.response) {
         setError('Sem conexão com o servidor. Tente novamente.');

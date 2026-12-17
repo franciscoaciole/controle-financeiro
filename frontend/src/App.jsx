@@ -20,9 +20,11 @@ import Toaster from './components/Toaster';
 
 function PrivateRoute({ children }) {
   const { user } = useAuth();
+  const location = useLocation();
 
-  // replace: o botão Voltar não volta para uma tela que exige login
-  if (!user) return <Navigate to="/login" replace />;
+  // replace: o botão Voltar não volta para uma tela que exige login.
+  // Guarda o destino (ex.: /registrar vindo do atalho do iPhone) pra voltar depois do login.
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
 
   return (
     <Layout>
@@ -128,6 +130,15 @@ function App() {
         />
         <Route
           path="/dashboard"
+          element={
+            <PrivateRoute>
+              <Dashboard />
+            </PrivateRoute>
+          }
+        />
+        {/* Atalho do iPhone: /registrar?texto=... abre o cartão de conferir, nunca salva sozinho */}
+        <Route
+          path="/registrar"
           element={
             <PrivateRoute>
               <Dashboard />
