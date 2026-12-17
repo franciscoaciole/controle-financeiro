@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   pressKey,
@@ -8,6 +8,7 @@ import {
   rankCategories,
   normalizeSpeech,
   entryFromSpeech,
+  autoCategoryId,
 } from '../src/lib/quickAdd.js';
 
 const type = (keys, start = '') => keys.reduce((text, k) => pressKey(text, k), start);
@@ -85,4 +86,27 @@ test('recebi vira receita', () => {
 test('sem valor pede para tentar de novo', () => {
   assert.equal(entryFromSpeech('comprei pão', categories, NOW).ok, false);
   assert.equal(entryFromSpeech('', categories, NOW).ok, false);
+});
+
+describe('autoCategoryId (comprovante salvo sozinho)', () => {
+  const cats = [
+    { id: 'a', name: 'Alimentação', type: 'EXPENSE' },
+    { id: 't', name: 'Transporte', type: 'EXPENSE' },
+    { id: 's', name: 'Salário', type: 'INCOME' },
+  ];
+  const history = [{ categoryId: 't' }, { categoryId: 't' }, { categoryId: 'a' }];
+
+  test('usa a categoria que o texto indicou', () => {
+    assert.equal(autoCategoryId('a', cats, history, 'EXPENSE'), 'a');
+  });
+  test('sem pista, usa a mais usada do tipo', () => {
+    assert.equal(autoCategoryId('', cats, history, 'EXPENSE'), 't');
+  });
+  test('ignora sugestão de outro tipo', () => {
+    assert.equal(autoCategoryId('s', cats, history, 'EXPENSE'), 't');
+    assert.equal(autoCategoryId('', cats, history, 'INCOME'), 's');
+  });
+  test('sem categorias, devolve vazio', () => {
+    assert.equal(autoCategoryId('', [], [], 'EXPENSE'), '');
+  });
 });

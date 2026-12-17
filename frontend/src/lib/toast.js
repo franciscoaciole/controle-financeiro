@@ -8,6 +8,7 @@ function emit(event) {
 }
 
 // options.action: { label, onClick } mostra um botão no aviso (ex.: "Desfazer")
+// options.actions: lista de botões, quando são mais de um
 // options.duration: tempo na tela, em ms. Devolve o id do aviso.
 export function showToast(message, type = 'error', options = {}) {
   const toast = {
@@ -15,6 +16,7 @@ export function showToast(message, type = 'error', options = {}) {
     message,
     type,
     action: options.action || null,
+    actions: options.actions?.length ? options.actions : null,
     duration: options.duration ?? 4500,
   };
   emit({ kind: 'show', toast });

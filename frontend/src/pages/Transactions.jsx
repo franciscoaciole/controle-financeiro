@@ -164,6 +164,24 @@ function Transactions() {
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   }, [shortcut, location.key, location.pathname, location.search, navigate]);
 
+  // ?editar=<id> (botão "Editar" do aviso de gasto salvo sozinho): abre a edição dele
+  const editId = searchParams.get('editar');
+  const [editSeen, setEditSeen] = useState(null);
+  if (editId && !listLoading && editSeen !== editId) {
+    setEditSeen(editId);
+    const found = transactions.find((t) => String(t.id) === editId);
+    if (found) {
+      setEditingTransaction(found);
+      setModalOpen(true);
+    }
+  }
+  useEffect(() => {
+    if (!editId || editSeen !== editId) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('editar');
+    setSearchParams(next, { replace: true });
+  }, [editId, editSeen, searchParams, setSearchParams]);
+
   function openEditModal(transaction) {
     setEditingTransaction(transaction);
     setModalOpen(true);

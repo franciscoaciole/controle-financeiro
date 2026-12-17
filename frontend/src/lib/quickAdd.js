@@ -79,6 +79,13 @@ export function rankCategories(categories = [], transactions = [], type = 'EXPEN
     );
 }
 
+// Comprovante compartilhado salva sozinho: usa a categoria que o texto indica;
+// sem pista, a que a pessoa mais usa nesse tipo (dá pra trocar no "Editar" do aviso).
+export function autoCategoryId(suggestedId, categories = [], transactions = [], type = 'EXPENSE') {
+  if (suggestedId && categories.some((c) => c.id === suggestedId && c.type === type)) return suggestedId;
+  return rankCategories(categories, transactions, type)[0]?.id || '';
+}
+
 // O reconhecimento de voz às vezes escreve "25 reais e 90 centavos" ou "R$ 25,90"
 export function normalizeSpeech(text) {
   return (text || '')

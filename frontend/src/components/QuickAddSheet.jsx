@@ -14,6 +14,7 @@ import {
   frequentAmounts,
   rankCategories,
   entryFromSpeech,
+  autoCategoryId,
 } from '../lib/quickAdd';
 import { useSpeech, isSpeechSupported } from '../hooks/useSpeech';
 import { entryFromReceiptText } from '../lib/receipt';
@@ -147,8 +148,53 @@ function QuickAddSheet({
     setStep(entry.categoryId ? 'confirm' : 'category');
   }
 
+  // Salva e mostra o aviso com "Desfazer" (e "Editar", quando veio de um comprovante
+  // salvo sozinho: o leitor pode errar o valor ou a categoria).
+  async function saveEntry(entry, { fromReceipt = false } = {}) {
+    const chosen = categories.find((c) => c.id === entry.categoryId);
+    if (!chosen || !(entry.amount > 0) || saving) return false;
+    const expense = entry.type === 'EXPENSE';
+    setSaving(true);
+    try {
+      const created = await createTransaction({
+        description: entry.description.trim() || chosen.name,
+        amount: entry.amount,
+        date: entry.date,
+        categoryId: entry.categoryId,
+      });
+      tap();
+      const undo = {
+        label: 'Desfazer',
+        onClick: async () => {
+          try {
+            await deleteTransaction(created.id);
+            onSaved?.();
+          } catch (error) {
+            showToast(getErrorMessage(error, 'Não foi possível desfazer.'));
+          }
+        },
+      };
+      const edit = {
+        label: 'Editar',
+        onClick: () => navigate(`/transactions?month=${entry.date.slice(0, 7)}&editar=${created.id}`),
+      };
+      const what = `${expense ? 'Gasto' : 'Receita'} de ${formatCurrency(entry.amount)} salvo${expense ? '' : 'a'}`;
+      showToast(fromReceipt ? `${what} em ${chosen.name}.` : `${what}.`, 'success', {
+        actions: created?.id ? (fromReceipt ? [undo, edit] : [undo]) : undefined,
+        duration: fromReceipt ? 9000 : 6000,
+      });
+      onSaved?.();
+      onClose();
+      return true;
+    } catch (error) {
+      setSaving(false);
+      showToast(getErrorMessage(error, `Não foi possível salvar ${expense ? 'o gasto' : 'a receita'}.`));
+      return false;
+    }
+  }
+
   // Print (ou texto compartilhado do app do banco): lê, monta o lançamento e mostra
-  // o cartão para conferir. Nada é salvo sem o toque em Salvar.
+  // o cartão para conferir. Vindo compartilhado do banco (auto), salva direto com Desfazer e Editar.
   async function handleReceipt({ file, text }) {
     setReceiptError('');
     setReading('lendo');
@@ -165,6 +211,13 @@ function QuickAddSheet({
       }
       setHeard('');
       setOfferPaste(false);
+      // Compartilhado do banco (atalho do iPhone ou Android): salva direto, sem cartão.
+      // A conferência fica no aviso, com Desfazer e Editar.
+      if (initialReceipt?.auto) {
+        const entry = result.entry;
+        const categoryId = autoCategoryId(entry.categoryId, categories, transactions, entry.type);
+        if (categoryId && (await saveEntry({ ...entry, categoryId }, { fromReceipt: true }))) return;
+      }
       setReceipt({ source: file ? 'print' : text === sampleReceiptText() ? 'exemplo' : 'texto', unsure: result.unsure });
       applyEntry(result.entry);
     } catch (error) {
@@ -280,44 +333,8 @@ function QuickAddSheet({
     else save(id);
   }
 
-  async function save(pickedId = categoryId) {
-    const chosen = categories.find((c) => c.id === pickedId);
-    if (!chosen || amount <= 0 || saving) return;
-    setSaving(true);
-    try {
-      const created = await createTransaction({
-        description: description.trim() || chosen.name,
-        amount,
-        date,
-        categoryId: pickedId,
-      });
-      tap();
-      showToast(
-        `${isExpense ? 'Gasto' : 'Receita'} de ${formatCurrency(amount)} salvo${isExpense ? '' : 'a'}.`,
-        'success',
-        {
-          action: created?.id
-            ? {
-                label: 'Desfazer',
-                onClick: async () => {
-                  try {
-                    await deleteTransaction(created.id);
-                    onSaved?.();
-                  } catch (error) {
-                    showToast(getErrorMessage(error, 'Não foi possível desfazer.'));
-                  }
-                },
-              }
-            : undefined,
-          duration: 6000,
-        }
-      );
-      onSaved?.();
-      onClose();
-    } catch (error) {
-      setSaving(false);
-      showToast(getErrorMessage(error, `Não foi possível salvar ${isExpense ? 'o gasto' : 'a receita'}.`));
-    }
+  function save(pickedId = categoryId) {
+    return saveEntry({ type, amount, date, description, categoryId: pickedId });
   }
 
   const title = step === 'amount' ? (isExpense ? 'Novo gasto' : 'Nova receita') : step === 'category' ? 'Escolha a categoria' : 'Confira antes de salvar';
