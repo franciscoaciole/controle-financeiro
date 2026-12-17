@@ -614,6 +614,9 @@ function QuickAddSheet({
                   {receipt.duplicate && (
                     <span className="block text-warn">Parece que esse já foi salvo</span>
                   )}
+                  {!receipt.duplicate && receipt.source === 'texto' && initialReceipt?.keyMissing && (
+                    <span className="block text-muted">Pra salvar direto, ponha sua chave no atalho (Mais)</span>
+                  )}
                   {!receipt.duplicate && (receipt.unsure.date || receipt.unsure.description) && (
                     <span className="block text-warn">
                       Confira {receipt.unsure.date && receipt.unsure.description ? 'a data e a descrição' : receipt.unsure.date ? 'a data' : 'a descrição'}

@@ -19,3 +19,25 @@ export async function logoutEverywhere() {
   await flushDeletes();
   await api.post('/account/logout-all');
 }
+
+// Chave do atalho do iPhone (ver lib/shortcutKey.js)
+export async function getShortcutKey() {
+  const response = await api.get('/account/shortcut-key');
+  return response.data?.key || '';
+}
+
+export async function rotateShortcutKey() {
+  const response = await api.post('/account/shortcut-key');
+  return response.data?.key || '';
+}
+
+// true só se o servidor confirmar. Erro de rede ou demo: false (abre o cartão de conferir).
+export async function checkShortcutKey(key) {
+  if (!key) return false;
+  try {
+    const response = await api.post('/account/shortcut-key/check', { key });
+    return response.data?.valid === true;
+  } catch {
+    return false;
+  }
+}
