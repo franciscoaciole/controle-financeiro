@@ -21,7 +21,7 @@ Aplicação web full stack de controle financeiro pessoal. Registre receitas e d
 - Registro sem digitar: teclado de valores em botões, categorias em botões com ícone (as mais usadas primeiro) e microfone ("gastei 25 no uber"), sempre com confirmação antes de salvar
 - Dashboard com saldo total, receitas e despesas do mês, gastos por categoria e gráfico de evolução do saldo com filtro de período (1M, 3M, 6M e 1A)
 - A frase falada é entendida no navegador: o app separa valor, data e categoria (ex.: "uber 25,90 ontem")
-- Importação de extrato bancário em OFX ou CSV, com prévia, categorização automática, detecção de lançamentos possivelmente duplicados e importação em lote
+- Importação de extrato bancário em OFX ou CSV, com passo a passo de onde baixar o arquivo em cada banco (Nubank, Itaú, Inter, Bradesco, Banco do Brasil, Caixa, Santander, C6 e Mercado Pago), prévia só com toques, categoria sugerida pelo nome e pelo que a pessoa já usou, aviso de repetidos e importação em lote. Também fica na aba Mais
 - Resumo do mês com IA: no Dashboard, o usuário escolhe um mês e recebe um texto curto, redigido por um LLM (Google Gemini), com o panorama de receitas e despesas, a categoria que mais pesou, a comparação com o mês anterior e uma sugestão prática
 - Orçamento por categoria: um limite por mês para cada tipo de gasto, com barra que fica amarela a partir de 80% e vermelha quando passa, quanto falta ("faltam R$ 120 de mercado") e a projeção de fechamento do mês pelo ritmo atual
 - Contas fixas (aluguel, internet, assinaturas): o painel mostra o que vence nos próximos 7 dias; o botão "Paguei" lança a despesa nas transações e pode ser desfeito
@@ -81,7 +81,9 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - **Autenticação própria:** JWT implementado manualmente, para entender o fluxo completo de registro, login e rotas protegidas.
 - **Cadastro atômico:** o usuário e as categorias padrão são criados na mesma transação do banco, então ou os dois existem ou nenhum.
 - **Sugestão de categoria local:** correspondência por palavras-chave, sem chamada externa, para resposta instantânea e custo zero.
-- **Leitura do extrato no navegador:** o arquivo é interpretado no frontend (OFX e CSV, com detecção de separador, colunas de débito/crédito e codificação UTF-8 ou Windows-1252), então nada sai do computador do usuário antes da confirmação na prévia.
+- **Leitura do extrato no navegador:** o arquivo é interpretado no frontend (OFX e CSV, com detecção de separador, colunas de débito/crédito, coluna de tipo "Entrada/Saída", valor em reais quando a fatura também traz dólar, arquivo sem cabeçalho e codificação UTF-8 ou Windows-1252), então nada sai do computador do usuário antes da confirmação na prévia. O leitor reconhece o banco pelo código do OFX ou pelas colunas do CSV e sabe se é conta ou fatura de cartão: na fatura, o pagamento da própria fatura já vem desmarcado para não virar receita.
+- **Repetidos em dois níveis:** igual (mesma data, valor e descrição) e parecido (mesma data e valor, outro nome, como um Pix que você lançou com outro texto). Os dois começam desmarcados e com etiqueta; o identificador do OFX (FITID) também evita a mesma linha duas vezes no arquivo.
+- **Passo a passo por banco com fonte:** os passos que vêm da página de ajuda do próprio banco aparecem com o selo "Passos da página de ajuda do banco"; os outros aparecem como passo geral, sem inventar nome de menu.
 - **Importação tudo ou nada:** o backend valida o lote inteiro (até 500 lançamentos) e confere se todas as categorias pertencem ao usuário antes de gravar; se uma linha for inválida, nada é salvo.
 - **Resumo do mês com IA e reserva local:** o servidor calcula os totais do mês e monta um texto de referência com regras próprias. Esses totais vão para o Gemini, que só redige; o modelo não faz contas. Antes de exibir, o servidor confere se todo valor em reais citado pela IA existe nos dados enviados e descarta a resposta se não existir (proteção contra números inventados). Sem chave configurada, com erro, limite de uso ou demora acima de 8 segundos, o app mostra o texto local, então o recurso nunca fica fora do ar. A tela indica de onde veio o texto.
 - **Datas como dia de calendário:** as datas são gravadas e exibidas em UTC, para uma transação de 11 de outubro continuar aparecendo como 11 de outubro em qualquer fuso.
@@ -121,7 +123,7 @@ O frontend consome a API REST do backend. A autenticação usa token JWT enviado
 - O token fica no `localStorage`; "Sair de todos os aparelhos" e a troca de senha invalidam as sessões abertas, mas um cookie `httpOnly` ainda seria mais seguro
 - Não há recuperação de senha nem confirmação de e-mail (dependem de um domínio próprio para enviar e-mails)
 - Os testes ainda não cobrem os componentes de tela (só as regras em `src/lib`)
-- A importação foi testada com amostras nos formatos mais comuns (OFX, CSV de conta e de fatura de cartão, CSV com débito/crédito); cada banco tem suas particularidades e alguns formatos podem precisar de ajuste
+- A importação foi testada com amostras montadas a partir dos formatos conhecidos de cada banco (OFX, CSV de conta e de fatura, débito/crédito, coluna de tipo, texto sem cabeçalho), não com arquivos reais de todos eles; algum banco pode precisar de ajuste
 - Próximos passos: detecção automática de gastos recorrentes e sugestão de contas fixas a partir do extrato
 
 ## Como rodar localmente
