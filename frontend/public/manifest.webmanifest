@@ -11,17 +11,85 @@
   "orientation": "portrait",
   "background_color": "#08080C",
   "theme_color": "#08080C",
-  "categories": ["finance", "productivity"],
+  "categories": [
+    "finance",
+    "productivity"
+  ],
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "screenshots": [
-    { "src": "/landing/hoje-mobile.webp", "sizes": "500x900", "type": "image/webp", "form_factor": "narrow", "label": "Hoje: quanto dá pra gastar hoje" },
-    { "src": "/landing/extrato-mobile.webp", "sizes": "500x900", "type": "image/webp", "form_factor": "narrow", "label": "Extrato do mês" },
-    { "src": "/landing/mes-mobile.webp", "sizes": "500x900", "type": "image/webp", "form_factor": "narrow", "label": "Mês: limites por categoria e contas fixas" },
-    { "src": "/landing/hoje.webp", "sizes": "1280x621", "type": "image/webp", "form_factor": "wide", "label": "Finan+ no computador" }
-  ]
+    {
+      "src": "/landing/hoje-mobile.webp",
+      "sizes": "500x900",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Hoje: quanto dá pra gastar hoje"
+    },
+    {
+      "src": "/landing/extrato-mobile.webp",
+      "sizes": "500x900",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Extrato do mês"
+    },
+    {
+      "src": "/landing/mes-mobile.webp",
+      "sizes": "500x900",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Mês: limites por categoria e contas fixas"
+    },
+    {
+      "src": "/landing/hoje.webp",
+      "sizes": "1280x621",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Finan+ no computador"
+    }
+  ],
+  "share_target": {
+    "action": "/compartilhar",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "comprovante",
+          "accept": [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/*"
+          ]
+        }
+      ]
+    }
+  }
 }

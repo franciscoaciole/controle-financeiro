@@ -4,7 +4,8 @@
 // do app no lugar da página de erro do navegador (o dinossauro). Isso deixa o
 // site instalável e é o que o app Android (TWA) espera ao abrir offline.
 //
-// De propósito, NÃO guarda nada em cache:
+// De propósito, NÃO guarda nada em cache (a única exceção é o comprovante
+// compartilhado, guardado por segundos até o app ler, ver /compartilhar):
 // - dados financeiros nunca ficam salvos no aparelho por aqui (privacidade, e
 //   nada de mostrar saldo velho como se fosse atual);
 // - os arquivos do site já ficam no cache do navegador por 1 ano (nomes com
@@ -68,7 +69,39 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Comprovante compartilhado do app do banco (Android, app instalado).
+// O sistema manda um POST para /compartilhar; aqui ele fica guardado só até o
+// app abrir e ler (o app apaga na hora). Fora isso, nada é guardado.
+const SHARE_CACHE = 'finan-compartilhado';
+const MAX_SHARE_BYTES = 8 * 1024 * 1024;
+
+async function holdShared(request) {
+  try {
+    const form = await request.formData();
+    const cache = await caches.open(SHARE_CACHE);
+    const file = form.get('comprovante');
+    const text = [form.get('title'), form.get('text'), form.get('url')]
+      .filter((v) => typeof v === 'string' && v.trim())
+      .join('\n')
+      .slice(0, 4000);
+    if (file && typeof file !== 'string' && file.size > 0 && file.size <= MAX_SHARE_BYTES && /^image\//.test(file.type)) {
+      await cache.put('/compartilhado/imagem', new Response(file, { headers: { 'Content-Type': file.type } }));
+    }
+    if (text) {
+      await cache.put('/compartilhado/texto', new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
+    }
+  } catch {
+    // Se não deu para ler, o app abre normalmente
+  }
+  return Response.redirect('/dashboard?compartilhado=1', 303);
+}
+
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method === 'POST' && url.origin === self.location.origin && url.pathname === '/compartilhar') {
+    event.respondWith(holdShared(event.request));
+    return;
+  }
   if (event.request.mode !== 'navigate') return;
 
   event.respondWith(

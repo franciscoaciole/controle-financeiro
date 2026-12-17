@@ -1,0 +1,77 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { entryFromReceiptText } from '../src/lib/receipt.js';
+
+const categories = [
+  { id: 'c-ali', name: 'Alimentação', type: 'EXPENSE' },
+  { id: 'c-tra', name: 'Transporte', type: 'EXPENSE' },
+  { id: 'c-sal', name: 'Salário', type: 'INCOME' },
+];
+const now = new Date(2026, 11, 17, 10, 0);
+
+test('comprovante de Pix enviado: valor, data e para quem', () => {
+  const r = entryFromReceiptText(
+    `Comprovante de transferência
+Pix enviado
+Valor
+R$ 1.250,00
+Data
+16/12/2026 às 19:42
+Para
+Maria Silva Souza
+CPF ***.456.789-**
+Instituição
+Banco Exemplo`,
+    categories,
+    now
+  );
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.entry, {
+    type: 'EXPENSE',
+    amount: 1250,
+    date: '2026-12-16',
+    description: 'Pix para Maria Silva Souza',
+    categoryId: '',
+  });
+  assert.deepEqual(r.unsure, { date: false, description: false });
+});
+
+test('Pix recebido vira receita', () => {
+  const r = entryFromReceiptText(`Você recebeu um Pix
+R$ 80,00
+De: João Pereira
+15 dez 2026`, categories, now);
+  assert.equal(r.entry.type, 'INCOME');
+  assert.equal(r.entry.amount, 80);
+  assert.equal(r.entry.date, '2026-12-15');
+  assert.equal(r.entry.description, 'Pix de João Pereira');
+});
+
+test('notificação de compra no cartão: loja e categoria sugerida', () => {
+  const r = entryFromReceiptText('Compra de R$ 42,30 APROVADA em IFOOD *PEDIDO em 17/12 às 12:01. Saldo disponível R$ 900,00', categories, now);
+  assert.equal(r.entry.amount, 42.3);
+  assert.equal(r.entry.description, 'IFOOD *PEDIDO');
+  assert.equal(r.entry.categoryId, 'c-ali');
+  assert.equal(r.entry.date, '2026-12-17');
+});
+
+test('saldo e limite não são confundidos com o valor', () => {
+  const r = entryFromReceiptText(`Saldo disponível R$ 3.000,00
+Uber *Trip
+Valor R$ 18,90`, categories, now);
+  assert.equal(r.entry.amount, 18.9);
+});
+
+test('sem data: usa hoje e avisa; data sem ano no futuro é do ano passado', () => {
+  const r = entryFromReceiptText('Pagamento R$ 10,00', categories, now);
+  assert.equal(r.entry.date, '2026-12-17');
+  assert.equal(r.unsure.date, true);
+  const jan = entryFromReceiptText('Compra R$ 10,00 em 30/12', categories, new Date(2027, 0, 5));
+  assert.equal(jan.entry.date, '2026-12-30');
+});
+
+test('sem valor: explica o que fazer', () => {
+  const r = entryFromReceiptText('Comprovante\nTransferência realizada', categories, now);
+  assert.equal(r.ok, false);
+  assert.match(r.message, /valor/);
+});
