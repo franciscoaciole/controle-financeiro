@@ -28,3 +28,7 @@ dist-ssr
 
 # Leitor de print: copiado de node_modules no build (vite.ocr.js)
 public/ocr/
+
+# Playwright
+test-results/
+playwright-report/

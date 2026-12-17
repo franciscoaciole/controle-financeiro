@@ -80,3 +80,71 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # De ponta a ponta: o app de produção no navegador (Chromium, tela de celular)
+  # falando com o servidor de verdade e um Postgres descartável. Cobre cadastro,
+  # login e renovação, registrar por botão e voz, atalho com e sem chave,
+  # importar OFX, exportar CSV, trocar senha e excluir conta.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: finan
+          POSTGRES_PASSWORD: finan
+          POSTGRES_DB: finan_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U finan"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://finan:finan@localhost:5432/finan_e2e
+      # Chave só deste job descartável (nada de produção)
+      JWT_SECRET: e2e-somente-ci-0123456789abcdef0123456789abcdef
+      E2E_JWT_SECRET: e2e-somente-ci-0123456789abcdef0123456789abcdef
+      APP_TIMEZONE: America/Sao_Paulo
+      LOCAL_ORIGIN: http://localhost:4173
+      PORT: 3000
+      VITE_API_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Servidor
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma migrate deploy
+          nohup npm start > ../server.log 2>&1 &
+      - name: App (build de produção)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          nohup npx vite preview --port 4173 --strictPort > ../preview.log 2>&1 &
+          npx playwright install --with-deps chromium
+      - name: Esperar servidor e app
+        run: |
+          for i in $(seq 1 60); do
+            # Qualquer resposta HTTP serve (o servidor não tem página na raiz)
+            if curl -s -o /dev/null http://localhost:3000/ && curl -sf -o /dev/null http://localhost:4173/; then exit 0; fi
+            sleep 2
+          done
+          echo "Não subiu"; cat server.log preview.log; exit 1
+      - name: Testes de ponta a ponta
+        working-directory: frontend
+        run: npx playwright test
+      - name: Logs do servidor
+        if: failure()
+        run: cat server.log preview.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
