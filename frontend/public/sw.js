@@ -69,7 +69,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Comprovante compartilhado do app do banco (Android, app instalado).
+// Comprovante compartilhado do app do banco (Android, app instalado): print ou PDF.
 // O sistema manda um POST para /compartilhar; aqui ele fica guardado só até o
 // app abrir e ler (o app apaga na hora). Fora isso, nada é guardado.
 const SHARE_CACHE = 'finan-compartilhado';
@@ -84,7 +84,7 @@ async function holdShared(request) {
       .filter((v) => typeof v === 'string' && v.trim())
       .join('\n')
       .slice(0, 4000);
-    if (file && typeof file !== 'string' && file.size > 0 && file.size <= MAX_SHARE_BYTES && /^image\//.test(file.type)) {
+    if (file && typeof file !== 'string' && file.size > 0 && file.size <= MAX_SHARE_BYTES && /^(image\/|application\/pdf$)/.test(file.type)) {
       await cache.put('/compartilhado/imagem', new Response(file, { headers: { 'Content-Type': file.type } }));
     }
     if (text) {

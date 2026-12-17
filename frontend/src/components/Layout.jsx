@@ -10,7 +10,7 @@ import QuickAddSheet from './QuickAddSheet';
 import { getTransactions } from '../services/transactions';
 import { getCategories } from '../services/categories';
 import { openQuickAdd, onOpenQuickAdd, notifyDataChanged } from '../lib/quickAddEvents';
-import { takeSharedReceipt, cleanSharedText, imageFromTransfer, transferHasImage } from '../lib/sharedReceipt';
+import { takeSharedReceipt, cleanSharedText, sharedTextFromUrl, receiptFromTransfer, transferHasReceipt } from '../lib/sharedReceipt';
 import { showToast, getErrorMessage } from '../lib/toast';
 
 // Botão do olho: esconde ou mostra todos os valores em reais
@@ -98,13 +98,14 @@ function Layout({ children }) {
 
   // Atalho do iPhone: /registrar?texto=... abre o mesmo cartão de conferir.
   // O texto vem de fora, então é limpo e cortado, e nada é salvo sem o toque em Salvar.
+  // Sem texto no endereço (atalho que só copia, ou montado diferente), o registro
+  // abre oferecendo colar o que o atalho copiou: um toque, sem digitar.
   useEffect(() => {
     if (location.pathname !== '/registrar') return;
-    const text = cleanSharedText(new URLSearchParams(location.search).get('texto'));
+    const text = cleanSharedText(sharedTextFromUrl(location.search, location.hash));
     navigate('/dashboard', { replace: true });
-    if (text) openQuickAdd('EXPENSE', false, { text });
-    else showToast('O atalho não trouxe texto. Tente de novo com o print.');
-  }, [location.pathname, location.search, navigate]);
+    openQuickAdd('EXPENSE', false, text ? { text } : { paste: true });
+  }, [location.pathname, location.search, location.hash, navigate]);
 
   // Computador: colar o print (Ctrl+V) ou arrastar a imagem pra tela abre o registro com ele
   const [dragging, setDragging] = useState(false);
@@ -114,7 +115,7 @@ function Layout({ children }) {
       Array.from(document.querySelectorAll('[role="dialog"]')).some((el) => !el.closest('[data-quick-add]'));
 
     function handlePaste(event) {
-      const file = imageFromTransfer(event.clipboardData);
+      const file = receiptFromTransfer(event.clipboardData);
       if (!file || otherDialogOpen()) return;
       event.preventDefault();
       openQuickAdd('EXPENSE', false, { file });
@@ -122,12 +123,12 @@ function Layout({ children }) {
 
     let depth = 0;
     function handleDragEnter(event) {
-      if (!transferHasImage(event.dataTransfer) || otherDialogOpen()) return;
+      if (!transferHasReceipt(event.dataTransfer) || otherDialogOpen()) return;
       depth += 1;
       setDragging(true);
     }
     function handleDragOver(event) {
-      if (transferHasImage(event.dataTransfer) && !otherDialogOpen()) event.preventDefault();
+      if (transferHasReceipt(event.dataTransfer) && !otherDialogOpen()) event.preventDefault();
     }
     function handleDragLeave() {
       depth = Math.max(0, depth - 1);
@@ -136,7 +137,7 @@ function Layout({ children }) {
     function handleDrop(event) {
       depth = 0;
       setDragging(false);
-      const file = imageFromTransfer(event.dataTransfer);
+      const file = receiptFromTransfer(event.dataTransfer);
       if (!file || otherDialogOpen()) return;
       event.preventDefault();
       openQuickAdd('EXPENSE', false, { file });
@@ -391,7 +392,7 @@ function Layout({ children }) {
           className="fixed inset-0 z-[60] grid place-items-center bg-bg/80 backdrop-blur-sm pointer-events-none"
         >
           <div className="rounded-[18px] border-2 border-dashed border-lime/70 bg-lime/[0.06] px-8 py-6 text-center">
-            <p className="text-[16px] font-semibold text-text">Solte o print pra registrar</p>
+            <p className="text-[16px] font-semibold text-text">Solte o print ou PDF pra registrar</p>
             <p className="mt-1 text-[13px] text-muted">A leitura é feita aqui no aparelho</p>
           </div>
         </div>

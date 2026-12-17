@@ -51,14 +51,47 @@ export function cleanSharedText(raw) {
   return clean.trim();
 }
 
-// Imagem colada (Ctrl+V) ou arrastada: devolve o primeiro arquivo de imagem
-export function imageFromTransfer(transfer) {
-  const files = Array.from(transfer?.files || []);
-  return files.find((file) => file.type?.startsWith('image/')) || null;
+// Acha o texto que o atalho mandou no endereço. O nome certo é ?texto=, mas o
+// atalho pode ter sido montado de jeitos parecidos: aceita também ?text=, ?t=,
+// #texto=, o texto sem nome (/registrar?mercado%20pago...) e texto codificado duas vezes.
+const TEXT_KEYS = ['texto', 'text', 't', 'q'];
+function safeDecode(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+export function sharedTextFromUrl(search = '', hash = '') {
+  for (const raw of [search, hash]) {
+    const params = new URLSearchParams(String(raw || '').replace(/^[?#]/, ''));
+    for (const key of TEXT_KEYS) {
+      const value = params.get(key);
+      if (value && value.trim()) return undoDoubleEncoding(value);
+    }
+    // Texto colado direto, sem "texto=": vira uma chave só, sem valor (e com espaços)
+    const entries = Array.from(params.entries());
+    if (entries.length === 1 && !entries[0][1] && /\S\s+\S/.test(entries[0][0])) {
+      return undoDoubleEncoding(entries[0][0]);
+    }
+  }
+  return '';
+}
+// "mercado%20pago%0ATotal" (codificado duas vezes) volta a ser texto normal
+function undoDoubleEncoding(value) {
+  if (!/\s/.test(value) && /%(20|0A|0D|24|2C|3A)/i.test(value)) return safeDecode(value);
+  return value;
 }
 
-export function transferHasImage(transfer) {
-  return Array.from(transfer?.items || []).some((item) => item.kind === 'file' && item.type?.startsWith('image/'));
+// Arquivo colado (Ctrl+V) ou arrastado: devolve o primeiro print, foto ou PDF
+const DROPPABLE = /^(image\/|application\/pdf$)/;
+export function receiptFromTransfer(transfer) {
+  const files = Array.from(transfer?.files || []);
+  return files.find((file) => DROPPABLE.test(file.type || '') || /\.pdf$/i.test(file.name || '')) || null;
+}
+
+export function transferHasReceipt(transfer) {
+  return Array.from(transfer?.items || []).some((item) => item.kind === 'file' && DROPPABLE.test(item.type || ''));
 }
 
 // Como esse aparelho manda o print: muda só a dica embaixo de "Ler print"
@@ -75,14 +108,14 @@ export function receiptDevice(nav = typeof navigator === 'undefined' ? null : na
 export function receiptHint(device) {
   switch (device) {
     case 'android':
-      return 'Pix, notificação ou compra. Ou compartilhe do app do banco.';
+      return 'Print ou PDF. Ou compartilhe do app do banco.';
     case 'ios':
-      return 'Pix, notificação ou compra. Ou pelo atalho no Compartilhar.';
+      return 'Print ou PDF. Ou pelo atalho no Compartilhar.';
     case 'mac':
-      return 'Escolha o arquivo, cole com ⌘V ou arraste pra cá';
+      return 'Print ou PDF: escolha, cole com ⌘V ou arraste pra cá';
     case 'desktop':
-      return 'Escolha o arquivo, cole com Ctrl+V ou arraste pra cá';
+      return 'Print ou PDF: escolha, cole com Ctrl+V ou arraste';
     default:
-      return 'Pix, notificação do banco ou compra no cartão';
+      return 'Print, foto ou PDF: Pix, notificação ou compra';
   }
 }
