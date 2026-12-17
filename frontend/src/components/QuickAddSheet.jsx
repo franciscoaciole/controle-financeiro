@@ -125,6 +125,8 @@ function QuickAddSheet({
   const [date, setDate] = useState(() => daysAgo(0));
   const [description, setDescription] = useState('');
   const [showDescription, setShowDescription] = useState(false);
+  // Só abre o teclado quando a pessoa toca em Adicionar; descrição vinda da voz ou do print não
+  const [focusDescription, setFocusDescription] = useState(false);
   const [heard, setHeard] = useState('');
   // Veio de um comprovante: { source: 'print' | 'texto' | 'exemplo', unsure: { date, description } }
   const [receipt, setReceipt] = useState(null);
@@ -560,13 +562,16 @@ function QuickAddSheet({
                     onChange={(e) => setDescription(e.target.value)}
                     maxLength={100}
                     placeholder={category.name}
-                    autoFocus
+                    autoFocus={focusDescription}
                     className="w-full max-w-[220px] min-h-11 bg-transparent text-right text-[14px] outline-none placeholder:text-muted"
                   />
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setShowDescription(true)}
+                    onClick={() => {
+                      setFocusDescription(true);
+                      setShowDescription(true);
+                    }}
                     className="min-h-11 inline-flex items-center gap-1 text-[13px] text-muted hover:text-text"
                   >
                     <Plus size={14} aria-hidden="true" />

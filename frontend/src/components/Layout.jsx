@@ -112,6 +112,13 @@ function Layout({ children }) {
     if (isDemo) navigate(typeof next === 'string' ? next : '/', { replace: true });
   }
 
+  // Na demo, a marca faz o mesmo que "Voltar ao site": encerra a demo e limpa os dados
+  const leaveDemoFromBrand = (event) => {
+    if (!isDemo) return;
+    event.preventDefault();
+    handleLogout('/');
+  };
+
   return (
     <div className="flex min-h-dvh bg-bg text-text font-sans">
       {/* Sidebar: só em telas médias pra cima */}
@@ -120,6 +127,7 @@ function Layout({ children }) {
         {/* Na demo a marca leva de volta ao site; com conta, ao Hoje */}
         <Link
           to={isDemo ? '/' : '/dashboard'}
+          onClick={leaveDemoFromBrand}
           aria-label={isDemo ? 'Voltar ao site do Finan+' : 'Finan+, ir para Hoje'}
           className="flex items-center gap-[9px] px-2 mb-8 self-start rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
@@ -208,6 +216,7 @@ function Layout({ children }) {
         >
           <Link
             to={isDemo ? '/' : '/dashboard'}
+            onClick={leaveDemoFromBrand}
             aria-label={isDemo ? 'Voltar ao site do Finan+' : 'Finan+, ir para Hoje'}
             className="flex items-center gap-[9px] min-h-11 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
           >

@@ -1,19 +1,20 @@
-import { useEffect, lazy, Suspense } from 'react';
+import { useEffect, Suspense } from 'react';
+import { lazyPage } from './lib/lazyPage';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/useAuth';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
 // Telas internas carregam sob demanda: a página inicial abre leve, sem os gráficos
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const Transactions = lazy(() => import('./pages/Transactions'));
-const Categories = lazy(() => import('./pages/Categories'));
-const Month = lazy(() => import('./pages/Month'));
-const More = lazy(() => import('./pages/More'));
-const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
-const Privacy = lazy(() => import('./pages/Privacy'));
-const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
-const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const Dashboard = lazyPage(() => import('./pages/Dashboard'));
+const Transactions = lazyPage(() => import('./pages/Transactions'));
+const Categories = lazyPage(() => import('./pages/Categories'));
+const Month = lazyPage(() => import('./pages/Month'));
+const More = lazyPage(() => import('./pages/More'));
+const Unsubscribe = lazyPage(() => import('./pages/Unsubscribe'));
+const Privacy = lazyPage(() => import('./pages/Privacy'));
+const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazyPage(() => import('./pages/ResetPassword'));
 import Layout from './components/Layout';
 import Toaster from './components/Toaster';
 
