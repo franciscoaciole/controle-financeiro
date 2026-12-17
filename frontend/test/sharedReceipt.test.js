@@ -10,7 +10,7 @@ import {
   transferHasReceipt,
   sharedTextFromUrl,
 } from '../src/lib/sharedReceipt.js';
-import { receiptFileKind, checkReceiptFile, textFromPdfItems } from '../src/lib/receiptFile.js';
+import { receiptFileKind, checkReceiptFile, textFromPdfItems, pdfRenderScale, MAX_PDF_RENDER_SIDE } from '../src/lib/receiptFile.js';
 import { safeRedirect } from '../src/lib/redirect.js';
 
 const IPHONE = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', maxTouchPoints: 5 };
@@ -116,4 +116,14 @@ test('depois do login volta só pra caminho do próprio app', () => {
   assert.equal(safeRedirect('https://site.com'), '/dashboard');
   assert.equal(safeRedirect('/login'), '/dashboard');
   assert.equal(safeRedirect(undefined), '/dashboard');
+});
+
+test('PDF escaneado: página comum desenha em 2x; página enorme fica dentro do limite do Safari', () => {
+  assert.equal(pdfRenderScale({ width: 595, height: 842 }), 2); // A4
+  const huge = { width: 14400, height: 14400 };
+  const scale = pdfRenderScale(huge);
+  assert.ok(huge.width * scale <= MAX_PDF_RENDER_SIDE);
+  assert.ok(huge.width * scale * huge.height * scale < 16_000_000);
+  assert.equal(pdfRenderScale({ width: 0, height: 0 }), 1);
+  assert.equal(pdfRenderScale(undefined), 1);
 });

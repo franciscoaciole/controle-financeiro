@@ -57,6 +57,17 @@ async function loadPdfJs() {
   return pdfjs;
 }
 
+// Escala do desenho da página escaneada: 2x deixa a letra boa pro leitor, mas
+// uma página grande (A3, ou um PDF com tamanho absurdo) passava do limite de
+// desenho do Safari (~16 milhões de pixels) e o print saía em branco ou travava.
+// Teto de 2.400 px no lado maior: sobra nitidez para um comprovante.
+export const MAX_PDF_RENDER_SIDE = 2400;
+export function pdfRenderScale(baseViewport) {
+  const side = Math.max(Number(baseViewport?.width) || 0, Number(baseViewport?.height) || 0);
+  if (!(side > 0)) return 1;
+  return Math.min(2, MAX_PDF_RENDER_SIDE / side);
+}
+
 async function readPdf(file, onProgress) {
   onProgress?.('lendo');
   const pdfjs = await loadPdfJs();
@@ -76,14 +87,22 @@ async function readPdf(file, onProgress) {
 
     // PDF escaneado (só imagem): desenha a 1ª página e lê como print
     const page = await doc.getPage(1);
-    const viewport = page.getViewport({ scale: 2 });
+    const viewport = page.getViewport({ scale: pdfRenderScale(page.getViewport({ scale: 1 })) });
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(viewport.width);
     canvas.height = Math.ceil(viewport.height);
-    await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport }).promise;
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('sem imagem');
-    return readReceiptImage(new File([blob], 'pagina.png', { type: 'image/png' }), { onProgress });
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('sem imagem');
+    try {
+      await page.render({ canvas, canvasContext: context, viewport }).promise;
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('sem imagem');
+      return await readReceiptImage(new File([blob], 'pagina.png', { type: 'image/png' }), { onProgress });
+    } finally {
+      // Solta a memória do desenho na hora (no iPhone ela é curta)
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   } finally {
     // pdf.js 6: quem libera o worker é a tarefa de carga (o documento não tem mais destroy)
     task.destroy().catch(() => {});
