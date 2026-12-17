@@ -33,7 +33,7 @@ test('o + avisa quem escuta e o salvar avisa as telas', () => {
   openQuickAdd('INCOME', true);
   off();
   openQuickAdd();
-  assert.deepEqual(opened, [{ type: 'INCOME', voice: true }]);
+  assert.deepEqual(opened, [{ type: 'INCOME', voice: true, receipt: null }]);
 
   let changes = 0;
   const offChanged = onDataChanged(() => changes++);
