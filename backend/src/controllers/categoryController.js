@@ -127,6 +127,13 @@ async function remove(req, res) {
 
     return res.status(204).send();
   } catch (error) {
+    // Um lançamento entrou nessa categoria entre a conferência e a exclusão
+    // (outra aba, importação): o banco recusa pela chave estrangeira
+    if (error?.code === 'P2003') {
+      return res.status(409).json({
+        error: 'Esta categoria passou a ter lançamentos. Mude ou exclua esses lançamentos antes de apagá-la.',
+      });
+    }
     console.error(error);
     return res.status(500).json({ error: 'Erro ao deletar categoria.' });
   }
