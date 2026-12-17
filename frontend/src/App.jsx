@@ -2,6 +2,7 @@ import { useEffect, Suspense } from 'react';
 import { lazyPage } from './lib/lazyPage';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/useAuth';
+import { safeRedirect } from './lib/redirect';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -24,7 +25,7 @@ function PrivateRoute({ children }) {
 
   // replace: o botão Voltar não volta para uma tela que exige login.
   // Guarda o destino (ex.: /registrar vindo do atalho do iPhone) pra voltar depois do login.
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search + location.hash }} />;
 
   return (
     <Layout>
@@ -33,11 +34,13 @@ function PrivateRoute({ children }) {
   );
 }
 
-// Login e cadastro: quem já está logado vai direto ao dashboard
+// Login e cadastro: quem já está logado vai direto ao dashboard, ou de volta
+// para onde ia antes do login (ex.: /registrar?texto=... vindo do atalho do iPhone)
 function PublicRoute({ children }) {
   const { user } = useAuth();
+  const { state } = useLocation();
 
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (user) return <Navigate to={safeRedirect(state?.from)} replace />;
 
   return children;
 }

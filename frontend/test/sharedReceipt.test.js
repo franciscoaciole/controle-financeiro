@@ -6,9 +6,11 @@ import {
   iosShortcutUrl,
   isAppleMobile,
   receiptDevice,
-  imageFromTransfer,
-  transferHasImage,
+  receiptFromTransfer,
+  transferHasReceipt,
+  sharedTextFromUrl,
 } from '../src/lib/sharedReceipt.js';
+import { receiptFileKind, checkReceiptFile, textFromPdfItems } from '../src/lib/receiptFile.js';
 import { safeRedirect } from '../src/lib/redirect.js';
 
 const IPHONE = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', maxTouchPoints: 5 };
@@ -49,15 +51,62 @@ test('dica certa pra cada aparelho', () => {
   assert.equal(receiptDevice(WINDOWS, false), 'other');
 });
 
-test('colar ou arrastar: pega só imagem', () => {
+test('colar ou arrastar: pega print ou PDF, nunca outro arquivo', () => {
   const png = { type: 'image/png', name: 'print.png' };
+  const pdf = { type: 'application/pdf', name: 'comprovante.pdf' };
   const ofx = { type: 'application/x-ofx', name: 'extrato.ofx' };
-  assert.equal(imageFromTransfer({ files: [ofx, png] }), png);
-  assert.equal(imageFromTransfer({ files: [ofx] }), null);
-  assert.equal(imageFromTransfer(null), null);
-  assert.equal(transferHasImage({ items: [{ kind: 'file', type: 'image/jpeg' }] }), true);
-  assert.equal(transferHasImage({ items: [{ kind: 'file', type: 'text/csv' }] }), false);
-  assert.equal(transferHasImage({ items: [{ kind: 'string', type: 'text/plain' }] }), false);
+  assert.equal(receiptFromTransfer({ files: [ofx, png] }), png);
+  assert.equal(receiptFromTransfer({ files: [ofx, pdf] }), pdf);
+  assert.equal(receiptFromTransfer({ files: [ofx] }), null);
+  assert.equal(receiptFromTransfer(null), null);
+  assert.equal(transferHasReceipt({ items: [{ kind: 'file', type: 'image/jpeg' }] }), true);
+  assert.equal(transferHasReceipt({ items: [{ kind: 'file', type: 'application/pdf' }] }), true);
+  assert.equal(transferHasReceipt({ items: [{ kind: 'file', type: 'text/csv' }] }), false);
+  assert.equal(transferHasReceipt({ items: [{ kind: 'string', type: 'text/plain' }] }), false);
+});
+
+// Texto inventado, no formato de um comprovante Pix com várias linhas
+const COMPROVANTE = 'banco exemplo\nComprovante de Pagamento\nTotal:\nR$ 12,30\nCPF: ***.111.222-**\nPara\nPadaria Exemplo';
+
+test('atalho do iPhone: acha o texto no endereço, do jeito que o iPhone codifica', () => {
+  const coded = encodeURIComponent(COMPROVANTE); // %20, %0A, asteriscos
+  assert.equal(sharedTextFromUrl(`?texto=${coded}`), COMPROVANTE);
+  assert.equal(sharedTextFromUrl(`?text=${coded}`), COMPROVANTE);
+  assert.equal(sharedTextFromUrl('', `#texto=${coded}`), COMPROVANTE);
+  // sem "texto=": o texto inteiro vira o próprio parâmetro
+  assert.equal(sharedTextFromUrl(`?${coded}`), COMPROVANTE);
+  // codificado duas vezes (Codificar URL repetido)
+  assert.equal(sharedTextFromUrl(`?texto=${encodeURIComponent(coded)}`), COMPROVANTE);
+  // vazio: o app oferece colar o que o atalho copiou
+  assert.equal(sharedTextFromUrl('?texto='), '');
+  assert.equal(sharedTextFromUrl(''), '');
+  assert.equal(sharedTextFromUrl('?site=1'), '');
+  // texto real com sinal de porcentagem não é decodificado à toa
+  assert.equal(sharedTextFromUrl(`?texto=${encodeURIComponent('Desconto 10%20 OFF')}`), 'Desconto 10%20 OFF');
+});
+
+test('comprovante em qualquer formato: print, foto, PDF ou texto', () => {
+  assert.equal(receiptFileKind({ type: 'image/jpeg', name: 'a.jpg' }), 'image');
+  assert.equal(receiptFileKind({ type: '', name: 'IMG_0001.HEIC' }), 'image');
+  assert.equal(receiptFileKind({ type: 'application/pdf', name: 'x' }), 'pdf');
+  assert.equal(receiptFileKind({ type: '', name: 'comprovante.PDF' }), 'pdf');
+  assert.equal(receiptFileKind({ type: 'text/plain', name: 'pix.txt' }), 'text');
+  assert.equal(receiptFileKind({ type: 'application/zip', name: 'a.zip' }), null);
+  assert.throws(() => checkReceiptFile({ type: 'application/zip', name: 'a.zip', size: 10 }), /não dá pra ler/);
+  assert.throws(() => checkReceiptFile({ type: 'application/pdf', name: 'a.pdf', size: 9 * 1024 * 1024 }), /grande demais/);
+  assert.equal(checkReceiptFile({ type: 'application/pdf', name: 'a.pdf', size: 1000 }), 'pdf');
+});
+
+test('PDF: junta os pedaços de texto em linhas', () => {
+  const items = [
+    { str: 'Comprovante', hasEOL: false },
+    { str: 'de Pix', hasEOL: true },
+    { str: 'Valor:', hasEOL: false },
+    { str: ' R$  12,30', hasEOL: true },
+    { str: '', hasEOL: true },
+    { str: 'Para Padaria Exemplo', hasEOL: false },
+  ];
+  assert.equal(textFromPdfItems(items), 'Comprovante de Pix\nValor: R$ 12,30\nPara Padaria Exemplo');
 });
 
 test('depois do login volta só pra caminho do próprio app', () => {

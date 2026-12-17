@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Delete, Mic, Square, Plus, Check, CalendarDays, ScanText, Loader2 } from 'lucide-react';
+import { ArrowLeft, Delete, Mic, Square, Plus, Check, CalendarDays, ScanText, Loader2, ClipboardPaste } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Modal from './Modal';
 import { createTransaction, deleteTransaction } from '../services/transactions';
@@ -17,9 +17,10 @@ import {
 } from '../lib/quickAdd';
 import { useSpeech, isSpeechSupported } from '../hooks/useSpeech';
 import { entryFromReceiptText } from '../lib/receipt';
-import { readReceiptImage, sampleReceiptText } from '../lib/receiptReader';
+import { sampleReceiptText } from '../lib/receiptReader';
+import { readReceiptFile, RECEIPT_ACCEPT } from '../lib/receiptFile';
 import { isDemo } from '../lib/demo/session';
-import { receiptDevice, receiptHint, iosShortcutUrl } from '../lib/sharedReceipt';
+import { receiptDevice, receiptHint, iosShortcutUrl, cleanSharedText } from '../lib/sharedReceipt';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
 
@@ -132,6 +133,8 @@ function QuickAddSheet({
   const [receipt, setReceipt] = useState(null);
   const [reading, setReading] = useState(false); // false | 'baixando' | 'lendo'
   const [receiptError, setReceiptError] = useState('');
+  // Veio do atalho do iPhone sem texto no endereço: oferece colar o que ele copiou
+  const [offerPaste, setOfferPaste] = useState(Boolean(initialReceipt?.paste));
   const [saving, setSaving] = useState(false);
 
   function applyEntry(entry) {
@@ -152,7 +155,7 @@ function QuickAddSheet({
     try {
       let content = text || '';
       if (file) {
-        const read = await readReceiptImage(file, { onProgress: (stage) => setReading(stage) });
+        const read = await readReceiptFile(file, { onProgress: (stage) => setReading(stage) });
         content = `${read}\n${content}`;
       }
       const result = entryFromReceiptText(content, categories);
@@ -161,6 +164,7 @@ function QuickAddSheet({
         return;
       }
       setHeard('');
+      setOfferPaste(false);
       setReceipt({ source: file ? 'print' : text === sampleReceiptText() ? 'exemplo' : 'texto', unsure: result.unsure });
       applyEntry(result.entry);
     } catch (error) {
@@ -168,6 +172,24 @@ function QuickAddSheet({
     } finally {
       setReading(false);
     }
+  }
+
+  // Cola o texto que o atalho do iPhone copiou. O Safari só libera a leitura da
+  // área de transferência num toque da pessoa (e mostra o balão "Colar").
+  async function pasteReceipt() {
+    setReceiptError('');
+    let text;
+    try {
+      text = cleanSharedText(await navigator.clipboard.readText());
+    } catch {
+      setReceiptError('O navegador não deixou colar. Toque em Ler comprovante e escolha o print.');
+      return;
+    }
+    if (!text) {
+      setReceiptError('Não tem texto copiado. Rode o atalho de novo pelo Compartilhar.');
+      return;
+    }
+    handleReceipt({ text });
   }
 
   function pickReceiptFile(e) {
@@ -187,6 +209,7 @@ function QuickAddSheet({
 
   const speech = useSpeech(handleSpeech);
   const canSpeak = isSpeechSupported();
+  const canPaste = typeof navigator !== 'undefined' && Boolean(navigator.clipboard?.readText);
 
   const amount = amountFromText(amountText);
   const isExpense = type === 'EXPENSE';
@@ -201,7 +224,7 @@ function QuickAddSheet({
   // Aberto pelo botão do microfone: já começa ouvindo.
   // Aberto por um comprovante compartilhado: já lê.
   useEffect(() => {
-    if (initialReceipt) {
+    if (initialReceipt && !initialReceipt.paste) {
       // fora do corpo do efeito: a leitura mexe no estado da tela
       const timer = setTimeout(() => handleReceipt(initialReceipt), 0);
       return () => clearTimeout(timer);
@@ -326,6 +349,22 @@ function QuickAddSheet({
             ))}
           </div>
 
+          {/* Atalho do iPhone que copiou o texto: colar é o passo principal */}
+          {offerPaste && canPaste && (
+            <button
+              type="button"
+              onClick={pasteReceipt}
+              disabled={Boolean(reading)}
+              className="mb-3 flex w-full items-center gap-3 min-h-16 rounded-[14px] bg-lime px-4 text-left text-bg transition hover:brightness-105 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:opacity-60"
+            >
+              <ClipboardPaste size={22} className="shrink-0" aria-hidden="true" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-[15px] font-semibold">Colar o comprovante</span>
+                <span className="block text-[12px] opacity-80">O atalho copiou o texto. Toque e depois em Colar.</span>
+              </span>
+            </button>
+          )}
+
           {/* Caminho mais rápido: o comprovante que a pessoa já tem no celular */}
           <label
             className={`mb-4 flex items-center gap-3 min-h-14 rounded-[14px] border border-lime/40 bg-lime/[0.06] px-4 cursor-pointer transition hover:border-lime focus-within:ring-2 focus-within:ring-lime/60 ${
@@ -334,12 +373,12 @@ function QuickAddSheet({
           >
             <ScanText size={22} className="text-lime shrink-0" aria-hidden="true" />
             <span className="flex-1 min-w-0">
-              <span className="block text-[14px] font-semibold text-text">Ler print do comprovante</span>
+              <span className="block text-[14px] font-semibold text-text">Ler comprovante</span>
               <span className="block text-[12px] text-muted truncate">
                 {receiptDevice() === 'ios' && !iosShortcutUrl() ? receiptHint('other') : receiptHint(receiptDevice())}
               </span>
             </span>
-            <input type="file" accept="image/*" onChange={pickReceiptFile} disabled={Boolean(reading)} className="sr-only" />
+            <input type="file" accept={RECEIPT_ACCEPT} onChange={pickReceiptFile} disabled={Boolean(reading)} className="sr-only" />
           </label>
 
           {/* iPhone e iPad: o Safari não recebe compartilhamento, então o atalho do app Atalhos faz a ponte */}

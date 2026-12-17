@@ -22,7 +22,7 @@ Aplicação web full stack de controle financeiro pessoal. Registre receitas e d
 - Dashboard com saldo total, receitas e despesas do mês, gastos por categoria e gráfico de evolução do saldo com filtro de período (1M, 3M, 6M e 1A)
 - A frase falada é entendida no navegador: o app separa valor, data e categoria (ex.: "uber 25,90 ontem")
 - Importação de extrato bancário em OFX ou CSV, com passo a passo de onde baixar o arquivo em cada banco (Nubank, Itaú, Inter, Bradesco, Banco do Brasil, Caixa, Santander, C6 e Mercado Pago), prévia só com toques, categoria sugerida pelo nome e pelo que a pessoa já usou, aviso de repetidos e importação em lote. Também fica na aba Mais
-- Lançar pelo print: a pessoa escolhe o print do comprovante (Pix, notificação do banco ou compra no cartão) e o app lê valor, data, para quem e se é gasto ou receita, mostrando o cartão para conferir antes de salvar. No Android com o app instalado, dá para compartilhar o comprovante direto do app do banco para o Finan+ (Web Share Target). No iPhone e no iPad, um atalho do app Atalhos faz a mesma ponte (veja abaixo). No computador, basta colar o print (Ctrl+V ou ⌘V) ou arrastar a imagem pra tela. Na demonstração há um comprovante de exemplo para testar sem print
+- Lançar pelo comprovante: a pessoa escolhe o print, a foto, o PDF ou o texto do comprovante (Pix, notificação do banco ou compra no cartão; PDF escaneado também, lendo a 1ª página como imagem) e o app lê valor, data, para quem e se é gasto ou receita, mostrando o cartão para conferir antes de salvar. No Android com o app instalado, dá para compartilhar o comprovante (print ou PDF) direto do app do banco para o Finan+ (Web Share Target). No iPhone e no iPad, um atalho do app Atalhos faz a mesma ponte (veja abaixo). No computador, basta colar o print (Ctrl+V ou ⌘V) ou arrastar a imagem ou o PDF pra tela. Na demonstração há um comprovante de exemplo para testar sem print
 - A barra da demonstração deixa voltar ao site ou criar a conta a qualquer momento, e sair da demo apaga os dados de exemplo
 - Quem já tem conta abre direto no app (aba Hoje), sem passar pela página de apresentação; o app instalado também abre na aba Hoje, e sem sessão vai para o login. A página continua a um toque em Mais > Sobre o Finan+
 - Sessão longa: o token vale 30 dias e o servidor manda um novo (cabeçalho `X-Session-Token`, no máximo 1x por dia) enquanto a pessoa usa o app; quem abre o Finan+ ao menos uma vez por mês não é deslogado. Teto de um ano desde o login; sair, trocar a senha ou "Sair de todos os aparelhos" derrubam a sessão na hora
@@ -48,17 +48,18 @@ Aplicação web full stack de controle financeiro pessoal. Registre receitas e d
 
 ### Compartilhar no iPhone e no iPad (app Atalhos)
 
-O Safari não deixa um site aparecer na lista de Compartilhar. O atalho faz a ponte: lê o print no próprio aparelho com o Texto ao Vivo da Apple e abre `/registrar?texto=...`, que cai no mesmo cartão de conferir. A rota exige login, limpa e corta o texto em 2.000 caracteres e nunca salva sozinha.
+O Safari não deixa um site aparecer na lista de Compartilhar. O atalho faz a ponte: lê o comprovante no próprio aparelho com o Texto ao Vivo da Apple, copia o texto e abre `/registrar`. O Finan+ abre o registro com o botão **Colar o comprovante**: um toque nele e outro no balão "Colar" do iPhone, e aparece o cartão de conferir. A rota exige login (e volta pra ela depois do login), limpa e corta o texto em 2.000 caracteres e nunca salva sozinha.
 
 Montar uma vez no app Atalhos (nomes das ações em português podem variar um pouco com a versão do iOS):
 
 1. Novo atalho, chamado **Finan+**.
-2. Em Detalhes (ícone ⓘ), ligar **Mostrar na Folha de Compartilhamento** (*Show in Share Sheet*) e deixar a entrada só com **Imagens**.
+2. Em Detalhes (ícone ⓘ), ligar **Mostrar na Folha de Compartilhamento** (*Show in Share Sheet*), com a entrada em **Imagens**, **PDFs** e **Arquivos**.
 3. **Extrair Texto da Imagem** (*Extract Text from Image*) com a Entrada do Atalho.
-4. **Codificar URL** (*URL Encode*) com o Texto.
-5. **URL** com `https://meufinanmais.web.app/registrar?texto=` seguido do texto codificado.
-6. **Abrir URLs** (*Open URLs*).
-7. Compartilhar o atalho e **Copiar Link do iCloud**. Esse link vai em `VITE_IOS_SHORTCUT_URL` (`frontend/.env.production`); com ele preenchido, o app mostra no iPhone o botão "Adicionar atalho ao Compartilhar do iPhone".
+4. **Copiar para a Área de Transferência** (*Copy to Clipboard*) com o Texto.
+5. **Abrir URLs** (*Open URLs*) com `https://meufinanmais.web.app/registrar` digitado, sem variável.
+6. Compartilhar o atalho e **Copiar Link do iCloud**. Esse link vai em `VITE_IOS_SHORTCUT_URL` (`frontend/.env.production`); com ele preenchido, o app mostra no iPhone o botão "Adicionar atalho ao Compartilhar do iPhone".
+
+Quem preferir zero toque extra pode trocar os passos 4 e 5 por **Codificar URL** e abrir `https://meufinanmais.web.app/registrar?texto=` seguido do texto codificado (a variável precisa estar na URL). O app também entende `?text=`, `#texto=`, o texto sem nome e texto codificado duas vezes; se nada vier no endereço, cai no botão de colar.
 
 ## Telas
 
