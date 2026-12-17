@@ -44,9 +44,10 @@ export async function readReceiptImage(file, { onProgress } = {}) {
   checkReceiptImage(file);
 
   let worker;
+  let cancelled = false;
   const run = async () => {
     const { default: Tesseract } = await import('tesseract.js/dist/tesseract.esm.min.js');
-    worker = await Tesseract.createWorker('por', Tesseract.OEM.LSTM_ONLY, {
+    const created = await Tesseract.createWorker('por', Tesseract.OEM.LSTM_ONLY, {
       workerPath: `${OCR_BASE}/worker.min.js`,
       corePath: `${OCR_BASE}/`,
       langPath: OCR_BASE,
@@ -56,12 +57,21 @@ export async function readReceiptImage(file, { onProgress } = {}) {
         else if (/recognizing/.test(status)) onProgress?.('lendo');
       },
     });
+    // Se o tempo esgotou enquanto o leitor carregava, não deixa ele rodando à toa
+    if (cancelled) {
+      created.terminate();
+      return '';
+    }
+    worker = created;
     const { data } = await worker.recognize(file);
     return data?.text || '';
   };
 
   try {
-    return await withTimeout(run(), READ_TIMEOUT_MS, () => worker?.terminate());
+    return await withTimeout(run(), READ_TIMEOUT_MS, () => {
+      cancelled = true;
+      worker?.terminate();
+    });
   } catch (error) {
     if (/demorou demais/.test(error?.message)) throw error;
     throw new Error('Não deu pra ler esse print. Tente de novo ou lance pelos botões.', { cause: error });

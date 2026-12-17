@@ -544,7 +544,7 @@ function QuickAddSheet({
               <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
                 <dt className="text-[13px] text-muted shrink-0">Lido</dt>
                 <dd className="text-[12.5px] text-right">
-                  {receipt.source === 'print' ? 'do print' : receipt.source === 'exemplo' ? 'do comprovante de exemplo' : 'do app do banco'}
+                  {receipt.source === 'print' ? 'do print' : receipt.source === 'exemplo' ? 'do comprovante de exemplo' : 'do comprovante compartilhado'}
                   {(receipt.unsure.date || receipt.unsure.description) && (
                     <span className="block text-warn">
                       Confira {receipt.unsure.date && receipt.unsure.description ? 'a data e a descrição' : receipt.unsure.date ? 'a data' : 'a descrição'}
