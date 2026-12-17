@@ -65,8 +65,14 @@ function Transactions() {
   const [months, setMonths] = useState(null); // meses com lançamentos
   const [categories, setCategories] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
-  // ?importar=1 (atalho da aba Mais) já abre a importação
-  const [importOpen, setImportOpen] = useState(() => searchParams.get('importar') === '1');
+  // ?importar=1 (atalho da aba Mais e do +) abre a importação, também com a tela já aberta
+  const wantsImport = searchParams.get('importar') === '1';
+  const [importOpen, setImportOpen] = useState(wantsImport);
+  const [importParamSeen, setImportParamSeen] = useState(wantsImport);
+  if (wantsImport !== importParamSeen) {
+    setImportParamSeen(wantsImport);
+    if (wantsImport) setImportOpen(true);
+  }
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [filter, setFilter] = useState('ALL');
   const [query, setQuery] = useState('');

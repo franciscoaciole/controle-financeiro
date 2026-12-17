@@ -10,6 +10,7 @@ import QuickAddSheet from './QuickAddSheet';
 import { getTransactions } from '../services/transactions';
 import { getCategories } from '../services/categories';
 import { openQuickAdd, onOpenQuickAdd, notifyDataChanged } from '../lib/quickAddEvents';
+import { takeSharedReceipt } from '../lib/sharedReceipt';
 import { showToast, getErrorMessage } from '../lib/toast';
 
 // Botão do olho: esconde ou mostra todos os valores em reais
@@ -70,16 +71,30 @@ function Layout({ children }) {
   const [quickAdd, setQuickAdd] = useState(null);
   useEffect(
     () =>
-      onOpenQuickAdd(async ({ type, voice }) => {
+      onOpenQuickAdd(async ({ type, voice, receipt }) => {
         try {
           const [categories, transactions] = await Promise.all([getCategories(), getTransactions({ limit: 200 })]);
-          setQuickAdd({ type, voice, categories, transactions });
+          setQuickAdd({ type, voice, receipt, categories, transactions });
         } catch (error) {
           showToast(getErrorMessage(error, 'Não foi possível abrir o registro.'));
         }
       }),
     []
   );
+
+  // Comprovante compartilhado do app do banco: abre o registro já com ele
+  useEffect(() => {
+    let active = true;
+    takeSharedReceipt().then((shared) => {
+      if (active && shared) openQuickAdd('EXPENSE', false, shared);
+    });
+    if (location.search.includes('compartilhado=1')) navigate(location.pathname, { replace: true });
+    return () => {
+      active = false;
+    };
+    // só ao abrir o app
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Título da aba por página: ajuda no histórico, nas abas e em leitores de tela
   const pageLabel =
@@ -305,6 +320,7 @@ function Layout({ children }) {
         <QuickAddSheet
           initialType={quickAdd.type}
           startWithVoice={quickAdd.voice}
+          initialReceipt={quickAdd.receipt}
           categories={quickAdd.categories}
           transactions={quickAdd.transactions}
           onClose={() => setQuickAdd(null)}

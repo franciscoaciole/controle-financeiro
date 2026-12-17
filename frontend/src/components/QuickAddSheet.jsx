@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Delete, Mic, Square, Plus, Check, CalendarDays } from 'lucide-react';
+import { ArrowLeft, Delete, Mic, Square, Plus, Check, CalendarDays, ScanText, Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import Modal from './Modal';
 import { createTransaction, deleteTransaction } from '../services/transactions';
 import { CategoryIcon } from '../lib/categoryIcons';
@@ -15,6 +16,9 @@ import {
   entryFromSpeech,
 } from '../lib/quickAdd';
 import { useSpeech, isSpeechSupported } from '../hooks/useSpeech';
+import { entryFromReceiptText } from '../lib/receipt';
+import { readReceiptImage } from '../lib/receiptReader';
+import { canReceiveShares } from '../lib/sharedReceipt';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
 
@@ -106,11 +110,13 @@ function DateChips({ date, onChange }) {
 function QuickAddSheet({
   initialType = 'EXPENSE',
   startWithVoice = false,
+  initialReceipt = null,
   categories = [],
   transactions = [],
   onClose,
   onSaved,
 }) {
+  const navigate = useNavigate();
   const [step, setStep] = useState('amount');
   const [type, setType] = useState(initialType);
   const [amountText, setAmountText] = useState('');
@@ -119,13 +125,13 @@ function QuickAddSheet({
   const [description, setDescription] = useState('');
   const [showDescription, setShowDescription] = useState(false);
   const [heard, setHeard] = useState('');
+  // Veio de um comprovante: { source: 'print' | 'texto', unsure: { date, description } }
+  const [receipt, setReceipt] = useState(null);
+  const [reading, setReading] = useState(false);
+  const [receiptError, setReceiptError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  function handleSpeech(text) {
-    const result = entryFromSpeech(text, categories);
-    if (!result.ok) return result.message; // vira o aviso embaixo do valor
-    const entry = result.entry;
-    setHeard(text);
+  function applyEntry(entry) {
     setType(entry.type);
     setAmountText(textFromAmount(entry.amount));
     setDate(entry.date);
@@ -133,6 +139,43 @@ function QuickAddSheet({
     setShowDescription(Boolean(entry.description));
     setCategoryId(entry.categoryId);
     setStep(entry.categoryId ? 'confirm' : 'category');
+  }
+
+  // Print (ou texto compartilhado do app do banco): lê, monta o lançamento e mostra
+  // o cartão para conferir. Nada é salvo sem o toque em Salvar.
+  async function handleReceipt({ file, text }) {
+    setReceiptError('');
+    setReading(true);
+    try {
+      let content = text || '';
+      if (file) content = `${await readReceiptImage(file)}\n${content}`;
+      const result = entryFromReceiptText(content, categories);
+      if (!result.ok) {
+        setReceiptError(result.message);
+        return;
+      }
+      setHeard('');
+      setReceipt({ source: file ? 'print' : 'texto', unsure: result.unsure });
+      applyEntry(result.entry);
+    } catch (error) {
+      setReceiptError(error?.message || 'Não foi possível ler o comprovante.');
+    } finally {
+      setReading(false);
+    }
+  }
+
+  function pickReceiptFile(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) handleReceipt({ file });
+  }
+
+  function handleSpeech(text) {
+    const result = entryFromSpeech(text, categories);
+    if (!result.ok) return result.message; // vira o aviso embaixo do valor
+    setHeard(text);
+    setReceipt(null);
+    applyEntry(result.entry);
     return undefined;
   }
 
@@ -149,9 +192,11 @@ function QuickAddSheet({
   );
   const category = categories.find((c) => c.id === categoryId);
 
-  // Aberto pelo botão do microfone: já começa ouvindo
+  // Aberto pelo botão do microfone: já começa ouvindo.
+  // Aberto por um comprovante compartilhado: já lê.
   useEffect(() => {
-    if (startWithVoice && canSpeak) speech.start();
+    if (initialReceipt) handleReceipt(initialReceipt);
+    else if (startWithVoice && canSpeak) speech.start();
     // só na abertura
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -196,8 +241,8 @@ function QuickAddSheet({
   function pickCategory(id) {
     tap();
     setCategoryId(id);
-    // Tocar já é uma escolha explícita: salva na hora. Só a voz pede conferência.
-    if (heard) setStep('confirm');
+    // Tocar já é uma escolha explícita: salva na hora. Voz e comprovante pedem conferência.
+    if (heard || receipt) setStep('confirm');
     else save(id);
   }
 
@@ -270,9 +315,31 @@ function QuickAddSheet({
             ))}
           </div>
 
+          {/* Caminho mais rápido: o comprovante que a pessoa já tem no celular */}
+          <label
+            className={`mb-4 flex items-center gap-3 min-h-14 rounded-[14px] border border-lime/40 bg-lime/[0.06] px-4 cursor-pointer transition hover:border-lime focus-within:ring-2 focus-within:ring-lime/60 ${
+              reading ? 'opacity-60 pointer-events-none' : ''
+            }`}
+          >
+            <ScanText size={22} className="text-lime shrink-0" aria-hidden="true" />
+            <span className="flex-1 min-w-0">
+              <span className="block text-[14px] font-semibold text-text">Ler print do comprovante</span>
+              <span className="block text-[12px] text-muted truncate">
+                {canReceiveShares()
+                  ? 'Pix, notificação ou compra. Ou compartilhe direto do app do banco.'
+                  : 'Pix, notificação do banco ou compra no cartão'}
+              </span>
+            </span>
+            <input type="file" accept="image/*" onChange={pickReceiptFile} disabled={reading} className="sr-only" />
+          </label>
+
           {/* Valor ou o que está sendo ouvido */}
           <div className="min-h-[92px] flex flex-col justify-center mb-4" aria-live="polite">
-            {speech.listening ? (
+            {reading ? (
+              <p className="flex items-center gap-2 text-[15px] text-muted" role="status">
+                <Loader2 size={18} className="animate-spin" aria-hidden="true" /> Lendo o comprovante…
+              </p>
+            ) : speech.listening ? (
               <>
                 <p className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted mb-2">Ouvindo</p>
                 <p className="text-[17px] font-medium min-h-[26px]">
@@ -284,6 +351,11 @@ function QuickAddSheet({
                 <span className="text-[22px] tracking-normal align-top mr-1.5 text-muted">R$</span>
                 <span className="text-[56px]">{displayAmount(amountText)}</span>
                 <span className="sr-only">{` ${formatCurrency(amount)}`}</span>
+              </p>
+            )}
+            {receiptError && !reading && (
+              <p role="alert" className="text-[12.5px] text-warn mt-3 max-w-[320px]">
+                {receiptError}
               </p>
             )}
             {speech.error && !speech.listening && (
@@ -351,6 +423,18 @@ function QuickAddSheet({
               Continuar
             </button>
           </div>
+
+          {/* Segunda opção: o mês inteiro de uma vez, pelo extrato do banco */}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              navigate('/transactions?importar=1');
+            }}
+            className="mt-2 w-full min-h-11 text-[12.5px] text-muted hover:text-text transition"
+          >
+            Trazer o mês inteiro pelo extrato do banco
+          </button>
         </div>
       )}
 
@@ -420,6 +504,20 @@ function QuickAddSheet({
                 <DateChips date={date} onChange={setDate} />
               </dd>
             </div>
+
+            {receipt && (
+              <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
+                <dt className="text-[13px] text-muted shrink-0">Lido</dt>
+                <dd className="text-[12.5px] text-right">
+                  {receipt.source === 'print' ? 'do print' : 'do app do banco'}
+                  {(receipt.unsure.date || receipt.unsure.description) && (
+                    <span className="block text-warn">
+                      Confira {receipt.unsure.date && receipt.unsure.description ? 'a data e a descrição' : receipt.unsure.date ? 'a data' : 'a descrição'}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            )}
 
             {heard && (
               <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">

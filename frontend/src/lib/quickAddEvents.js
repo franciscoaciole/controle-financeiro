@@ -2,8 +2,9 @@
 // O + abre o registro de qualquer tela; ao salvar, a tela aberta recarrega.
 const bus = new EventTarget();
 
-export function openQuickAdd(type = 'EXPENSE', voice = false) {
-  bus.dispatchEvent(new CustomEvent('open', { detail: { type, voice } }));
+// receipt: { file, text } quando veio um comprovante (print ou compartilhado)
+export function openQuickAdd(type = 'EXPENSE', voice = false, receipt = null) {
+  bus.dispatchEvent(new CustomEvent('open', { detail: { type, voice, receipt } }));
 }
 
 export function onOpenQuickAdd(handler) {
