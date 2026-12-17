@@ -1,8 +1,9 @@
 const jwt = require('jsonwebtoken');
 const prisma = require('../lib/prisma');
+const { signSession, shouldRenew, sessionStart, RENEW_HEADER } = require('../lib/session');
 
 // Confere o token e, depois, se ele ainda vale no banco.
-// JWT sozinho não tem como ser "desligado" antes de vencer (7 dias). Por isso
+// JWT sozinho não tem como ser "desligado" antes de vencer (30 dias). Por isso
 // o token carrega a versão da sessão (tv) e o usuário guarda a versão atual
 // (tokenVersion). Trocar a senha ou "sair de todos os aparelhos" sobe a versão
 // e todos os tokens antigos param de funcionar na hora.
@@ -47,6 +48,20 @@ async function authMiddleware(req, res, next) {
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: 'Erro ao validar a sessão.' });
+  }
+
+  // Sessão em uso: renova o token (no máximo 1x por dia, até 1 ano do login).
+  // Falha aqui não pode barrar a requisição: o token atual ainda vale.
+  if (shouldRenew(decoded)) {
+    try {
+      const fresh = signSession(
+        { id: decoded.userId, tokenVersion: decoded.tv ?? 0 },
+        sessionStart(decoded)
+      );
+      res.setHeader(RENEW_HEADER, fresh);
+    } catch (error) {
+      console.error('Falha ao renovar a sessão:', error.message);
+    }
   }
 
   req.userId = decoded.userId; // injeta o userId na requisição

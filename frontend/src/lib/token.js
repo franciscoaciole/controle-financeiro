@@ -13,3 +13,14 @@ export function tokenExpired(token, now = Date.now()) {
     return true;
   }
 }
+
+// Sessão longa: o servidor manda um token novo (cabeçalho X-Session-Token)
+// quando o atual tem mais de um dia. Só troca se já houver sessão salva
+// (uma resposta que chega depois de "Sair" não pode reabrir a conta) e se o
+// novo for um token válido e ainda no prazo.
+export function renewedToken(current, fresh, now = Date.now()) {
+  if (typeof current !== 'string' || !current) return null;
+  if (typeof fresh !== 'string' || fresh === current) return null;
+  if (fresh.split('.').length !== 3 || tokenExpired(fresh, now)) return null;
+  return fresh;
+}
