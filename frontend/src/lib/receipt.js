@@ -87,6 +87,8 @@ function pickDate(text, now) {
   return null;
 }
 
+// Palavras de quem pagou: vencem "recebido" solto (ex.: "Pix enviado ... valor recebido pelo destino")
+const OUTGOING = /\b(pix enviado|transferencia enviada|voce enviou|voce pagou|pagamento (efetuado|realizado)|compra (aprovada|realizada))\b/;
 const INCOME = /\b(recebid[oa]|voce recebeu|recebeu um pix|pix recebido|transferencia recebida|deposito recebido|credito em conta|estorno)\b/;
 
 // Quem recebeu (ou mandou) e onde foi a compra
@@ -134,7 +136,7 @@ export function entryFromReceiptText(text, categories = [], now = new Date()) {
   }
 
   const flat = normalize(raw);
-  const type = INCOME.test(flat) ? 'INCOME' : 'EXPENSE';
+  const type = INCOME.test(flat) && !OUTGOING.test(flat) ? 'INCOME' : 'EXPENSE';
   const isPix = /\bpix\b/.test(flat);
   const party = tidyDescription(pickParty(lines, type === 'INCOME'));
   const description = party

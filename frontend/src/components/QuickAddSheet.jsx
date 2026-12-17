@@ -15,6 +15,7 @@ import {
   rankCategories,
   entryFromSpeech,
   autoCategoryId,
+  findSameEntry,
 } from '../lib/quickAdd';
 import { useSpeech, isSpeechSupported } from '../hooks/useSpeech';
 import { entryFromReceiptText } from '../lib/receipt';
@@ -195,7 +196,9 @@ function QuickAddSheet({
 
   // Print (ou texto compartilhado do app do banco): lê, monta o lançamento e mostra
   // o cartão para conferir. Vindo compartilhado do banco (auto), salva direto com Desfazer e Editar.
-  async function handleReceipt({ file, text }) {
+  // auto: veio compartilhado do banco (atalho do iPhone, Android ou o "Colar" aberto por eles).
+  // O exemplo e o print escolhido à mão sempre passam pelo cartão.
+  async function handleReceipt({ file, text, auto = false }) {
     setReceiptError('');
     setReading('lendo');
     try {
@@ -213,12 +216,19 @@ function QuickAddSheet({
       setOfferPaste(false);
       // Compartilhado do banco (atalho do iPhone ou Android): salva direto, sem cartão.
       // A conferência fica no aviso, com Desfazer e Editar.
-      if (initialReceipt?.auto) {
+      // Se já tem um lançamento igual (mesmo valor, dia e descrição), não salva de novo:
+      // mostra o cartão avisando, porque pode ser o mesmo comprovante compartilhado duas vezes.
+      const duplicate = auto && Boolean(findSameEntry(result.entry, transactions));
+      if (auto && !duplicate) {
         const entry = result.entry;
         const categoryId = autoCategoryId(entry.categoryId, categories, transactions, entry.type);
         if (categoryId && (await saveEntry({ ...entry, categoryId }, { fromReceipt: true }))) return;
       }
-      setReceipt({ source: file ? 'print' : text === sampleReceiptText() ? 'exemplo' : 'texto', unsure: result.unsure });
+      setReceipt({
+        source: file ? 'print' : text === sampleReceiptText() ? 'exemplo' : 'texto',
+        unsure: result.unsure,
+        duplicate,
+      });
       applyEntry(result.entry);
     } catch (error) {
       setReceiptError(error?.message || 'Não foi possível ler o comprovante.');
@@ -242,7 +252,7 @@ function QuickAddSheet({
       setReceiptError('Não tem texto copiado. Rode o atalho de novo pelo Compartilhar.');
       return;
     }
-    handleReceipt({ text });
+    handleReceipt({ text, auto: Boolean(initialReceipt?.auto) });
   }
 
   function pickReceiptFile(e) {
@@ -601,7 +611,10 @@ function QuickAddSheet({
                 <dt className="text-[13px] text-muted shrink-0">Lido</dt>
                 <dd className="text-[12.5px] text-right">
                   {receipt.source === 'print' ? 'do print' : receipt.source === 'exemplo' ? 'do comprovante de exemplo' : 'do comprovante compartilhado'}
-                  {(receipt.unsure.date || receipt.unsure.description) && (
+                  {receipt.duplicate && (
+                    <span className="block text-warn">Parece que esse já foi salvo</span>
+                  )}
+                  {!receipt.duplicate && (receipt.unsure.date || receipt.unsure.description) && (
                     <span className="block text-warn">
                       Confira {receipt.unsure.date && receipt.unsure.description ? 'a data e a descrição' : receipt.unsure.date ? 'a data' : 'a descrição'}
                     </span>
