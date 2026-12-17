@@ -40,10 +40,12 @@ function PublicRoute({ children }) {
 }
 
 // Página inicial: quem tem conta vai ao app; quem está na demo pode voltar ao site
+// (?site=1 deixa quem tem conta ver o site, pelo link em Mais > Sobre)
 function LandingRoute({ children }) {
   const { user } = useAuth();
+  const { search } = useLocation();
 
-  if (user && !user.demo) return <Navigate to="/dashboard" replace />;
+  if (user && !user.demo && !new URLSearchParams(search).has('site')) return <Navigate to="/dashboard" replace />;
 
   return children;
 }

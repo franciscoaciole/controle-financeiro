@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink, MonitorSmartphone, Smartphone, ShieldCheck, Upload } from 'lucide-react';
+import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink, MonitorSmartphone, Smartphone, ShieldCheck, Upload, Globe } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useHideValues } from '../hooks/useHideValues';
 import { toggleHidden } from '../lib/privacy';
@@ -165,6 +165,11 @@ function More() {
 
       <h2 className="mt-7 mb-1 text-[11px] uppercase tracking-[0.08em] text-muted">Sobre o Finan+</h2>
       <div className="border-t border-panel-border">
+        <Link to="/?site=1" className={ROW}>
+          <Globe size={19} className="text-muted" aria-hidden="true" />
+          <span className="flex-1">Página do Finan+</span>
+          <ChevronRight size={16} className="text-muted" aria-hidden="true" />
+        </Link>
         <Link to="/privacidade" className={ROW}>
           <ShieldCheck size={19} className="text-muted" aria-hidden="true" />
           <span className="flex-1">Política de privacidade</span>

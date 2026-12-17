@@ -64,7 +64,7 @@ export async function readReceiptImage(file, { onProgress } = {}) {
     return await withTimeout(run(), READ_TIMEOUT_MS, () => worker?.terminate());
   } catch (error) {
     if (/demorou demais/.test(error?.message)) throw error;
-    throw new Error('Não deu pra ler esse print. Tente de novo ou lance pelos botões.');
+    throw new Error('Não deu pra ler esse print. Tente de novo ou lance pelos botões.', { cause: error });
   } finally {
     worker?.terminate();
   }

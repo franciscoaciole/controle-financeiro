@@ -174,8 +174,8 @@ function Landing() {
             Por dentro
           </a>
           {!user?.demo && (
-            <Link to="/login" className="px-3 py-1.5 text-[12.5px] text-muted hover:text-text transition">
-              Entrar
+            <Link to={user ? '/dashboard' : '/login'} className="px-3 py-1.5 text-[12.5px] text-muted hover:text-text transition">
+              {user ? 'Minha conta' : 'Entrar'}
             </Link>
           )}
           <button
