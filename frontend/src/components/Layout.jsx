@@ -11,6 +11,8 @@ import { getTransactions } from '../services/transactions';
 import { getCategories } from '../services/categories';
 import { openQuickAdd, onOpenQuickAdd, notifyDataChanged } from '../lib/quickAddEvents';
 import { takeSharedReceipt, cleanSharedText, sharedTextFromUrl, receiptFromTransfer, transferHasReceipt } from '../lib/sharedReceipt';
+import { shortcutKeyFromUrl, isStandalone } from '../lib/shortcutKey';
+import { checkShortcutKey } from '../services/account';
 import { showToast, getErrorMessage } from '../lib/toast';
 
 // Botão do olho: esconde ou mostra todos os valores em reais
@@ -86,7 +88,9 @@ function Layout({ children }) {
   useEffect(() => {
     let active = true;
     takeSharedReceipt().then((shared) => {
-      if (active && shared) openQuickAdd('EXPENSE', false, { ...shared, auto: true });
+      // Salva direto só no app instalado (onde o compartilhar do Android abre).
+      // Numa aba comum pode ter sido outro site postando: abre o cartão de conferir.
+      if (active && shared) openQuickAdd('EXPENSE', false, { ...shared, auto: isStandalone() });
     });
     if (location.search.includes('compartilhado=1')) navigate(location.pathname, { replace: true });
     return () => {
@@ -100,11 +104,18 @@ function Layout({ children }) {
   // O texto vem de fora, então é limpo e cortado, e nada é salvo sem o toque em Salvar.
   // Sem texto no endereço (atalho que só copia, ou montado diferente), o registro
   // abre oferecendo colar o que o atalho copiou: um toque, sem digitar.
+  // Salvar direto só com a chave pessoal do atalho (Mais > Atalho do iPhone):
+  // sem ela, um link de outra pessoa abre o cartão de conferir, nunca salva.
   useEffect(() => {
     if (location.pathname !== '/registrar') return;
     const text = cleanSharedText(sharedTextFromUrl(location.search, location.hash));
+    const key = shortcutKeyFromUrl(location.search, location.hash);
+    // Tira a chave e o texto do endereço antes de qualquer espera
     navigate('/dashboard', { replace: true });
-    openQuickAdd('EXPENSE', false, text ? { text, auto: true } : { paste: true, auto: true });
+    checkShortcutKey(key).then((valid) => {
+      const flags = { auto: valid, keyMissing: !valid };
+      openQuickAdd('EXPENSE', false, text ? { text, ...flags } : { paste: true, ...flags });
+    });
   }, [location.pathname, location.search, location.hash, navigate]);
 
   // Computador: colar o print (Ctrl+V) ou arrastar a imagem pra tela abre o registro com ele

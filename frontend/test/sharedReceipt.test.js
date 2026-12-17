@@ -127,3 +127,27 @@ test('PDF escaneado: página comum desenha em 2x; página enorme fica dentro do 
   assert.equal(pdfRenderScale({ width: 0, height: 0 }), 1);
   assert.equal(pdfRenderScale(undefined), 1);
 });
+
+import { shortcutKeyFromUrl, shortcutUrlPrefix, isStandalone } from '../src/lib/shortcutKey.js';
+
+test('chave do atalho: lida do # ou do ?, formato errado vale como sem chave', () => {
+  const key = 'AbCdEfGh_jKlMnOp-qRsTuVw';
+  assert.equal(shortcutKeyFromUrl('', `#chave=${key}&texto=Pix%20R%24%2010`), key);
+  assert.equal(shortcutKeyFromUrl(`?chave=${key}&texto=x`, ''), key);
+  assert.equal(shortcutKeyFromUrl('?texto=x', ''), '');
+  assert.equal(shortcutKeyFromUrl('', '#chave=curta'), '');
+  assert.equal(shortcutKeyFromUrl('', '#chave=<script>alert(1)</script>xxxxxxxx'), '');
+  // o texto continua sendo lido com a chave no mesmo fragmento
+  assert.equal(sharedTextFromUrl('', `#chave=${key}&texto=Pix%20R%24%2010`), 'Pix R$ 10');
+});
+
+test('endereço do atalho põe a chave e o texto no fragmento', () => {
+  assert.equal(shortcutUrlPrefix('K'.repeat(24)), `https://meufinanmais.web.app/registrar#chave=${'K'.repeat(24)}&texto=`);
+});
+
+test('salvar direto do compartilhar do Android só no app instalado', () => {
+  assert.equal(isStandalone({ matchMedia: () => ({ matches: true }), navigator: {} }), true);
+  assert.equal(isStandalone({ matchMedia: () => ({ matches: false }), navigator: {} }), false);
+  assert.equal(isStandalone({ matchMedia: () => ({ matches: false }), navigator: { standalone: true } }), true);
+  assert.equal(isStandalone(null), false);
+});

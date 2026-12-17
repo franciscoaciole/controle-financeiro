@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink, MonitorSmartphone, Smartphone, ShieldCheck, Upload, Globe } from 'lucide-react';
+import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink, MonitorSmartphone, Smartphone, ShieldCheck, Upload, Globe, Workflow, Copy, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useHideValues } from '../hooks/useHideValues';
 import { toggleHidden } from '../lib/privacy';
@@ -10,7 +10,8 @@ import DigestSection from '../components/planning/DigestSection';
 import PasswordField from '../components/PasswordField';
 import { GithubIcon as Github, LinkedinIcon as Linkedin } from '../components/landing/BrandIcons';
 import { getTransactions } from '../services/transactions';
-import { changePassword, deleteAccount, logoutEverywhere } from '../services/account';
+import { changePassword, deleteAccount, logoutEverywhere, getShortcutKey, rotateShortcutKey } from '../services/account';
+import { shortcutUrlPrefix } from '../lib/shortcutKey';
 import { transactionsToCsv, downloadCsv } from '../lib/exportCsv';
 import { showToast, getErrorMessage } from '../lib/toast';
 
@@ -22,7 +23,7 @@ function More() {
   const navigate = useNavigate();
   const hidden = useHideValues();
   const [digestOpen, setDigestOpen] = useState(false);
-  const [open, setOpen] = useState(null); // 'password' | 'delete' | null
+  const [open, setOpen] = useState(null); // 'password' | 'delete' | 'shortcut' | null
   const [exporting, setExporting] = useState(false);
   const [endingAll, setEndingAll] = useState(false);
   const isDemo = Boolean(user?.demo);
@@ -140,6 +141,14 @@ function More() {
         <>
           <h2 className="mt-7 mb-1 text-[11px] uppercase tracking-[0.08em] text-muted">Conta</h2>
           <div className="border-t border-panel-border">
+            <button type="button" onClick={() => toggle('shortcut')} aria-expanded={open === 'shortcut'} className={ROW}>
+              <Workflow size={19} className="text-muted" aria-hidden="true" />
+              <span className="flex-1">Atalho do iPhone</span>
+              <span className="text-[12.5px] text-muted">Salvar direto</span>
+              <ChevronDown size={16} className={`text-muted transition ${open === 'shortcut' ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            {open === 'shortcut' && <ShortcutKeySection />}
+
             <button type="button" onClick={() => toggle('password')} aria-expanded={open === 'password'} className={ROW}>
               <KeyRound size={19} className="text-muted" aria-hidden="true" />
               <span className="flex-1">Trocar senha</span>
@@ -195,6 +204,95 @@ function More() {
         <LogOut size={16} aria-hidden="true" />
         {isDemo ? 'Sair da demonstração' : 'Sair'}
       </button>
+    </div>
+  );
+}
+
+// Chave do atalho do iPhone: só com ela o comprovante compartilhado é salvo
+// direto. Tudo por botão: copiar o endereço e colar na ação URL do atalho.
+function ShortcutKeySection() {
+  const [key, setKey] = useState('');
+  const [state, setState] = useState('loading'); // loading | ready | error
+  const [confirmRotate, setConfirmRotate] = useState(false);
+  const [rotating, setRotating] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getShortcutKey()
+      .then((value) => {
+        if (!active) return;
+        setKey(value);
+        setState(value ? 'ready' : 'error');
+      })
+      .catch(() => active && setState('error'));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const address = key ? shortcutUrlPrefix(key) : '';
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(address);
+      showToast('Endereço copiado. Cole na ação URL do atalho.', 'success');
+    } catch {
+      showToast('O navegador não deixou copiar. Toque e segure no endereço para copiar.');
+    }
+  }
+
+  async function handleRotate() {
+    setRotating(true);
+    try {
+      const fresh = await rotateShortcutKey();
+      setKey(fresh);
+      setConfirmRotate(false);
+      showToast('Chave trocada. Copie o endereço novo para o atalho.', 'success');
+    } catch (error) {
+      showToast(getErrorMessage(error, 'Não deu para trocar a chave agora.'));
+    } finally {
+      setRotating(false);
+    }
+  }
+
+  if (state === 'loading') {
+    return <p className="py-4 text-[13px] text-muted border-b border-panel-border" role="status">Carregando a chave…</p>;
+  }
+  if (state === 'error') {
+    return <p className="py-4 text-[13px] text-neg border-b border-panel-border" role="alert">Não deu para carregar a chave agora. Tente de novo daqui a pouco.</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-3 py-4 border-b border-panel-border">
+      <p className="text-[13px] text-muted leading-relaxed">
+        Com a chave no atalho, o comprovante compartilhado é salvo direto. Sem ela, o Finan+ só abre para você conferir:
+        assim um link de outra pessoa nunca salva nada na sua conta.
+      </p>
+      <p className="font-mono text-[12px] break-all select-all rounded-[10px] bg-white/[0.03] border border-panel-border px-3 py-2.5">
+        {address}
+      </p>
+      <ol className="text-[12.5px] text-muted leading-relaxed list-decimal pl-5">
+        <li>Toque em Copiar endereço.</li>
+        <li>No app Atalhos, abra o Finan+, toque em Editar e, na ação URL, troque o endereço antigo pelo copiado. O Texto codificado continua no fim.</li>
+        <li>Compartilhe um comprovante: ele é salvo direto.</li>
+      </ol>
+      <button type="button" onClick={handleCopy} className="min-h-11 rounded-[10px] bg-accent text-bg font-semibold text-[14px] flex items-center justify-center gap-2 transition">
+        <Copy size={16} aria-hidden="true" /> Copiar endereço
+      </button>
+      {confirmRotate ? (
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setConfirmRotate(false)} className="flex-1 min-h-11 rounded-[10px] border border-panel-border text-[14px] transition hover:bg-white/[0.03]">
+            Cancelar
+          </button>
+          <button type="button" onClick={handleRotate} disabled={rotating} className="flex-1 min-h-11 rounded-[10px] bg-neg text-white font-semibold text-[14px] disabled:opacity-50 transition">
+            {rotating ? 'Trocando…' : 'Trocar mesmo'}
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setConfirmRotate(true)} className="min-h-11 rounded-[10px] border border-panel-border text-[13.5px] flex items-center justify-center gap-2 transition hover:bg-white/[0.03]">
+          <RefreshCw size={15} aria-hidden="true" /> Trocar chave (o atalho antigo para de salvar direto)
+        </button>
+      )}
     </div>
   );
 }

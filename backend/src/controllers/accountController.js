@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const prisma = require('../lib/prisma');
 const bcrypt = require('bcryptjs');
 const { MIN_PASSWORD, MAX_PASSWORD } = require('../lib/validators');
@@ -92,4 +93,83 @@ async function logoutAll(req, res) {
   }
 }
 
-module.exports = { changePassword, deleteAccount, logoutAll };
+// Chave do atalho do iPhone.
+// O atalho abre /registrar#chave=...&texto=... e o app só salva o gasto direto
+// (sem o cartão de conferir) se a chave for a desta conta. Sem ela, qualquer
+// link montado por outra pessoa salvaria um gasto em quem estivesse logado.
+// A chave não dá acesso a nada além disso: não lê dados nem entra na conta.
+// Fica guardada em texto para a pessoa poder ver e copiar de novo em Mais.
+const SHORTCUT_KEY_BYTES = 18; // 24 caracteres
+const MAX_KEY_LENGTH = 64;
+
+function newShortcutKey() {
+  return crypto.randomBytes(SHORTCUT_KEY_BYTES).toString('base64url');
+}
+
+// GET /account/shortcut-key: devolve a chave, criando na primeira vez
+async function getShortcutKey(req, res) {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { shortcutKey: true } });
+    if (!user) return res.status(404).json({ error: 'Usuário não encontrado.' });
+    if (user.shortcutKey) return res.status(200).json({ key: user.shortcutKey });
+
+    // Só grava se ainda estiver vazia: duas abas abrindo ao mesmo tempo ficam com a mesma chave
+    await prisma.user.updateMany({
+      where: { id: req.userId, shortcutKey: null },
+      data: { shortcutKey: newShortcutKey() },
+    });
+    const saved = await prisma.user.findUnique({ where: { id: req.userId }, select: { shortcutKey: true } });
+    return res.status(200).json({ key: saved.shortcutKey });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: 'Erro ao carregar a chave do atalho.' });
+  }
+}
+
+// POST /account/shortcut-key: troca a chave (a antiga para de salvar direto)
+async function rotateShortcutKey(req, res) {
+  try {
+    const saved = await prisma.user.update({
+      where: { id: req.userId },
+      data: { shortcutKey: newShortcutKey() },
+      select: { shortcutKey: true },
+    });
+    return res.status(200).json({ key: saved.shortcutKey });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: 'Erro ao trocar a chave do atalho.' });
+  }
+}
+
+// Compara em tempo constante (hash dos dois lados: tamanhos iguais)
+function sameKey(given, expected) {
+  const a = crypto.createHash('sha256').update(String(given)).digest();
+  const b = crypto.createHash('sha256').update(String(expected)).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+// POST /account/shortcut-key/check { key }: { valid: true|false }
+async function checkShortcutKey(req, res) {
+  const key = req.body?.key;
+  if (typeof key !== 'string' || !key || key.length > MAX_KEY_LENGTH) {
+    return res.status(200).json({ valid: false });
+  }
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.userId }, select: { shortcutKey: true } });
+    const valid = Boolean(user?.shortcutKey) && sameKey(key, user.shortcutKey);
+    return res.status(200).json({ valid });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: 'Erro ao conferir a chave do atalho.' });
+  }
+}
+
+module.exports = {
+  changePassword,
+  deleteAccount,
+  logoutAll,
+  getShortcutKey,
+  rotateShortcutKey,
+  checkShortcutKey,
+  SHORTCUT_KEY_BYTES,
+};

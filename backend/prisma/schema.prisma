@@ -17,6 +17,9 @@ model User {
   // Versão da sessão: sobe ao trocar a senha ou sair de todos os aparelhos,
   // e todo token emitido antes deixa de valer (ver authMiddleware)
   tokenVersion Int      @default(0)
+  // Chave do atalho do iPhone: só com ela o comprovante compartilhado é salvo
+  // direto (sem ela, abre o cartão de conferir). Ver accountController.
+  shortcutKey  String?
 
   categories   Category[]
   transactions Transaction[]
