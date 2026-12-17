@@ -300,11 +300,11 @@ function Landing() {
                   </div>
                 ))}
               </dl>
-              <div className="reveal grid grid-cols-2 gap-3 mt-8 sm:flex sm:flex-wrap">
+              <div className="reveal grid grid-cols-2 gap-3 mt-8 sm:grid-cols-[auto_auto_auto] sm:justify-start">
                 <button
                   type="button"
                   onClick={openDemo}
-                  className="col-span-2 group inline-flex items-center justify-center gap-2 rounded-full bg-lime text-bg pl-5 pr-4 py-3 text-[13.5px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200,240,49,0.7)]"
+                  className="col-span-2 sm:col-span-1 group inline-flex items-center justify-center gap-2 rounded-full bg-lime text-bg pl-5 pr-4 py-3 text-[13.5px] font-semibold transition hover:shadow-[0_0_40px_-6px_rgba(200,240,49,0.7)]"
                 >
                   Ver demo
                   <ArrowRight size={15} className="transition group-hover:translate-x-0.5" aria-hidden="true" />
@@ -317,8 +317,7 @@ function Landing() {
                   className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-4 sm:px-5 py-3 text-[13.5px] transition hover:border-white/35"
                 >
                   <Github size={16} aria-hidden="true" />
-                  <span className="sm:hidden">GitHub</span>
-                  <span className="hidden sm:inline">Código no GitHub</span>
+                  GitHub
                 </a>
                 <a
                   href={PROFILE_LINKEDIN}
