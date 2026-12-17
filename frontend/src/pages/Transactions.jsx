@@ -167,7 +167,7 @@ function Transactions() {
   // ?editar=<id> (botão "Editar" do aviso de gasto salvo sozinho): abre a edição dele
   const editId = searchParams.get('editar');
   const [editSeen, setEditSeen] = useState(null);
-  if (editId && !listLoading && editSeen !== editId) {
+  if (editId && scope !== null && !listLoading && editSeen !== editId) {
     setEditSeen(editId);
     const found = transactions.find((t) => String(t.id) === editId);
     if (found) {
