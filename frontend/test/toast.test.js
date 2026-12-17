@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { showToast, dismissToast, subscribe } from '../src/lib/toast.js';
+import { showToast, dismissToast, subscribe, getErrorMessage } from '../src/lib/toast.js';
 
 test('aviso com ação "Desfazer" e duração própria, e fechamento pelo id', () => {
   const events = [];
@@ -26,4 +26,12 @@ test('aviso simples continua com 4,5 s e sem ação', () => {
   unsubscribe();
   assert.equal(shown.duration, 4500);
   assert.equal(shown.action, null);
+});
+
+test('mensagem de erro: tempo esgotado, sem internet e erro do servidor', () => {
+  assert.match(getErrorMessage({ code: 'ECONNABORTED' }), /demorou demais/);
+  assert.match(getErrorMessage({ code: 'ERR_NETWORK' }), /Sem conexão/);
+  assert.equal(getErrorMessage({ response: { data: { error: 'Valor inválido.' } } }), 'Valor inválido.');
+  assert.equal(getErrorMessage({ response: { data: {} } }, 'Falhou.'), 'Falhou.');
+  assert.match(getErrorMessage(undefined), /Sem conexão/);
 });
