@@ -100,6 +100,7 @@ export async function readReceiptFile(file, { onProgress } = {}) {
     return await readPdf(file, onProgress);
   } catch (error) {
     if (/demorou demais|Não deu pra ler/.test(error?.message)) throw error;
-    throw new Error('Não deu pra ler esse PDF. Tente um print do comprovante ou lance pelos botões.', { cause: error });
+    // DEBUG temporário (prévia): mostra o motivo
+    throw new Error(`Não deu pra ler esse PDF. [${error?.name}: ${String(error?.message).slice(0, 160)}]`, { cause: error });
   }
 }
