@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { isDemo } from '../lib/demo/session';
 import { demoAdapter } from '../lib/demo/adapter';
+import { renewedToken } from '../lib/token';
 
 // Sem limite, uma requisição presa deixava a tela carregando pra sempre.
 // 65 s cobre o servidor acordando (Render grátis leva até ~50 s).
@@ -32,8 +33,22 @@ export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler;
 }
 
+// Sessão longa: o servidor renova o token enquanto a pessoa usa o app
+function keepRenewedToken(response) {
+  if (isDemo()) return;
+  try {
+    const fresh = renewedToken(localStorage.getItem('token'), response.headers?.['x-session-token']);
+    if (fresh) localStorage.setItem('token', fresh);
+  } catch {
+    // armazenamento indisponível: segue com o token atual
+  }
+}
+
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    keepRenewedToken(response);
+    return response;
+  },
   (error) => {
     const status = error.response?.status;
     const url = error.config?.url || '';

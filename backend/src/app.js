@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const { RENEW_HEADER } = require('./lib/session');
 const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const authRoutes = require('./routes/authRoutes');
@@ -40,6 +41,8 @@ app.use(cors({
     // permite requisições sem "origin" (ex: Postman, curl) e as da lista
     callback(null, !origin || allowedOrigins.includes(origin) || PREVIEW_ORIGIN.test(origin));
   },
+  // O app lê o token renovado neste cabeçalho (ver lib/session.js)
+  exposedHeaders: [RENEW_HEADER],
 }));
 
 // A importação de extrato é a única rota com corpo maior (até 500 lançamentos).

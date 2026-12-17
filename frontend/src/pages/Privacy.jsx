@@ -127,7 +127,7 @@ function Privacy() {
 
         <Section id="aparelho" title="O que fica no seu aparelho">
           <p>
-            O Finan+ não usa cookies. No armazenamento do navegador ficam: o token da sua sessão (vale 7 dias), seu
+            O Finan+ não usa cookies. No armazenamento do navegador ficam: o token da sua sessão (vale 30 dias e é renovado enquanto você usa o app, até um ano depois de entrar), seu
             nome e e-mail para mostrar na tela, a preferência de esconder valores e, depois da primeira leitura de print,
             os arquivos do leitor. Na demonstração, os dados de
             exemplo ficam só na aba aberta e somem ao fechá-la. Ao sair da conta, a sessão é apagada do aparelho.

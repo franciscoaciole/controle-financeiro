@@ -3,6 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { safeRedirect } from '../lib/redirect';
 import { useAuth } from '../context/useAuth';
 import AuthLayout from '../components/AuthLayout';
+import PasswordField from '../components/PasswordField';
 import ServerStatus from '../components/ServerStatus';
 import { useServerStatus } from '../hooks/useServerStatus';
 import { getPasswordResetStatus } from '../services/passwordReset';
@@ -43,7 +44,7 @@ function Login() {
     setLoading(true);
 
     try {
-      await login(email, password);
+      await login(email.trim(), password);
       navigate(safeRedirect(location.state?.from), { replace: true });
     } catch (err) {
       if (!err.response) {
@@ -79,6 +80,9 @@ function Login() {
           <input
             type="email"
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             placeholder="voce@exemplo.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -87,28 +91,22 @@ function Login() {
           />
         </label>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="flex items-center justify-between text-[11px] text-muted">
-            Senha
-            {canReset && (
+        <PasswordField
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Sua senha"
+          autoComplete="current-password"
+          aside={
+            canReset && (
               <Link
                 to="/esqueci-senha"
                 className="-my-3 py-3 text-accent hover:underline underline-offset-4"
               >
                 Esqueci a senha
               </Link>
-            )}
-          </span>
-          <input
-            type="password"
-            autoComplete="current-password"
-            placeholder="Sua senha"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
-            required
-          />
-        </label>
+            )
+          }
+        />
 
         {error && <p className="text-neg text-[12.5px]">{error}</p>}
 
