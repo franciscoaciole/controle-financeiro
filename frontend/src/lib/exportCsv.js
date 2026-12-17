@@ -2,7 +2,16 @@
 // Separador ";" e BOM para o Excel em português abrir com acentos e colunas certas.
 function cell(value) {
   const text = String(value ?? '');
-  return /[";\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+// Texto vindo de fora (descrição do Pix, extrato importado, comprovante) pode
+// começar com = + - @ e virar fórmula ao abrir o CSV no Excel/Planilhas
+// (ex.: =HIPERLINK(...) levando a um site falso). O apóstrofo na frente faz
+// a planilha mostrar como texto. Só nas colunas de texto: o valor é número.
+export function textCell(value) {
+  const text = String(value ?? '');
+  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
 }
 
 export function transactionsToCsv(transactions) {
@@ -14,8 +23,8 @@ export function transactionsToCsv(transactions) {
       const amount = Math.abs(Number(t.amount)).toFixed(2).replace('.', ',');
       return [
         String(t.date).slice(0, 10),
-        t.description,
-        t.category?.name ?? '',
+        textCell(t.description),
+        textCell(t.category?.name ?? ''),
         income ? 'Entrada' : 'Saída',
         income ? amount : `-${amount}`,
       ];
