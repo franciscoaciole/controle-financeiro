@@ -86,7 +86,7 @@ function Layout({ children }) {
   useEffect(() => {
     let active = true;
     takeSharedReceipt().then((shared) => {
-      if (active && shared) openQuickAdd('EXPENSE', false, shared);
+      if (active && shared) openQuickAdd('EXPENSE', false, { ...shared, auto: true });
     });
     if (location.search.includes('compartilhado=1')) navigate(location.pathname, { replace: true });
     return () => {
@@ -104,7 +104,7 @@ function Layout({ children }) {
     if (location.pathname !== '/registrar') return;
     const text = cleanSharedText(sharedTextFromUrl(location.search, location.hash));
     navigate('/dashboard', { replace: true });
-    openQuickAdd('EXPENSE', false, text ? { text } : { paste: true });
+    openQuickAdd('EXPENSE', false, text ? { text, auto: true } : { paste: true, auto: true });
   }, [location.pathname, location.search, location.hash, navigate]);
 
   // Computador: colar o print (Ctrl+V) ou arrastar a imagem pra tela abre o registro com ele

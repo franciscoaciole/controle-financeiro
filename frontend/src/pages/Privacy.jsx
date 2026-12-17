@@ -114,9 +114,10 @@ function Privacy() {
             não é enviado ao servidor nem a nenhuma IA, e não é guardado. O mesmo vale para um comprovante compartilhado do app do
             banco. No iPhone e no iPad, o atalho do Finan+ no app Atalhos lê o comprovante no próprio aparelho, copia
             o texto lido e abre o Finan+, que só lê a área de transferência quando você toca em Colar (ou recebe o
-            texto no endereço do link, se o atalho foi montado assim); nada é salvo até você conferir e tocar em Salvar. No
-            computador, colar ou arrastar o print segue a mesma leitura local. Só o lançamento que você confirma vai
-            para o servidor. Na primeira leitura, o app baixa do
+            texto no endereço do link, se o atalho foi montado assim). Quando o comprovante chega compartilhado do app do
+            banco (pelo atalho ou no Android), o gasto é salvo na hora e o aviso mostra Desfazer e Editar. No
+            computador, colar ou arrastar o print segue a mesma leitura local e mostra o cartão para conferir. Só o
+            lançamento (valor, data, descrição e categoria) vai para o servidor; o texto do comprovante não. Na primeira leitura, o app baixa do
             próprio site do Finan+ os arquivos do leitor, que ficam guardados no navegador para as próximas vezes.
           </p>
           <p>

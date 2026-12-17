@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, X } from 'lucide-react';
 import { subscribe } from '../lib/toast';
 
+// Um aviso pode ter uma ação ("Desfazer") ou várias ("Desfazer" e "Editar")
+function actionsOf(toast) {
+  return toast.actions || (toast.action ? [toast.action] : []);
+}
+
 function Toaster() {
   const [toasts, setToasts] = useState([]);
   const timers = useRef(new Map());
@@ -60,18 +65,19 @@ function Toaster() {
               <CircleCheck size={17} className="text-pos shrink-0" />
             )}
             <p className="text-[13px] text-text flex-1">{toast.message}</p>
-            {toast.action && (
+            {actionsOf(toast).map((action) => (
               <button
+                key={action.label}
                 type="button"
                 onClick={() => {
-                  toast.action.onClick();
+                  action.onClick();
                   dismiss(toast.id);
                 }}
                 className="text-[12.5px] font-semibold text-accent px-2 py-1 -my-1 rounded-md hover:bg-panel-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 shrink-0"
               >
-                {toast.action.label}
+                {action.label}
               </button>
-            )}
+            ))}
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
@@ -80,7 +86,7 @@ function Toaster() {
             >
               <X size={15} />
             </button>
-            {toast.action && (
+            {actionsOf(toast).length > 0 && (
               // Barra que esvazia: mostra quanto tempo ainda dá para desfazer
               <span
                 aria-hidden="true"
