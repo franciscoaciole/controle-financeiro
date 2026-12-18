@@ -87,7 +87,7 @@ function BillsSection({ compact = false } = {}) {
   const items = overview?.items || [];
 
   return (
-    <section aria-labelledby="contas" className="bg-panel border border-panel-border rounded-[18px] backdrop-blur-xl p-5 md:p-[24px_28px] scroll-mt-6">
+    <section aria-labelledby="contas" className="md:bg-panel md:border md:border-panel-border md:rounded-[18px] md:backdrop-blur-xl md:p-[24px_28px] scroll-mt-6">
       <SectionHeader
         compact={compact}
         id="contas"
@@ -151,20 +151,22 @@ function BillsSection({ compact = false } = {}) {
                   className="min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 rounded-lg"
                 >
                   <p className={`text-[13px] font-medium truncate ${item.active ? '' : 'text-muted'}`}>{item.description}</p>
-                  <p className="text-[11px] text-muted mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span>Todo dia {item.dueDay}</span>
-                    {item.category && <span>· {item.category.name}</span>}
-                    {paid && (
-                      <span className="text-pos flex items-center gap-1">
-                        <Check size={11} aria-hidden="true" /> paga este mês
+                  {/* Paga: uma linha curta. Em aberto: quando vence, que é o que importa agora */}
+                  {paid ? (
+                    <p className="text-[11px] text-pos mt-0.5 flex items-center gap-1">
+                      <Check size={11} aria-hidden="true" /> Paga · volta dia {item.dueDay}
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-muted mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span>Todo dia {item.dueDay}</span>
+                      {item.category && <span>· {item.category.name}</span>}
+                      <span className={`text-[10.5px] px-1.5 py-0.5 rounded-md border ${BILL_TONE[item.status]}`}>
+                        {dueLabel(item)}
                       </span>
-                    )}
-                    <span className={`text-[10.5px] px-1.5 py-0.5 rounded-md border ${BILL_TONE[item.status]}`}>
-                      {paid ? `Próxima: ${dueLabel(item).replace(/^Vence /, '')}` : dueLabel(item)}
-                    </span>
-                  </p>
+                    </p>
+                  )}
                 </button>
-                <span className="money num text-[13px] shrink-0">{formatCurrency(item.amount)}</span>
+                <span className={`money num text-[13px] shrink-0 ${paid ? 'text-muted' : ''}`}>{formatCurrency(item.amount)}</span>
                 {item.active &&
                   (paid ? (
                     <button
@@ -172,9 +174,10 @@ function BillsSection({ compact = false } = {}) {
                       onClick={() => handleUnpay(item)}
                       disabled={busy === item.id}
                       aria-label={`Desfazer o pagamento de ${item.description}`}
-                      className="shrink-0 min-h-11 inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted hover:text-text px-2.5 rounded-lg border border-panel-border transition disabled:opacity-50"
+                      title="Desfazer pagamento"
+                      className="shrink-0 h-11 w-[72px] inline-flex items-center justify-center text-muted hover:text-text rounded-lg transition disabled:opacity-50"
                     >
-                      <Undo2 size={13} aria-hidden="true" /> Desfazer
+                      <Undo2 size={16} aria-hidden="true" />
                     </button>
                   ) : (
                     <button
@@ -182,7 +185,7 @@ function BillsSection({ compact = false } = {}) {
                       onClick={() => handlePay(item)}
                       disabled={busy === item.id}
                       aria-label={`Marcar ${item.description} como paga`}
-                      className="shrink-0 min-h-11 text-[11.5px] font-medium px-3 rounded-lg border border-panel-border hover:border-pos/50 hover:text-pos transition disabled:opacity-50"
+                      className="shrink-0 min-h-11 w-[72px] text-[11.5px] font-medium rounded-lg border border-panel-border hover:border-pos/50 hover:text-pos transition disabled:opacity-50"
                     >
                       Paguei
                     </button>

@@ -319,9 +319,6 @@ function Transactions() {
           <h1 className="font-display text-[22px] font-semibold tracking-tight">
             Extrato
           </h1>
-          <p className="text-muted text-[12.5px] mt-1">
-            Tudo o que entrou e saiu
-          </p>
         </div>
         <button
           onClick={() => setImportOpen(true)}

@@ -399,9 +399,10 @@ function QuickAddSheet({
                 type="button"
                 onClick={() => handleReceipt({ text: sampleReceiptText() })}
                 disabled={Boolean(reading)}
+                aria-label="Testar com um comprovante de exemplo"
                 className="shrink-0 min-h-11 rounded-full border border-panel-border px-4 text-[13.5px] text-muted transition hover:text-text active:bg-white/[0.05]"
               >
-                Comprovante de exemplo
+                Exemplo
               </button>
             )}
             {quickAmounts.map((value) => (
