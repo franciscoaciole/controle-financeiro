@@ -86,6 +86,7 @@ function Privacy() {
             <li>Para saber se o app está sendo útil, contamos só em que dias você usa e quantos lançamentos faz, sem valores.</li>
             <li>Não pedimos senha de banco, número de cartão nem CPF.</li>
             <li>Prints de comprovante são lidos no seu celular e não saem dele.</li>
+            <li>A foto do perfil é opcional, fica reduzida e sem localização, e só você vê.</li>
             <li>No iPhone, a voz é gravada por alguns segundos e vai ao Google Gemini virar texto. O áudio não é guardado.</li>
             <li>Você exporta seus lançamentos ou apaga a conta inteira quando quiser, pela aba Mais.</li>
           </ul>
@@ -105,6 +106,8 @@ function Privacy() {
               ['Conta', 'nome, e-mail e senha. A senha é guardada só como hash (bcrypt): nem nós conseguimos lê-la.'],
               ['O que você registra', 'lançamentos (descrição, valor, data e categoria), categorias, limites por categoria e contas fixas com os meses pagos.'],
               ['Preferências', 'se você quer receber o resumo semanal por e-mail e em quais semanas ele foi enviado.'],
+              ['Perfil', 'o apelido que você escolher, como você recebe (dia do mês, duas datas, dia útil ou "varia") e a meta, com nome, ícone, cor, valor, prazo e o que você guardou ou tirou dela. Serve só para o app te chamar pelo nome e calcular o "pode gastar hoje".'],
+              ['Foto do perfil (opcional)', 'se você puser uma, o próprio celular a reduz para 256 por 256 pixels antes de enviar, o que também tira dados escondidos da foto, como a localização onde ela foi tirada. A foto fica no banco do Finan+, só a sua conta consegue vê-la e ela nunca vai para IA nem para outros serviços. Remover a foto ou excluir a conta apaga na hora.'],
               ['Uso do app', 'os dias em que você usou o app e quantos lançamentos fez à mão em cada dia. Só a contagem: nenhum valor, descrição ou categoria entra aqui. É medido no próprio servidor do Finan+, sem ferramenta de terceiros, e serve para saber se o app está sendo útil.'],
               ['Lista do Premium', 'se você tocou em "Quero ser avisado" e quando. O aviso vai para o e-mail da sua conta.'],
               ['Segurança da conta', 'um número de versão da sessão, que permite desconectar todos os aparelhos, e os pedidos de redefinição de senha (guardados só como hash, valem 30 minutos e uma única vez).'],
@@ -154,7 +157,7 @@ function Privacy() {
         <Section id="aparelho" title="O que fica no seu aparelho">
           <p>
             O Finan+ não usa cookies. No armazenamento do navegador ficam: o token da sua sessão (vale 30 dias e é renovado enquanto você usa o app, até um ano depois de entrar), seu
-            nome e e-mail para mostrar na tela, a preferência de esconder valores e, depois da primeira leitura de print,
+            nome e e-mail para mostrar na tela, o apelido e como você recebe (para o Hoje abrir já com o seu ciclo), a preferência de esconder valores e, depois da primeira leitura de print,
             os arquivos do leitor. Na demonstração, os dados de
             exemplo ficam só na aba aberta e somem ao fechá-la. Ao sair da conta, a sessão é apagada do aparelho.
           </p>
@@ -163,7 +166,7 @@ function Privacy() {
         <Section id="por-que" title="Por que usamos os dados (bases legais)">
           <List
             items={[
-              ['Para o app funcionar', 'conta, lançamentos, limites, contas fixas e o resumo com IA que você pede. Base: execução de contrato (LGPD, art. 7º, V).'],
+              ['Para o app funcionar', 'conta, lançamentos, limites, contas fixas, perfil, meta e o resumo com IA que você pede. Base: execução de contrato (LGPD, art. 7º, V).'],
               ['Para proteger a conta', 'limite de tentativas de login, bloqueio de senhas vazadas e registros técnicos. Base: legítimo interesse (art. 7º, IX).'],
               ['Resumo semanal por e-mail', 'só se você ligar. Base: consentimento (art. 7º, I), que você retira quando quiser.'],
               ['Melhorar o app', 'contagem de dias de uso e de lançamentos, vista só por quem cuida do Finan+ e sempre sem identificar a pessoa. Base: legítimo interesse (art. 7º, IX).'],

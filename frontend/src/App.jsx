@@ -12,6 +12,7 @@ const Transactions = lazyPage(() => import('./pages/Transactions'));
 const Categories = lazyPage(() => import('./pages/Categories'));
 const Month = lazyPage(() => import('./pages/Month'));
 const More = lazyPage(() => import('./pages/More'));
+const Profile = lazyPage(() => import('./pages/Profile'));
 const Numbers = lazyPage(() => import('./pages/Numbers'));
 const Unsubscribe = lazyPage(() => import('./pages/Unsubscribe'));
 const Privacy = lazyPage(() => import('./pages/Privacy'));
@@ -180,6 +181,14 @@ function App() {
           element={
             <PrivateRoute>
               <More />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/perfil"
+          element={
+            <PrivateRoute>
+              <Profile />
             </PrivateRoute>
           }
         />
