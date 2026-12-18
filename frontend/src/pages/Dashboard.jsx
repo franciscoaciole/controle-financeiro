@@ -5,7 +5,6 @@ import { getTransactions } from '../services/transactions';
 import { getBills } from '../services/bills';
 import AllowanceCard from '../components/AllowanceCard';
 import InstallCard from '../components/InstallCard';
-import Avatar from '../components/Avatar';
 import GoalCard from '../components/GoalCard';
 import PayDayPrompt from '../components/PayDayPrompt';
 import { GoalCreateSheet, GoalDepositSheet } from '../components/GoalSheets';
@@ -112,13 +111,6 @@ function Dashboard() {
             {name ? `${greetingFor(new Date().getHours())}, ${name}` : 'Hoje'}
           </h1>
         </div>
-        <Link
-          to="/perfil"
-          aria-label="Seu perfil"
-          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 shrink-0"
-        >
-          <Avatar name={profile?.nickname || user?.name || ''} version={profile?.avatarUpdatedAt} size={44} />
-        </Link>
       </div>
 
       <AllowanceCard
