@@ -36,7 +36,10 @@ export function speechErrorMessage(code, apple = isAppleMobile()) {
       return 'A voz do iPhone está desligada. Ligue o Ditado em Ajustes > Geral > Teclado. Até lá, use o teclado aqui.';
     }
     if (code === 'not-allowed') {
-      return 'Microfone bloqueado. No Safari, toque em aA > Ajustes do Site > Microfone > Permitir. Até lá, use o teclado aqui.';
+      return 'Microfone bloqueado. No Safari: aA > Ajustes do Site > Microfone > Permitir. No app instalado: Ajustes > Apps > Safari > Microfone. Até lá, use o teclado aqui.';
+    }
+    if (code === 'no-speech') {
+      return 'Não entendi a gravação. Fale perto do celular, com o valor, e toque em Parar quando terminar.';
     }
     if (code === 'no-sound') {
       return 'O iPhone não mandou o som. Toque no microfone de novo. Se travar outra vez, ligue o Ditado em Ajustes > Geral > Teclado.';
@@ -238,8 +241,21 @@ export function useSpeech(onResult) {
   function startRecorder() {
     const holder = { current: null };
     setListening(true);
+    // Criado aqui, ainda dentro do toque: no iPhone um AudioContext criado depois
+    // nasce suspenso e o medidor de volume só lê silêncio
+    let audioContext = null;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        audioContext = new Ctx();
+        audioContext.resume?.().catch(() => {});
+      }
+    } catch {
+      audioContext = null;
+    }
     holder.current = createRecorderSession(
       {
+        audioContext,
         getUserMedia: (c) => navigator.mediaDevices.getUserMedia(c),
         MediaRecorder: window.MediaRecorder,
         AudioContext: window.AudioContext || window.webkitAudioContext,
