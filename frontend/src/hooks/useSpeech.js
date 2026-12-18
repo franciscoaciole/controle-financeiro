@@ -70,19 +70,22 @@ export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = 
     delete timers[name];
   };
 
-  function finish({ code, silent = false, abort = false } = {}) {
+  function finish({ code, silent = false } = {}) {
     if (done) return;
     done = true;
     Object.keys(timers).forEach(clear);
+    removePageListeners();
     recognition.onresult = null;
     recognition.onerror = null;
     recognition.onend = null;
-    if (abort) {
-      try {
-        recognition.abort();
-      } catch {
-        /* já parado */
-      }
+    recognition.onaudiostart = null;
+    recognition.onsoundstart = null;
+    recognition.onspeechstart = null;
+    // Sempre solta o microfone: no iPhone o indicador ficava aceso depois da fala
+    try {
+      recognition.abort();
+    } catch {
+      /* já parado */
     }
     if (silent) return onEnd({ silent: true });
     if (code) return onEnd({ code });
@@ -129,14 +132,29 @@ export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = 
   };
   recognition.onend = () => finish();
 
+  // Saiu do app, trocou de aba ou bloqueou a tela: para de ouvir na hora
+  const onHide = () => {
+    if (document.visibilityState === 'hidden') finish({ silent: true });
+  };
+  const onPageHide = () => finish({ silent: true });
+  function removePageListeners() {
+    if (typeof window === 'undefined') return;
+    document.removeEventListener('visibilitychange', onHide);
+    window.removeEventListener('pagehide', onPageHide);
+  }
+
   recognition.start(); // pode lançar: quem chama trata
+  if (typeof window !== 'undefined') {
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onPageHide);
+  }
   // Sem nenhuma palavra em alguns segundos: desiste e explica (microfone negado às vezes não avisa)
   timers.noSound = setTimeout(() => {
-    if (!lastText) finish({ code: heardSound ? 'no-speech' : 'no-sound', abort: true });
+    if (!lastText) finish({ code: heardSound ? 'no-speech' : 'no-sound' });
   }, timeouts.noSound);
   timers.max = setTimeout(stop, timeouts.max);
 
-  return { stop, cancel: () => finish({ silent: true, abort: true }) };
+  return { stop, cancel: () => finish({ silent: true }) };
 }
 
 // onResult(texto) é chamado uma vez, com a frase final.
