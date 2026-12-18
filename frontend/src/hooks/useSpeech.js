@@ -53,6 +53,19 @@ export function speechErrorMessage(code, apple = isAppleMobile()) {
 // onEnd recebe { text } com a frase, { code } com o motivo do erro, ou { silent: true } quando foi cancelada.
 // Fecha uma vez só, venha de onend, de erro ou de um tempo de segurança:
 // o Safari do iPhone às vezes não dispara onend nem marca a frase como final.
+
+// Safari 16.4+ (navigator.audioSession): trocar o tipo da sessão de áudio para
+// "playback" tira a gravação da sessão. É a única alavanca que o site tem sobre
+// o microfone que o Safari às vezes segura depois do reconhecimento de voz.
+function setAudioSessionType(type) {
+  try {
+    const session = typeof navigator === 'undefined' ? null : navigator.audioSession;
+    if (session && session.type !== type) session.type = type;
+  } catch {
+    /* navegador sem esse controle */
+  }
+}
+
 export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = SPEECH_TIMEOUTS }) {
   const recognition = new Recognition();
   recognition.lang = 'pt-BR';
@@ -92,6 +105,7 @@ export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = 
         /* já parado */
       }
     }
+    setAudioSessionType('playback'); // solta o microfone no iPhone
     if (silent) return onEnd({ silent: true });
     if (code) return onEnd({ code });
     const text = (finalText || lastText).trim();
@@ -151,6 +165,7 @@ export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = 
     window.removeEventListener('pagehide', onPageHide);
   }
 
+  setAudioSessionType('auto'); // libera gravar de novo
   recognition.start(); // pode lançar: quem chama trata
   if (typeof window !== 'undefined') {
     document.addEventListener('visibilitychange', onHide);
