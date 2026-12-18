@@ -1,6 +1,8 @@
 // Regras do registro sem digitar: teclado de botões, valores e categorias
 // mais usados e a leitura da frase falada. Funções puras, testadas à parte.
 import { parseQuickEntry } from './quickEntry.js';
+import { spokenToDigits } from './spokenNumbers.js';
+import { normalize, suggestCategory } from './categorySuggestion.js';
 
 export const MAX_INTEGER_DIGITS = 7; // até R$ 9.999.999
 export const DEFAULT_AMOUNTS = [10, 20, 50, 100];
@@ -101,21 +103,67 @@ export function findSameEntry(entry, transactions = []) {
   );
 }
 
-// O reconhecimento de voz às vezes escreve "25 reais e 90 centavos" ou "R$ 25,90"
+// O reconhecimento de voz escreve do jeito que ouviu: "vinte e cinco conto",
+// "25 reais e 90 centavos", "R$ 25,90". Tudo vira algarismo + "reais".
 export function normalizeSpeech(text) {
-  return (text || '')
-    .toLowerCase()
+  return spokenToDigits((text || '').toLowerCase())
     .replace(/(\d+)\s*(?:reais|real)\s*e\s*(\d{1,2})\s*centavos?/g, (_, r, c) => `${r},${c.padStart(2, '0')} reais`)
     .replace(/\s+/g, ' ')
     .trim();
 }
 
+// "Uma pizza" -> "Pizza": o artigo não ajuda a reconhecer o gasto depois
+function dropArticle(description) {
+  const rest = (description || '').replace(/^(um|uma|uns|umas|o|a|os|as)\s+/i, '');
+  return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : description;
+}
+
 const LONE_VERB = /^(gastei|paguei|comprei|recebi|ganhei|gasto)$/i;
 const INCOME_WORDS = /\b(recebi|ganhei|entrou|caiu)\b/i;
 
+// Grafia que a pessoa já usa: "ifude" -> "iFood" se ela já registrou "iFood".
+// Feito aqui no celular, com o histórico dela: nada disso vai para o servidor.
+function distance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i += 1) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const tmp = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return row[b.length];
+}
+
+export function matchKnownDescription(description, transactions = []) {
+  const said = normalize(description || '').trim();
+  if (said.length < 3) return description;
+  let best = null;
+  let bestScore = 99;
+  for (const t of transactions) {
+    const known = (t.description || '').trim();
+    const key = normalize(known);
+    if (!key) continue;
+    if (key === said) return known;
+    if (said.length >= 5) {
+      const d = distance(said, key);
+      if (d <= 2 && d < bestScore) {
+        best = known;
+        bestScore = d;
+      }
+    }
+  }
+  return best || description;
+}
+
 // Frase falada -> rascunho do registro. A descrição vira opcional: se a frase
 // só tiver o valor ("gastei 30"), a categoria é escolhida depois nos botões.
-export function entryFromSpeech(text, categories = [], now = new Date()) {
+// Sem valor ("almoço no ifood"), devolve o que entendeu em `partial` para o app
+// pedir só o valor, sem fazer a pessoa falar tudo de novo.
+export function entryFromSpeech(text, categories = [], now = new Date(), transactions = []) {
   const normalized = normalizeSpeech(text);
   if (!normalized) return { ok: false, message: 'Não ouvi nada. Tente de novo.' };
 
@@ -123,15 +171,42 @@ export function entryFromSpeech(text, categories = [], now = new Date()) {
   if (!result.ok && result.reason === 'description') {
     // só o valor: completa com uma palavra para aproveitar o resto da leitura
     result = parseQuickEntry(`${normalized} gasto`, categories, now);
-    if (result.ok) result.entry = { ...result.entry, description: '' };
+    if (result.ok) result.entry = { ...result.entry, description: '', categoryId: '' };
+  }
+  if (!result.ok && result.reason === 'amount') {
+    // entendeu o resto: lê de novo com um valor de mentira só para pegar data e descrição
+    const rest = parseQuickEntry(`${normalized} 1 reais`, categories, now);
+    if (rest.ok && rest.entry.description && !LONE_VERB.test(rest.entry.description)) {
+      const description = matchKnownDescription(dropArticle(rest.entry.description), transactions);
+      const categoryId = rest.entry.categoryId || suggestCategory(description, categories) || '';
+      const category = categories.find((c) => c.id === categoryId);
+      const type = category?.type || (INCOME_WORDS.test(normalized) ? 'INCOME' : 'EXPENSE');
+      return {
+        ok: false,
+        missing: 'amount',
+        partial: { description, date: rest.entry.date, categoryId, type },
+        message: `Entendi “${description}”. Falta só o valor: toque nos números.`,
+      };
+    }
   }
   if (!result.ok) {
-    return { ok: false, message: 'Não entendi o valor. Tente de novo ou use os botões.' };
+    return { ok: false, message: 'Não entendi o valor. Fale o número de novo ou toque nos números.' };
   }
 
   // "gastei 30": a palavra que sobrou é só o verbo, não uma descrição
   if (LONE_VERB.test(result.entry.description)) {
-    result.entry = { ...result.entry, description: '' };
+    result.entry = { ...result.entry, description: '', categoryId: '' };
+  }
+  result.entry = { ...result.entry, description: dropArticle(result.entry.description) };
+  if (result.entry.description) {
+    const description = matchKnownDescription(result.entry.description, transactions);
+    if (description !== result.entry.description) {
+      result.entry = {
+        ...result.entry,
+        description,
+        categoryId: result.entry.categoryId || suggestCategory(description, categories) || '',
+      };
+    }
   }
 
   const category = categories.find((c) => c.id === result.entry.categoryId);
