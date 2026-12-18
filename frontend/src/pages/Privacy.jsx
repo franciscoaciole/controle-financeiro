@@ -37,14 +37,13 @@ const PROVIDERS = [
   ['Neon (Estados Unidos)', 'guarda o banco de dados com a sua conta e os seus registros.'],
   [
     'Google Gemini',
-    'escreve o resumo do mês com IA, só quando você pede, e transforma em texto a voz gravada no iPhone e no iPad. Para o resumo, recebe os totais do mês e os nomes das suas categorias, nunca descrições de lançamentos, seu nome ou seu e-mail. Para a voz, recebe só o áudio da frase, sem nome ou e-mail. Pelos termos do Google, conteúdo enviado à versão gratuita da API pode ser usado para melhorar os serviços do Google.',
+    'escreve o resumo do mês com IA, só quando você pede, e transforma em texto a voz gravada no iPhone e no iPad. Para o resumo, recebe os totais do mês e os nomes das suas categorias, nunca descrições de lançamentos, seu nome ou seu e-mail. Para a voz, recebe o áudio da frase e os nomes das suas categorias (para entender melhor o que você falou), sem nome ou e-mail. Pelos termos do Google, conteúdo enviado à versão gratuita da API pode ser usado para melhorar os serviços do Google.',
   ],
   ['Resend (Estados Unidos)', 'envia os e-mails do Finan+ (resumo semanal e redefinição de senha). Recebe seu e-mail, seu primeiro nome e o conteúdo da mensagem.'],
   [
     'Have I Been Pwned',
     'confere se uma senha nova já apareceu em vazamentos. Recebe só os 5 primeiros caracteres de um código (hash) da senha. A senha em si nunca sai do servidor.',
   ],
-  ['Google Fonts', 'fornece as fontes do site. Recebe dados técnicos de acesso, como o endereço IP.'],
 ];
 
 function Privacy() {
@@ -134,7 +133,8 @@ function Privacy() {
           </p>
           <p id="voz">
             No iPhone e no iPad, o Finan+ grava a sua fala por no máximo 15 segundos, desliga o microfone e envia
-            o áudio ao servidor do Finan+, que o repassa ao Google Gemini só para virar texto. O servidor não salva o
+            o áudio ao servidor do Finan+, que o repassa ao Google Gemini só para virar texto, junto com os nomes
+            das suas categorias para ajudar a entender a frase. O servidor não salva o
             áudio: ele é descartado assim que o texto volta. Pelos termos do Google, conteúdo enviado à versão
             gratuita da API do Gemini pode ser usado para melhorar os produtos do Google. Por isso o app avisa antes
             do primeiro uso, e a recomendação é falar só o gasto, sem nomes ou outros dados pessoais. Se preferir,

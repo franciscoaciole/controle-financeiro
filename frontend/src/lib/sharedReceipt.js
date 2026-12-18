@@ -14,12 +14,23 @@ export async function takeSharedReceipt() {
     const shared = {
       file: image ? await image.blob() : null,
       text: text ? await text.text() : '',
+      savedAt: Number((image || text)?.headers.get('X-Guardado-Em')) || 0,
     };
     await caches.delete(SHARE_CACHE);
     return shared.file || shared.text ? shared : null;
   } catch {
     return null;
   }
+}
+
+// Salvar sozinho (sem o cartão de conferir) só quando tudo indica que veio
+// agora do compartilhar do sistema: app instalado, aberto pelo redirecionamento
+// do /compartilhar e item recém-chegado. Qualquer dúvida: cartão de conferir.
+export const SHARE_FRESH_MS = 2 * 60 * 1000;
+export function canAutoSaveShared({ standalone, fromShare, savedAt, now = Date.now() }) {
+  if (!standalone || !fromShare) return false;
+  const age = now - Number(savedAt);
+  return Number.isFinite(age) && age >= 0 && age <= SHARE_FRESH_MS;
 }
 
 // Compartilhar direto do app do banco: nativo no Android com o app instalado;

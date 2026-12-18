@@ -63,3 +63,15 @@ ele, e é por isso que cada correção daqui tem um teste junto.
 
 Cada mudança nova chega com teste. A revisão olha só o diff da mudança contra esta linha de base;
 o app inteiro só é revisto de novo se mudar algo estrutural (login, banco, hospedagem).
+
+## Revisão completa de 18/12 (app inteiro)
+
+**Conferido sem problema:** dono de cada dado em todas as rotas (userId), limites de tamanho e de pedidos (login por IP e por e-mail, voz 40/h, resumo IA 20/h, API 300/15 min), senha com bcrypt e checagem de senha vazada, token de troca de senha com hash e 30 min, comparação em tempo constante (chave do atalho, CRON_SECRET), CORS só com endereços conhecidos, helmet no servidor, contas apagadas em cascata, `npm audit` sem vulnerabilidades (front e back), nenhum segredo no histórico do Git.
+
+**Corrigido:**
+- Comprovante compartilhado só salva sozinho no app instalado, vindo do compartilhar e com menos de 2 minutos. Antes, outro site podia deixar um comprovante guardado que seria salvo depois.
+- Fontes servidas pelo próprio app (sem Google Fonts): o IP do usuário não vai mais pro Google ao abrir o app, e a CSP ficou mais fechada.
+- Cabeçalhos HSTS e COOP explícitos no Firebase.
+- Política de privacidade agora diz que os nomes das categorias vão junto com o áudio pro Gemini.
+
+**Fica pra depois (precisa de domínio, dinheiro ou equipe):** confirmação de e-mail no cadastro, verificação em duas etapas, alerta de login novo, bloqueio do app por inatividade, limites de pedidos que sobrevivem a reinício (Redis), alerta de erro em produção, Gemini pago (sem uso dos dados pra treino), teste de invasão externo, LGPD formal (encarregado de dados), backup testado com plano de recuperação.

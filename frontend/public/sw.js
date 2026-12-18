@@ -84,11 +84,15 @@ async function holdShared(request) {
       .filter((v) => typeof v === 'string' && v.trim())
       .join('\n')
       .slice(0, 4000);
+    // Hora em que chegou: o app só salva sozinho o que acabou de chegar. Um site
+    // que posta aqui numa janela e fecha antes do app ler deixaria o item
+    // esperando; aberto depois, ele vira cartão de conferir, nunca gasto salvo.
+    const savedAt = String(Date.now());
     if (file && typeof file !== 'string' && file.size > 0 && file.size <= MAX_SHARE_BYTES && /^(image\/|application\/pdf$)/.test(file.type)) {
-      await cache.put('/compartilhado/imagem', new Response(file, { headers: { 'Content-Type': file.type } }));
+      await cache.put('/compartilhado/imagem', new Response(file, { headers: { 'Content-Type': file.type, 'X-Guardado-Em': savedAt } }));
     }
     if (text) {
-      await cache.put('/compartilhado/texto', new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
+      await cache.put('/compartilhado/texto', new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Guardado-Em': savedAt } }));
     }
   } catch {
     // Se não deu para ler, o app abre normalmente

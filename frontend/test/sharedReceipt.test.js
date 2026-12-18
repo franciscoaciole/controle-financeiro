@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cleanSharedText,
@@ -9,6 +9,7 @@ import {
   receiptFromTransfer,
   transferHasReceipt,
   sharedTextFromUrl,
+  canAutoSaveShared,
 } from '../src/lib/sharedReceipt.js';
 import { receiptFileKind, checkReceiptFile, textFromPdfItems, pdfRenderScale, MAX_PDF_RENDER_SIDE } from '../src/lib/receiptFile.js';
 import { safeRedirect } from '../src/lib/redirect.js';
@@ -150,4 +151,27 @@ test('salvar direto do compartilhar do Android só no app instalado', () => {
   assert.equal(isStandalone({ matchMedia: () => ({ matches: false }), navigator: {} }), false);
   assert.equal(isStandalone({ matchMedia: () => ({ matches: false }), navigator: { standalone: true } }), true);
   assert.equal(isStandalone(null), false);
+});
+
+describe('canAutoSaveShared (salvar sozinho o comprovante compartilhado)', () => {
+  const now = 1_000_000_000;
+  const base = { standalone: true, fromShare: true, savedAt: now - 5000, now };
+
+  test('app instalado, aberto pelo compartilhar e recém-chegado: salva', () => {
+    assert.equal(canAutoSaveShared(base), true);
+  });
+  test('numa aba comum: cartão de conferir', () => {
+    assert.equal(canAutoSaveShared({ ...base, standalone: false }), false);
+  });
+  test('app aberto por outro caminho: cartão de conferir', () => {
+    assert.equal(canAutoSaveShared({ ...base, fromShare: false }), false);
+  });
+  test('item esperando há mais de 2 minutos: cartão de conferir', () => {
+    assert.equal(canAutoSaveShared({ ...base, savedAt: now - 3 * 60 * 1000 }), false);
+  });
+  test('sem hora ou hora no futuro: cartão de conferir', () => {
+    assert.equal(canAutoSaveShared({ ...base, savedAt: 0 }), false);
+    assert.equal(canAutoSaveShared({ ...base, savedAt: undefined }), false);
+    assert.equal(canAutoSaveShared({ ...base, savedAt: now + 60_000 }), false);
+  });
 });
