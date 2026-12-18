@@ -10,7 +10,7 @@ import QuickAddSheet from './QuickAddSheet';
 import { getTransactions } from '../services/transactions';
 import { getCategories } from '../services/categories';
 import { openQuickAdd, onOpenQuickAdd, notifyDataChanged } from '../lib/quickAddEvents';
-import { takeSharedReceipt, cleanSharedText, sharedTextFromUrl, receiptFromTransfer, transferHasReceipt } from '../lib/sharedReceipt';
+import { takeSharedReceipt, canAutoSaveShared, cleanSharedText, sharedTextFromUrl, receiptFromTransfer, transferHasReceipt } from '../lib/sharedReceipt';
 import { shortcutKeyFromUrl, isStandalone } from '../lib/shortcutKey';
 import { checkShortcutKey } from '../services/account';
 import { showToast, getErrorMessage } from '../lib/toast';
@@ -87,10 +87,14 @@ function Layout({ children }) {
   // Comprovante compartilhado do app do banco: abre o registro já com ele
   useEffect(() => {
     let active = true;
+    const fromShare = location.search.includes('compartilhado=1');
     takeSharedReceipt().then((shared) => {
-      // Salva direto só no app instalado (onde o compartilhar do Android abre).
-      // Numa aba comum pode ter sido outro site postando: abre o cartão de conferir.
-      if (active && shared) openQuickAdd('EXPENSE', false, { ...shared, auto: isStandalone() });
+      // Salva direto só no app instalado, aberto agora pelo compartilhar do sistema.
+      // Numa aba comum, ou com item antigo esperando, pode ter sido outro site
+      // postando: abre o cartão de conferir.
+      if (!active || !shared) return;
+      const auto = canAutoSaveShared({ standalone: isStandalone(), fromShare, savedAt: shared.savedAt });
+      openQuickAdd('EXPENSE', false, { file: shared.file, text: shared.text, auto });
     });
     if (location.search.includes('compartilhado=1')) navigate(location.pathname, { replace: true });
     return () => {
