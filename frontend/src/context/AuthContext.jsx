@@ -6,6 +6,7 @@ import { flushDeletes } from '../lib/pendingDeletes';
 import { AuthContext } from './authContextObject';
 import { isDemo, startDemoSession, endDemoSession, DEMO_USER } from '../lib/demo/session';
 import { tokenExpired } from '../lib/token';
+import { clearCachedProfile } from '../lib/profileStore';
 
 function clearSession() {
   try {
@@ -14,6 +15,8 @@ function clearSession() {
   } catch {
     // armazenamento indisponível: nada a limpar
   }
+  // perfil é de quem está logado: sai junto
+  clearCachedProfile();
 }
 
 // Lê o usuário salvo sem quebrar o app se o conteúdo estiver corrompido

@@ -1,17 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, ChevronRight } from 'lucide-react';
 import { getTransactions } from '../services/transactions';
 import { getBills } from '../services/bills';
 import AllowanceCard from '../components/AllowanceCard';
 import InstallCard from '../components/InstallCard';
+import Avatar from '../components/Avatar';
+import GoalCard from '../components/GoalCard';
+import PayDayPrompt from '../components/PayDayPrompt';
+import { GoalCreateSheet, GoalDepositSheet } from '../components/GoalSheets';
+import { useAuth } from '../context/useAuth';
+import { useProfile } from '../hooks/useProfile';
+import { getGoals } from '../services/goals';
+import { payCycle, nextPaydayLabel } from '../lib/payCycle';
+import { greetingFor, displayName } from '../lib/greeting';
+import { dailyAllowance } from '../lib/dailyAllowance';
+import { todayLocal } from '../lib/dates';
 import { isDemo } from '../lib/demo/session';
 import { Skeleton } from '../components/Skeleton';
 import { CategoryIcon } from '../lib/categoryIcons';
 import { formatCurrency } from '../lib/format';
-import { dueLabel, nextBill } from '../lib/bills';
+import { dueLabel, nextBill, pendingBefore } from '../lib/bills';
 import { dayKeyOf, dayLabel } from '../lib/transactionGroups';
-import { currentMonthKey } from '../lib/months';
 import { openQuickAdd, onDataChanged } from '../lib/quickAddEvents';
 import { showToast, getErrorMessage } from '../lib/toast';
 
@@ -24,20 +34,34 @@ function todayLabel() {
 }
 
 // Hoje: cabe numa tela de celular sem rolar.
-// O número do dia manda; abaixo, só a próxima conta e os 3 últimos lançamentos.
+// O número do dia manda; abaixo, a próxima conta, a meta e os 3 últimos lançamentos.
 function Dashboard() {
-  // Só o mês corrente (para o valor do dia) e os 3 últimos, nunca o histórico todo
+  const { user } = useAuth();
+  const { profile, loaded: profileLoaded } = useProfile();
+  // Só o período do pagamento (para o valor do dia) e os 3 últimos, nunca o histórico todo
   const [transactions, setTransactions] = useState(null);
   const [latest, setLatest] = useState(null);
   const [bills, setBills] = useState(null);
+  const [goals, setGoals] = useState(null);
+  const [sheet, setSheet] = useState(null); // 'create' | 'deposit'
   const [refreshKey, setRefreshKey] = useState(0);
+
+  const today = todayLocal();
+  const pay = profile?.pay;
+  // Ciclo do pagamento: sem perfil (ou "varia"), conta pelo mês como antes
+  const cycle = useMemo(() => payCycle(pay, today), [pay, today]);
+  const byCycle = cycle.mode !== 'MONTH';
+  const range = byCycle ? { from: cycle.incomeFrom, to: cycle.lastDay } : { month: today.slice(0, 7) };
+  const rangeKey = JSON.stringify(range);
 
   // Registrar pelo + de qualquer tela recarrega o Hoje
   useEffect(() => onDataChanged(() => setRefreshKey((k) => k + 1)), []);
 
   useEffect(() => {
+    // Espera o perfil (do aparelho ou do servidor) para não buscar o mês e logo depois o ciclo
+    if (!profileLoaded) return undefined;
     let alive = true;
-    Promise.all([getTransactions({ month: currentMonthKey() }), getTransactions({ limit: 3 })])
+    Promise.all([getTransactions(JSON.parse(rangeKey)), getTransactions({ limit: 3 })])
       .then(([month, last]) => {
         if (!alive) return;
         setTransactions(month);
@@ -53,27 +77,60 @@ function Dashboard() {
       .then((data) => alive && setBills(data))
       // Sem as contas, o cálculo segue só com receitas e despesas
       .catch(() => alive && setBills({ items: [], totals: { pendingTotal: 0 } }));
+    // Guardado na meta desde o começo do período sai do "pode gastar hoje"
+    getGoals(byCycle ? cycle.start : `${today.slice(0, 7)}-01`)
+      .then((data) => alive && setGoals(data))
+      .catch(() => alive && setGoals([]));
     return () => {
       alive = false;
     };
-  }, [refreshKey]);
+  }, [refreshKey, profileLoaded, rangeKey, byCycle, cycle.start, today]);
 
-  const loading = transactions === null || latest === null || bills === null;
-  const pendingBills = bills ? Number(bills.totals?.pendingTotal) || 0 : null;
+  const loading = transactions === null || latest === null || bills === null || goals === null;
+  const pendingBills = bills
+    ? byCycle
+      ? pendingBefore(bills.items, cycle.end)
+      : Number(bills.totals?.pendingTotal) || 0
+    : null;
   const bill = bills ? nextBill(bills.items) : null;
+  const goal = goals?.[0] || null;
+  const saved = goals ? goals.reduce((sum, g) => sum + (Number(g.savedSince) || 0), 0) : 0;
+  const nextPay = byCycle ? nextPaydayLabel(cycle, today) : '';
+  const name = displayName(profile, user);
+  // A sobra de hoje alimenta o atalho "Sobra de hoje" do Guardar
+  const leftToday = loading
+    ? 0
+    : dailyAllowance({ transactions, pendingBills, today, cycle: byCycle ? cycle : null, saved }).leftToday;
 
   return (
     <div className="flex flex-1 flex-col w-full max-w-[760px]">
-      <div className="flex items-baseline justify-between gap-3 mb-5 md:mb-6">
-        <h1 className="font-display text-[22px] font-semibold tracking-tight">Hoje</h1>
-        <p className="text-muted text-[12.5px]">{todayLabel()}</p>
+      {/* Saudação com o nome que a pessoa escolheu; o avatar leva ao perfil */}
+      <div className="flex items-center justify-between gap-3 mb-5 md:mb-6">
+        <div className="min-w-0">
+          <p className="text-muted text-[12.5px] first-letter:uppercase">{todayLabel()}</p>
+          <h1 className="font-display text-[22px] font-semibold tracking-tight truncate">
+            {name ? `${greetingFor(new Date().getHours())}, ${name}` : 'Hoje'}
+          </h1>
+        </div>
+        <Link
+          to="/perfil"
+          aria-label="Seu perfil"
+          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 shrink-0"
+        >
+          <Avatar name={profile?.nickname || user?.name || ''} version={profile?.avatarUpdatedAt} size={44} />
+        </Link>
       </div>
 
       <AllowanceCard
         transactions={transactions || []}
         pendingBills={loading ? null : pendingBills}
         onAddIncome={() => openQuickAdd('INCOME')}
+        cycle={byCycle ? cycle : null}
+        nextPay={nextPay}
+        saved={saved}
       />
+
+      {profileLoaded && profile && pay?.mode === 'MONTH' && <PayDayPrompt />}
 
       {/* Próxima conta: uma linha só, leva para Mês › Contas */}
       {bill && (
@@ -91,6 +148,10 @@ function Dashboard() {
           </span>
           <span className="money num">{formatCurrency(bill.amount)}</span>
         </Link>
+      )}
+
+      {!loading && (
+        <GoalCard goal={goal} onSave={() => setSheet('deposit')} onCreate={() => setSheet('create')} />
       )}
 
       <section aria-labelledby="latest-title" className="mt-6">
@@ -134,6 +195,18 @@ function Dashboard() {
           Ver tudo no Extrato <ChevronRight size={15} aria-hidden="true" />
         </Link>
       </section>
+
+      {sheet === 'create' && (
+        <GoalCreateSheet onClose={() => setSheet(null)} onCreated={() => setRefreshKey((k) => k + 1)} />
+      )}
+      {sheet === 'deposit' && goal && (
+        <GoalDepositSheet
+          goal={goal}
+          leftToday={leftToday}
+          onClose={() => setSheet(null)}
+          onSaved={() => setRefreshKey((k) => k + 1)}
+        />
+      )}
 
       {/* Por último, para não disputar com o valor do dia: some se já instalou ou dispensou */}
       {!isDemo() && (
