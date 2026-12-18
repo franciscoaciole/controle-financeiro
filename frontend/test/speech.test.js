@@ -132,6 +132,22 @@ test('cancelar não mostra aviso', () => {
   assert.equal(calls.abort, 1);
 });
 
+test('iPhone: sessão de áudio volta a só tocar quando termina, para soltar o microfone', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { value: { audioSession: { type: 'playback' } }, configurable: true });
+  try {
+    const { Recognition } = fake();
+    run(Recognition);
+    assert.equal(globalThis.navigator.audioSession.type, 'auto');
+    Recognition.last.onresult(result('gastei 25', true));
+    Recognition.last.onend();
+    assert.equal(globalThis.navigator.audioSession.type, 'playback');
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'navigator', had);
+    else delete globalThis.navigator;
+  }
+});
+
 test('navegador recusa na hora: erro sobe para quem chamou', () => {
   const { Recognition } = fake({ throwOnStart: true });
   assert.throws(() => run(Recognition));
