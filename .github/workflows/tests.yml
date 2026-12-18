@@ -142,6 +142,11 @@ jobs:
       - name: Logs do servidor
         if: failure()
         run: cat server.log preview.log
+      - name: Tela na hora da falha
+        if: failure()
+        working-directory: frontend
+        # O relatório não abre fora do GitHub; o texto da tela aparece aqui no log
+        run: find test-results -name error-context.md -exec sh -c 'echo "== $1"; head -c 6000 "$1"' _ {} \; || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
