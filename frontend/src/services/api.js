@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { isDemo } from '../lib/demo/session';
 import { demoAdapter } from '../lib/demo/adapter';
-import { renewedToken } from '../lib/token';
+import { renewedToken, isStaleRequest } from '../lib/token';
 
 // Sem limite, uma requisição presa deixava a tela carregando pra sempre.
 // 65 s cobre o servidor acordando (Render grátis leva até ~50 s).
@@ -22,6 +22,8 @@ api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+    // Guarda com que token o pedido saiu, para a resposta saber se ainda é desta sessão
+    config.sentToken = token;
   }
   return config;
 });
@@ -37,6 +39,7 @@ export function setUnauthorizedHandler(handler) {
 function keepRenewedToken(response) {
   if (isDemo()) return;
   try {
+    if (isStaleRequest(response.config?.sentToken, localStorage.getItem('token'))) return;
     const fresh = renewedToken(localStorage.getItem('token'), response.headers?.['x-session-token']);
     if (fresh) localStorage.setItem('token', fresh);
   } catch {
@@ -55,12 +58,22 @@ api.interceptors.response.use(
     const isAuthRoute = url.includes('/auth/login') || url.includes('/auth/register');
 
     // 401 fora das telas de login/cadastro: o token expirou ou é inválido
-    if (status === 401 && !isAuthRoute && onUnauthorized) {
+    // Pedido que saiu com o token antigo (ex.: logo antes de trocar a senha) não derruba a sessão nova
+    const stale = isStaleRequest(error.config?.sentToken, currentToken());
+    if (status === 401 && !isAuthRoute && !stale && onUnauthorized) {
       onUnauthorized();
     }
 
     return Promise.reject(error);
   }
 );
+
+function currentToken() {
+  try {
+    return localStorage.getItem('token');
+  } catch {
+    return null;
+  }
+}
 
 export default api;
