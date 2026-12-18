@@ -7,16 +7,136 @@ function getRecognition() {
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
 
-const ERROR_MESSAGES = {
-  'not-allowed': 'Libere o microfone nas permissões do navegador para usar a voz.',
-  'service-not-allowed': 'Libere o microfone nas permissões do navegador para usar a voz.',
-  'no-speech': 'Não ouvi nada. Toque no microfone e fale de novo.',
-  'audio-capture': 'Não encontrei um microfone neste aparelho.',
-  network: 'A voz precisa de internet. Tente de novo ou use os botões.',
-};
-
 export function isSpeechSupported() {
   return Boolean(getRecognition());
+}
+
+// iPhone e iPad (o iPad novo se diz Mac, mas tem toque)
+export function isAppleMobile() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
+// Tempos de segurança: a voz nunca fica presa em "Ouvindo"
+export const SPEECH_TIMEOUTS = {
+  noSound: 6000, // começou e não chegou nenhuma palavra
+  afterWords: 1800, // ouviu algo e parou de falar: fecha sozinho
+  max: 15000, // teto de uma fala
+  endGrace: 1500, // pediu para parar e o navegador não respondeu
+};
+
+export function speechErrorMessage(code, apple = isAppleMobile()) {
+  if (apple) {
+    if (code === 'service-not-allowed') {
+      return 'A voz do iPhone está desligada. Ligue o Ditado em Ajustes > Geral > Teclado. Até lá, use o teclado aqui.';
+    }
+    if (code === 'not-allowed') {
+      return 'Microfone bloqueado. No Safari, toque em aA > Ajustes do Site > Microfone > Permitir. Até lá, use o teclado aqui.';
+    }
+    if (code === 'no-sound') {
+      return 'O iPhone não mandou o som. Toque no microfone de novo. Se travar outra vez, ligue o Ditado em Ajustes > Geral > Teclado.';
+    }
+  }
+  const messages = {
+    'not-allowed': 'Libere o microfone nas permissões do navegador para usar a voz.',
+    'service-not-allowed': 'Libere o microfone nas permissões do navegador para usar a voz.',
+    'no-speech': 'Não ouvi nada. Toque no microfone e fale de novo.',
+    'no-sound': 'Não chegou som do microfone. Toque nele de novo ou use o teclado.',
+    'audio-capture': 'Não encontrei um microfone neste aparelho.',
+    network: 'A voz precisa de internet. Tente de novo ou use os botões.',
+  };
+  return messages[code] || 'Não deu para ouvir agora. Use os botões.';
+}
+
+// Uma sessão de escuta, sem React, para dar para testar.
+// onEnd recebe { text } com a frase, { code } com o motivo do erro, ou { silent: true } quando foi cancelada.
+// Fecha uma vez só, venha de onend, de erro ou de um tempo de segurança:
+// o Safari do iPhone às vezes não dispara onend nem marca a frase como final.
+export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = SPEECH_TIMEOUTS }) {
+  const recognition = new Recognition();
+  recognition.lang = 'pt-BR';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  let finalText = '';
+  let lastText = '';
+  let heardSound = false;
+  let done = false;
+  const timers = {};
+  const clear = (name) => {
+    clearTimeout(timers[name]);
+    delete timers[name];
+  };
+
+  function finish({ code, silent = false, abort = false } = {}) {
+    if (done) return;
+    done = true;
+    Object.keys(timers).forEach(clear);
+    recognition.onresult = null;
+    recognition.onerror = null;
+    recognition.onend = null;
+    if (abort) {
+      try {
+        recognition.abort();
+      } catch {
+        /* já parado */
+      }
+    }
+    if (silent) return onEnd({ silent: true });
+    if (code) return onEnd({ code });
+    const text = (finalText || lastText).trim();
+    if (!text) return onEnd({ code: heardSound ? 'no-speech' : 'no-sound' });
+    return onEnd({ text });
+  }
+
+  // Pede para parar e, se o navegador não responder, fecha mesmo assim
+  function stop() {
+    if (done) return;
+    try {
+      recognition.stop();
+    } catch {
+      /* já parado */
+    }
+    if (!timers.grace) timers.grace = setTimeout(() => finish(), timeouts.endGrace);
+  }
+
+  const markSound = () => {
+    heardSound = true;
+  };
+  recognition.onaudiostart = markSound;
+  recognition.onsoundstart = markSound;
+  recognition.onspeechstart = markSound;
+  recognition.onresult = (event) => {
+    markSound();
+    let text = '';
+    for (const result of event.results) {
+      text += result[0].transcript;
+      if (result.isFinal) finalText = text;
+    }
+    lastText = text;
+    onInterim?.(text);
+    clear('noSound');
+    // Parou de falar: não espera o navegador decidir
+    clear('afterWords');
+    timers.afterWords = setTimeout(stop, timeouts.afterWords);
+  };
+  recognition.onerror = (event) => {
+    if (event.error === 'aborted') return finish({ silent: true }); // cancelado de propósito
+    if (event.error === 'no-speech') return finish(lastText ? {} : { code: 'no-speech' });
+    return finish({ code: event.error || 'unknown' });
+  };
+  recognition.onend = () => finish();
+
+  recognition.start(); // pode lançar: quem chama trata
+  // Sem nenhuma palavra em alguns segundos: desiste e explica (microfone negado às vezes não avisa)
+  timers.noSound = setTimeout(() => {
+    if (!lastText) finish({ code: heardSound ? 'no-speech' : 'no-sound', abort: true });
+  }, timeouts.noSound);
+  timers.max = setTimeout(stop, timeouts.max);
+
+  return { stop, cancel: () => finish({ silent: true, abort: true }) };
 }
 
 // onResult(texto) é chamado uma vez, com a frase final.
@@ -25,73 +145,52 @@ export function useSpeech(onResult) {
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState('');
   const [error, setError] = useState('');
-  const recognitionRef = useRef(null);
+  const sessionRef = useRef(null);
   const onResultRef = useRef(onResult);
 
   useEffect(() => {
     onResultRef.current = onResult;
   });
 
-  // Fechou a tela no meio da fala: para de ouvir
-  useEffect(() => () => recognitionRef.current?.abort(), []);
+  // Fechou a tela no meio da fala: para de ouvir, sem aviso
+  useEffect(() => () => sessionRef.current?.cancel(), []);
 
   function start() {
     const Recognition = getRecognition();
-    if (!Recognition || recognitionRef.current) return;
-
-    const recognition = new Recognition();
-    recognition.lang = 'pt-BR';
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    recognition.maxAlternatives = 1;
-
-    let finalText = '';
-    let failed = false;
-
-    recognition.onresult = (event) => {
-      let text = '';
-      for (const result of event.results) {
-        text += result[0].transcript;
-        if (result.isFinal) finalText = text;
-      }
-      setInterim(text);
-    };
-    recognition.onerror = (event) => {
-      failed = true;
-      if (event.error === 'aborted') return; // cancelado de propósito: sem aviso
-      setError(ERROR_MESSAGES[event.error] || 'Não deu para ouvir agora. Use os botões.');
-    };
-    recognition.onend = () => {
-      recognitionRef.current = null;
-      setListening(false);
-      setInterim('');
-      if (!failed && finalText.trim()) {
-        const message = onResultRef.current?.(finalText.trim());
-        if (typeof message === 'string') setError(message);
-      }
-      else if (!failed && !finalText.trim()) setError(ERROR_MESSAGES['no-speech']);
-    };
-
+    if (!Recognition || sessionRef.current) return;
     setError('');
     setInterim('');
+    let session = null;
+    let ended = false;
     try {
-      recognition.start();
-      recognitionRef.current = recognition;
-      setListening(true);
+      session = createSpeechSession(Recognition, {
+        onInterim: setInterim,
+        onEnd: (result) => {
+          ended = true;
+          if (sessionRef.current === session) sessionRef.current = null;
+          setListening(false);
+          setInterim('');
+          if (result.silent) return;
+          if (result.code) return setError(speechErrorMessage(result.code));
+          const message = onResultRef.current?.(result.text);
+          if (typeof message === 'string') setError(message);
+        },
+      });
     } catch {
-      setError('Não deu para ouvir agora. Use os botões.');
+      setError(speechErrorMessage('unknown'));
+      return;
     }
+    if (ended) return; // o navegador recusou na hora
+    sessionRef.current = session;
+    setListening(true);
   }
 
   function stop() {
-    recognitionRef.current?.stop();
+    sessionRef.current?.stop();
   }
 
   function cancel() {
-    recognitionRef.current?.abort();
-    recognitionRef.current = null;
-    setListening(false);
-    setInterim('');
+    sessionRef.current?.cancel();
   }
 
   return { listening, interim, error, setError, start, stop, cancel };
