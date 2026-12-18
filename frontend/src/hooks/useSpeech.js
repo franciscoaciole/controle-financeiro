@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { isDemo } from '../lib/demo/session.js';
+import { canRecordVoice, createRecorderSession } from '../lib/voiceRecorder.js';
+import { requestVoiceConsent, voiceNoticeAccepted } from '../lib/voiceNotice.js';
 
 // Voz pelo próprio navegador (Web Speech API): grátis e sem servidor.
 // Chrome, Edge e Safari têm; Firefox não, e aí o botão do microfone some.
@@ -7,8 +10,9 @@ function getRecognition() {
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
 
+// Tem algum jeito de usar a voz aqui (do navegador ou gravando)?
 export function isSpeechSupported() {
-  return Boolean(getRecognition());
+  return voiceEngine() !== null;
 }
 
 // iPhone e iPad (o iPad novo se diz Mac, mas tem toque)
@@ -45,6 +49,9 @@ export function speechErrorMessage(code, apple = isAppleMobile()) {
     'no-sound': 'Não chegou som do microfone. Toque nele de novo ou use o teclado.',
     'audio-capture': 'Não encontrei um microfone neste aparelho.',
     network: 'A voz precisa de internet. Tente de novo ou use os botões.',
+    transcribe: 'Não deu para entender agora. Tente de novo ou use os botões.',
+    quota: 'A voz grátis acabou por agora. Use os botões e tente mais tarde.',
+    limit: 'Muitas falas seguidas. Use os botões e tente daqui a pouco.',
   };
   return messages[code] || 'Não deu para ouvir agora. Use os botões.';
 }
@@ -182,14 +189,30 @@ export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = 
   return { stop, cancel: () => finish({ silent: true }) };
 }
 
+// Qual voz usar neste aparelho:
+// - 'recorder': grava alguns segundos e o servidor transcreve (iPhone, e navegadores sem voz)
+// - 'browser': reconhecimento de voz do próprio navegador (Chrome, Android)
+// No iPhone a voz do Safari segura o microfone aceso e não funciona no app instalado.
+// A demo não tem servidor, então fica com a voz do navegador.
+export function voiceEngine() {
+  const browser = Boolean(getRecognition());
+  const recorder = canRecordVoice();
+  if (isDemo()) return browser ? 'browser' : null;
+  if (isAppleMobile() && recorder) return 'recorder';
+  if (browser) return 'browser';
+  return recorder ? 'recorder' : null;
+}
+
 // onResult(texto) é chamado uma vez, com a frase final.
 // Se devolver um texto, ele vira o aviso de erro (ex.: "não entendi o valor").
 export function useSpeech(onResult) {
   const [listening, setListening] = useState(false);
+  const phaseRef = useRef('');
   const [interim, setInterim] = useState('');
   const [error, setError] = useState('');
   const sessionRef = useRef(null);
   const onResultRef = useRef(onResult);
+  const startingRef = useRef(false);
 
   useEffect(() => {
     onResultRef.current = onResult;
@@ -198,25 +221,52 @@ export function useSpeech(onResult) {
   // Fechou a tela no meio da fala: para de ouvir, sem aviso
   useEffect(() => () => sessionRef.current?.cancel(), []);
 
-  function start() {
-    const Recognition = getRecognition();
-    if (!Recognition || sessionRef.current) return;
-    setError('');
-    setInterim('');
-    let session = null;
+  function handleEnd(session) {
+    return (result) => {
+      if (sessionRef.current === session.current) sessionRef.current = null;
+      phaseRef.current = '';
+      setListening(false);
+      setInterim('');
+      if (result.silent) return;
+      if (result.code) return setError(result.message || speechErrorMessage(result.code));
+      const message = onResultRef.current?.(result.text);
+      if (typeof message === 'string') setError(message);
+      return undefined;
+    };
+  }
+
+  function startRecorder() {
+    const holder = { current: null };
+    setListening(true);
+    holder.current = createRecorderSession(
+      {
+        getUserMedia: (c) => navigator.mediaDevices.getUserMedia(c),
+        MediaRecorder: window.MediaRecorder,
+        AudioContext: window.AudioContext || window.webkitAudioContext,
+        // carregado só quando grava: mantém este arquivo leve e testável sem o cliente HTTP
+        upload: (blob, signal) => import('../services/voice').then((m) => m.transcribeVoice(blob, signal)),
+      },
+      {
+        onPhase: (phase) => {
+          phaseRef.current = phase;
+          setInterim(phase === 'transcribing' ? 'Entendendo o que você disse…' : '');
+        },
+        onEnd: handleEnd(holder),
+      },
+    );
+    sessionRef.current = holder.current;
+  }
+
+  function startBrowser(Recognition) {
+    const holder = { current: null };
     let ended = false;
+    const onEnd = handleEnd(holder);
     try {
-      session = createSpeechSession(Recognition, {
+      holder.current = createSpeechSession(Recognition, {
         onInterim: setInterim,
         onEnd: (result) => {
           ended = true;
-          if (sessionRef.current === session) sessionRef.current = null;
-          setListening(false);
-          setInterim('');
-          if (result.silent) return;
-          if (result.code) return setError(speechErrorMessage(result.code));
-          const message = onResultRef.current?.(result.text);
-          if (typeof message === 'string') setError(message);
+          onEnd(result);
         },
       });
     } catch {
@@ -224,12 +274,31 @@ export function useSpeech(onResult) {
       return;
     }
     if (ended) return; // o navegador recusou na hora
-    sessionRef.current = session;
+    sessionRef.current = holder.current;
     setListening(true);
   }
 
+  function start() {
+    if (sessionRef.current || startingRef.current) return;
+    const engine = voiceEngine();
+    if (!engine) return;
+    setError('');
+    setInterim('');
+    if (engine === 'browser') return startBrowser(getRecognition());
+    // Gravação: no primeiro uso, a pessoa vê para onde vai a fala antes de gravar
+    if (voiceNoticeAccepted()) return startRecorder();
+    startingRef.current = true;
+    requestVoiceConsent().then((ok) => {
+      startingRef.current = false;
+      if (ok) startRecorder();
+    });
+    return undefined;
+  }
+
   function stop() {
-    sessionRef.current?.stop();
+    // Já gravou e está esperando o texto: tocar em Parar desiste do envio
+    if (phaseRef.current === 'transcribing') sessionRef.current?.cancel();
+    else sessionRef.current?.stop();
   }
 
   function cancel() {
