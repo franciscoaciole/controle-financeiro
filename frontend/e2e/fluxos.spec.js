@@ -306,6 +306,8 @@ DATA:OFXSGML
     await page.getByLabel('Senha atual', { exact: true }).fill(account.password);
     await page.getByLabel('Nova senha', { exact: true }).fill(account.newPassword);
     await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+    // Espera o app guardar o token novo antes de recarregar (senão recarrega com o antigo)
+    await expect(page.getByText(/Senha trocada/)).toBeVisible();
     await expect.poll(async () => (await apiLogin(page.request, account.newPassword)).status()).toBe(200);
     expect((await apiLogin(page.request, account.password)).status()).toBe(401);
     // Continua logado neste aparelho (o token novo veio na resposta)
