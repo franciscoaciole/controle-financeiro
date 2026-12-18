@@ -72,6 +72,16 @@ const apiLimiter = rateLimit({
   message: { error: 'Muitas requisições. Aguarde alguns minutos.' },
 });
 
+// Dados da conta nunca ficam guardados no navegador. Com cache, o navegador
+// revalidava (ETag/304) e devolvia um X-Session-Token antigo junto da resposta
+// guardada: depois de trocar a senha, o app voltava ao token velho e saía da conta.
+// A foto do perfil define a própria regra (ver profileController).
+app.set('etag', false);
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
 // Rotas
 app.use('/auth', authRoutes);
 app.use('/categories', apiLimiter, categoryRoutes);

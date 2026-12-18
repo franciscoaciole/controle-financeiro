@@ -41,14 +41,12 @@ async function updateProfile(req, res) {
   }
 }
 
-// GET /account/avatar: a foto, com cache só no aparelho da pessoa
+// GET /account/avatar: a foto. Sem cache, como o resto da API (ver app.js):
+// é pequena (até 80 KB) e o app só busca de novo quando ela muda.
 async function getAvatar(req, res) {
   try {
     const avatar = await prisma.userAvatar.findUnique({ where: { userId: req.userId } });
     if (!avatar) return res.status(404).json({ error: 'Sem foto.' });
-    const etag = `"${avatar.updatedAt.getTime().toString(36)}"`;
-    res.set({ 'Cache-Control': 'private, max-age=0, must-revalidate', ETag: etag });
-    if (req.get('If-None-Match') === etag) return res.status(304).end();
     return res.type(avatar.mime).send(Buffer.from(avatar.data));
   } catch (error) {
     console.error(error);
