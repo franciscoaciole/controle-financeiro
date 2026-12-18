@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import Modal from './Modal';
-
-const inputClass =
-  'w-full bg-panel-strong border border-panel-border rounded-[10px] px-4 py-3 text-[13px] text-text placeholder:text-muted outline-none transition focus:border-accent/60';
+import AmountPad from './inputs/AmountPad';
+import { amountFromText, textFromAmount } from '../lib/quickAdd';
+import { limitSuggestions } from '../lib/tapInputs';
 
 // Define ou muda o limite mensal de uma categoria de despesa
 function BudgetModal({ target, ...props }) {
@@ -10,10 +10,13 @@ function BudgetModal({ target, ...props }) {
   return <BudgetForm key={target.category.id} target={target} {...props} />;
 }
 
+// Sem digitar: valores redondos num toque (e o gasto do mês arredondado, quando tem)
+// ou o teclado do próprio app para um valor exato.
 function BudgetForm({ target, onClose, onSave, onRemove }) {
   const { category, budget } = target;
-  const [amount, setAmount] = useState(budget ? String(budget.limit) : '');
+  const [amountText, setAmountText] = useState(budget ? textFromAmount(budget.limit) : '');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const amount = amountFromText(amountText);
 
   async function run(action) {
     if (isSubmitting) return;
@@ -25,52 +28,49 @@ function BudgetForm({ target, onClose, onSave, onRemove }) {
     }
   }
 
-  function handleSubmit(e) {
-    e.preventDefault();
-    run(() => onSave(category.id, Number(amount)));
+  function save() {
+    if (amount > 0) run(() => onSave(category.id, amount));
   }
 
   return (
-    <Modal title={`Limite de ${category.name}`} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] text-muted">Quanto você quer gastar por mês</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0.01"
-            placeholder="Ex.: 800"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className={`${inputClass} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
-            required
-          />
-          <span className="text-[11px] text-muted">
-            O limite vale para todos os meses até você mudar.
-          </span>
-        </label>
+    <Modal
+      title={`Limite de ${category.name}`}
+      onClose={onClose}
+      variant="sheet"
+      className="max-w-md px-5 pt-5 sm:p-6"
+      headerClassName="mb-3"
+    >
+      <p className="text-[12.5px] text-muted mb-4">
+        Quanto você quer gastar por mês. Vale para todos os meses até você mudar.
+      </p>
+      <AmountPad
+        label="Limite"
+        value={amountText}
+        onChange={setAmountText}
+        quick={limitSuggestions(budget)}
+        onEnter={save}
+      />
 
-        <div className="flex gap-3 mt-2">
-          {budget && (
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => run(() => onRemove(category.id))}
-              className="flex-1 rounded-[10px] py-3 text-[13px] font-medium border border-panel-border text-muted hover:text-neg transition disabled:opacity-50"
-            >
-              Tirar limite
-            </button>
-          )}
+      <div className="flex gap-2 mt-4">
+        {budget && (
           <button
-            type="submit"
+            type="button"
             disabled={isSubmitting}
-            className="flex-1 bg-accent text-bg rounded-[10px] py-3 text-[13px] font-semibold transition hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => run(() => onRemove(category.id))}
+            className="h-14 px-5 rounded-[14px] border border-panel-border text-[13px] font-medium text-muted hover:text-neg transition disabled:opacity-50"
           >
-            {isSubmitting ? 'Salvando...' : 'Salvar'}
+            Tirar limite
           </button>
-        </div>
-      </form>
+        )}
+        <button
+          type="button"
+          onClick={save}
+          disabled={isSubmitting || amount <= 0}
+          className="h-14 flex-1 rounded-[14px] bg-lime text-bg text-[14px] font-semibold transition active:scale-[0.98] disabled:opacity-40"
+        >
+          {isSubmitting ? 'Salvando…' : 'Salvar limite'}
+        </button>
+      </div>
     </Modal>
   );
 }

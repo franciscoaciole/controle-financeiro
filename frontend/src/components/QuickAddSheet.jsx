@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Delete, Mic, Square, Plus, Check, CalendarDays, ScanText, Loader2, ClipboardPaste } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Delete, Mic, Square, Plus, Check, ScanText, Loader2, ClipboardPaste } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Modal from './Modal';
+import DateChips from './inputs/DateChips';
+import SpokenText from './inputs/SpokenText';
+import { descriptionSuggestions, displayAmount } from '../lib/tapInputs';
 import { createTransaction, deleteTransaction } from '../services/transactions';
 import { CategoryIcon } from '../lib/categoryIcons';
 import { formatCurrency } from '../lib/format';
@@ -31,80 +34,10 @@ function tap() {
   navigator.vibrate?.(8);
 }
 
-// "1234,5" -> "1.234,5": separa os milhares enquanto a pessoa toca
-function displayAmount(text) {
-  if (!text) return '0';
-  const [integer, decimals] = text.split(',');
-  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return decimals === undefined ? grouped : `${grouped},${decimals}`;
-}
-
 function daysAgo(n) {
   const d = new Date();
   d.setDate(d.getDate() - n);
   return toISODate(d);
-}
-
-const DATE_OPTIONS = [
-  { label: 'Hoje', offset: 0 },
-  { label: 'Ontem', offset: 1 },
-  { label: 'Anteontem', offset: 2 },
-];
-
-// Hoje, Ontem, Anteontem num toque; "Outro dia" abre o calendário do aparelho
-// (é tocar, não digitar). O dia escolhido fora dos três aparece no próprio botão.
-function DateChips({ date, onChange }) {
-  const pickerRef = useRef(null);
-  const today = daysAgo(0);
-  const isPreset = DATE_OPTIONS.some(({ offset }) => daysAgo(offset) === date);
-  const chip = (active) =>
-    `min-h-11 px-3 rounded-[8px] text-[13px] whitespace-nowrap transition ${
-      active ? 'bg-white/[0.07] text-text font-semibold' : 'text-muted hover:text-text'
-    }`;
-
-  function openPicker() {
-    const input = pickerRef.current;
-    if (!input) return;
-    if (typeof input.showPicker === 'function') {
-      try {
-        input.showPicker();
-        return;
-      } catch {
-        // alguns navegadores só abrem no toque direto no campo
-      }
-    }
-    input.focus();
-    input.click();
-  }
-
-  return (
-    <div role="radiogroup" aria-label="Quando" className="flex flex-wrap gap-1">
-      {DATE_OPTIONS.map(({ label, offset }) => {
-        const value = daysAgo(offset);
-        return (
-          <button key={label} type="button" role="radio" aria-checked={date === value} onClick={() => onChange(value)} className={chip(date === value)}>
-            {label}
-          </button>
-        );
-      })}
-      <span className="relative inline-flex">
-        <button type="button" role="radio" aria-checked={!isPreset} onClick={openPicker} className={`${chip(!isPreset)} inline-flex items-center gap-1.5`}>
-          <CalendarDays size={14} aria-hidden="true" />
-          {isPreset ? 'Outro dia' : date.split('-').reverse().slice(0, 2).join('/')}
-        </button>
-        <input
-          ref={pickerRef}
-          type="date"
-          max={today}
-          value={date}
-          onChange={(e) => e.target.value && onChange(e.target.value)}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="absolute inset-0 opacity-0 pointer-events-none"
-        />
-      </span>
-    </div>
-  );
 }
 
 // Registro sem digitar, em dois toques:
@@ -128,8 +61,6 @@ function QuickAddSheet({
   const [date, setDate] = useState(() => daysAgo(0));
   const [description, setDescription] = useState('');
   const [showDescription, setShowDescription] = useState(false);
-  // Só abre o teclado quando a pessoa toca em Adicionar; descrição vinda da voz ou do print não
-  const [focusDescription, setFocusDescription] = useState(false);
   const [heard, setHeard] = useState('');
   // Veio de um comprovante: { source: 'print' | 'texto' | 'exemplo', unsure: { date, description } }
   const [receipt, setReceipt] = useState(null);
@@ -634,27 +565,14 @@ function QuickAddSheet({
             )}
 
             <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
-              <dt className="text-[13px] text-muted shrink-0">
-                {showDescription ? <label htmlFor="quick-description">Descrição</label> : 'Descrição'}
-              </dt>
-              <dd className="min-w-0 flex-1 flex justify-end">
+              <dt className="text-[13px] text-muted shrink-0">Descrição</dt>
+              <dd className="min-w-0 flex justify-end">
                 {showDescription ? (
-                  <input
-                    id="quick-description"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    maxLength={100}
-                    placeholder={category.name}
-                    autoFocus={focusDescription}
-                    className="w-full max-w-[220px] min-h-11 bg-transparent text-right text-[14px] outline-none placeholder:text-muted"
-                  />
+                  <span className="text-[13.5px] font-medium truncate">{description || category.name}</span>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => {
-                      setFocusDescription(true);
-                      setShowDescription(true);
-                    }}
+                    onClick={() => setShowDescription(true)}
                     className="min-h-11 inline-flex items-center gap-1 text-[13px] text-muted hover:text-text"
                   >
                     <Plus size={14} aria-hidden="true" />
@@ -664,6 +582,20 @@ function QuickAddSheet({
               </dd>
             </div>
           </dl>
+
+          {/* Descrição opcional: o que a pessoa já escreveu nessa categoria, ou a voz */}
+          {showDescription && (
+            <div className="-mt-2 mb-5">
+              <SpokenText
+                label="Descrição"
+                value={description}
+                onChange={setDescription}
+                suggestions={descriptionSuggestions(transactions, { categoryId, exclude: [category.name] })}
+                speakHint="Fale algo como “mercado do mês”"
+                allowClear
+              />
+            </div>
+          )}
 
           <div className="grid grid-cols-[auto_1fr] gap-2">
             <button

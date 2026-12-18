@@ -50,7 +50,9 @@ function Modal({
   useEffect(() => {
     const opener = document.activeElement;
     const panel = panelRef.current;
-    const firstField = panel?.querySelector('input:not([type="hidden"]), select, textarea');
+    const firstField = panel?.querySelector(
+      'input:not([type="hidden"]):not([type="file"]):not([tabindex="-1"]), select, textarea'
+    );
     (firstField || panel)?.focus();
 
     return () => {

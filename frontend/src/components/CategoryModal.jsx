@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import Modal from './Modal';
+import SpokenText from './inputs/SpokenText';
+import { categoryPresets } from '../lib/tapInputs';
 
 // Formulário remontado a cada abertura (key): estado inicial vem das props.
 function CategoryModal({ isOpen, ...props }) {
@@ -7,76 +9,84 @@ function CategoryModal({ isOpen, ...props }) {
   return <CategoryForm key={props.category?.id ?? 'new'} {...props} />;
 }
 
-function CategoryForm({ onClose, onSave, category }) {
+// Sem digitar: primeiro o tipo (muda as sugestões), depois o nome num toque
+// entre os mais comuns que a pessoa ainda não tem, ou falado.
+function CategoryForm({ onClose, onSave, category, categories = [] }) {
   const [name, setName] = useState(category?.name ?? '');
   const [type, setType] = useState(category?.type ?? 'EXPENSE');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const others = categories.filter((c) => c.id !== category?.id);
+  const presets = categoryPresets(type, others);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || !name.trim()) return;
     setIsSubmitting(true);
     try {
-      await onSave({ name, type });
+      await onSave({ name: name.trim(), type });
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <Modal title={category ? 'Editar categoria' : 'Nova categoria'} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] text-muted">Nome</span>
-          <input
-            type="text"
-            placeholder="Ex.: Educação, Pets, Assinaturas"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full bg-panel-strong border border-panel-border rounded-[10px] px-4 py-3 text-[13px] text-text placeholder:text-muted outline-none transition focus:border-accent/60"
-            required
-          />
-        </label>
-
+    <Modal
+      title={category ? 'Editar categoria' : 'Nova categoria'}
+      onClose={onClose}
+      variant="sheet"
+      className="max-w-md px-5 pt-5 sm:p-6"
+      headerClassName="mb-4"
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] text-muted">Tipo</span>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => setType('EXPENSE')}
-              className={`flex-1 py-3 rounded-[10px] text-[13px] font-medium border transition ${
-                type === 'EXPENSE'
-                  ? 'bg-neg/15 text-neg border-neg/40'
-                  : 'bg-panel-strong text-muted border-panel-border hover:text-text'
-              }`}
-            >
-              Despesa
-            </button>
-            <button
-              type="button"
-              onClick={() => setType('INCOME')}
-              className={`flex-1 py-3 rounded-[10px] text-[13px] font-medium border transition ${
-                type === 'INCOME'
-                  ? 'bg-pos/15 text-pos border-pos/40'
-                  : 'bg-panel-strong text-muted border-panel-border hover:text-text'
-              }`}
-            >
-              Receita
-            </button>
+          <span className="text-[12px] text-muted" id="category-type-label">Tipo</span>
+          <div role="radiogroup" aria-labelledby="category-type-label" className="flex gap-2">
+            {[
+              ['EXPENSE', 'Despesa', 'bg-neg/15 text-neg border-neg/40'],
+              ['INCOME', 'Receita', 'bg-pos/15 text-pos border-pos/40'],
+            ].map(([value, label, active]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={type === value}
+                onClick={() => setType(value)}
+                className={`flex-1 min-h-12 rounded-[12px] text-[13px] font-medium border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
+                  type === value ? active : 'bg-panel-strong text-muted border-panel-border hover:text-text'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
           {category && (
-            <span className="text-[11px] text-muted">
+            <span className="text-[11.5px] text-muted">
               O tipo só muda enquanto a categoria não tem lançamentos, limite ou conta fixa.
             </span>
           )}
         </div>
 
+        <div className="flex flex-col gap-2">
+          <span className="text-[12px] text-muted">
+            Nome{name && <span className="text-text font-medium">: {name}</span>}
+          </span>
+          <SpokenText
+            label="Nome"
+            value={name}
+            onChange={setName}
+            suggestions={presets}
+            maxLength={40}
+            withIcons
+            speakHint="Fale o nome, como “Academia”"
+          />
+        </div>
+
         <button
           type="submit"
-          disabled={isSubmitting}
-          className="bg-accent text-bg rounded-[10px] py-3 mt-2 text-[13px] font-semibold transition hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+          disabled={isSubmitting || !name.trim()}
+          className="h-14 rounded-[14px] bg-lime text-bg text-[14px] font-semibold transition active:scale-[0.98] disabled:opacity-40"
         >
-          {isSubmitting ? 'Salvando...' : 'Salvar'}
+          {isSubmitting ? 'Salvando…' : name.trim() ? 'Salvar' : 'Escolha ou fale um nome'}
         </button>
       </form>
     </Modal>

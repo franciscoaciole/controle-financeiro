@@ -175,6 +175,7 @@ function Categories() {
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
         category={editingCategory}
+        categories={categories}
       />
     </div>
   );

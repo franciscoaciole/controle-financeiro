@@ -175,6 +175,75 @@ test.describe('Fluxos principais', () => {
     expect((await listTransactions(page.request, token)).length).toBe(before + 1);
   });
 
+  test('editar lançamento sem digitar: teclado do app, grade e sugestões', async () => {
+    const token = await tokenOf(page);
+    const target = (await listTransactions(page.request, token)).find((t) => Number(t.amount) === 42);
+    expect(target).toBeTruthy();
+
+    await page.goto(`/transactions?month=${today().slice(0, 7)}&editar=${target.id}`);
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    // Nenhum campo de digitação aberto na edição
+    await expect(dialog.locator('input:not([type="date"]):not([type="file"])')).toHaveCount(0);
+
+    await dialog.getByRole('button', { name: /^Valor/ }).click();
+    await dialog.getByRole('button', { name: 'Apagar último número' }).click();
+    await dialog.getByRole('button', { name: 'Apagar último número' }).click();
+    await dialog.getByRole('button', { name: '5', exact: true }).click();
+    await dialog.getByRole('button', { name: '0', exact: true }).click();
+    await dialog.getByRole('button', { name: 'OK', exact: true }).click();
+
+    await dialog.getByRole('button', { name: /^Categoria/ }).click();
+    await dialog.getByRole('radio', { name: 'Transporte' }).click();
+    await dialog.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(page.getByText('Transação atualizada.')).toBeVisible();
+
+    const saved = (await listTransactions(page.request, token)).find((t) => t.id === target.id);
+    expect(Number(saved.amount)).toBe(50);
+    expect(saved.category?.name).toBe('Transporte');
+  });
+
+  test('categoria, limite e conta fixa sem digitar', async () => {
+    const token = await tokenOf(page);
+    const auth = { headers: { Authorization: `Bearer ${token}` } };
+
+    // Categoria: nome pronto num toque
+    await page.goto('/categories');
+    await page.getByRole('button', { name: 'Nova categoria' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('radio', { name: 'Viagem' }).click();
+    await dialog.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    const categories = await (await page.request.get(`${API}/categories`, auth)).json();
+    const viagem = categories.find((c) => c.name === 'Viagem');
+    expect(viagem?.type).toBe('EXPENSE');
+
+    // Limite: valor redondo num toque
+    await page.goto('/month?aba=orcamento');
+    await page.getByRole('button', { name: 'Definir limite de Viagem' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Usar R\$\s?300,00$/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Salvar limite' }).click();
+    await expect(page.getByText('Limite salvo.')).toBeVisible();
+    const report = await (await page.request.get(`${API}/budgets`, auth)).json();
+    expect(Number(report.items.find((i) => i.categoryId === viagem.id)?.limit)).toBe(300);
+
+    // Conta fixa: nome pronto, valor no teclado do app e dia na grade
+    await page.goto('/month?aba=contas');
+    await page.getByRole('button', { name: 'Nova conta' }).click();
+    const bill = page.getByRole('dialog');
+    await bill.getByRole('radio', { name: 'Internet' }).click();
+    await bill.getByRole('button', { name: '9', exact: true }).click();
+    await bill.getByRole('button', { name: '9', exact: true }).click();
+    await bill.getByRole('button', { name: 'OK', exact: true }).click();
+    await bill.getByRole('radio', { name: 'Dia 10' }).click();
+    await bill.getByRole('button', { name: 'Salvar conta' }).click();
+    await expect(bill).toBeHidden();
+    const bills = await (await page.request.get(`${API}/bills`, auth)).json();
+    const internet = (bills.items || bills).find((b) => b.description === 'Internet');
+    expect(Number(internet?.amount)).toBe(99);
+    expect(internet?.dueDay).toBe(10);
+  });
+
   test('link sem a chave nunca salva sozinho: abre o cartão de conferir', async () => {
     const token = await tokenOf(page);
     const before = (await listTransactions(page.request, token)).length;
