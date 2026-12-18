@@ -37,7 +37,7 @@ const PROVIDERS = [
   ['Neon (Estados Unidos)', 'guarda o banco de dados com a sua conta e os seus registros.'],
   [
     'Google Gemini',
-    'escreve o resumo do mês com IA, só quando você pede. Recebe os totais do mês e os nomes das suas categorias. Nunca recebe descrições de lançamentos, seu nome ou seu e-mail. Pelos termos do Google, conteúdo enviado à versão gratuita da API pode ser usado para melhorar os serviços do Google; por isso só vão totais.',
+    'escreve o resumo do mês com IA, só quando você pede, e transforma em texto a voz gravada no iPhone e no iPad. Para o resumo, recebe os totais do mês e os nomes das suas categorias, nunca descrições de lançamentos, seu nome ou seu e-mail. Para a voz, recebe só o áudio da frase, sem nome ou e-mail. Pelos termos do Google, conteúdo enviado à versão gratuita da API pode ser usado para melhorar os serviços do Google.',
   ],
   ['Resend (Estados Unidos)', 'envia os e-mails do Finan+ (resumo semanal e redefinição de senha). Recebe seu e-mail, seu primeiro nome e o conteúdo da mensagem.'],
   [
@@ -87,6 +87,7 @@ function Privacy() {
             <li>Para saber se o app está sendo útil, contamos só em que dias você usa e quantos lançamentos faz, sem valores.</li>
             <li>Não pedimos senha de banco, número de cartão nem CPF.</li>
             <li>Prints de comprovante são lidos no seu celular e não saem dele.</li>
+            <li>No iPhone, a voz é gravada por alguns segundos e vai ao Google Gemini virar texto. O áudio não é guardado.</li>
             <li>Você exporta seus lançamentos ou apaga a conta inteira quando quiser, pela aba Mais.</li>
           </ul>
         </div>
@@ -127,9 +128,17 @@ function Privacy() {
             próprio site do Finan+ os arquivos do leitor, que ficam guardados no navegador para as próximas vezes.
           </p>
           <p>
-            Ao falar um gasto, o reconhecimento de voz é feito pelo navegador ou pelo sistema do seu aparelho. No
+            Ao falar um gasto no computador ou no Android, o reconhecimento de voz é feito pelo navegador. No
             Chrome e no Android, o áudio é processado pelo serviço de voz do Google, conforme a política de
-            privacidade do Google. O Finan+ recebe só o texto da frase e não guarda áudio.
+            privacidade do Google. O Finan+ recebe só o texto da frase.
+          </p>
+          <p id="voz">
+            No iPhone e no iPad, o Finan+ grava a sua fala por no máximo 15 segundos, desliga o microfone e envia
+            o áudio ao servidor do Finan+, que o repassa ao Google Gemini só para virar texto. O servidor não salva o
+            áudio: ele é descartado assim que o texto volta. Pelos termos do Google, conteúdo enviado à versão
+            gratuita da API do Gemini pode ser usado para melhorar os produtos do Google. Por isso o app avisa antes
+            do primeiro uso, e a recomendação é falar só o gasto, sem nomes ou outros dados pessoais. Se preferir,
+            registre pelos botões e pelo teclado do app, sem usar a voz.
           </p>
         </Section>
 

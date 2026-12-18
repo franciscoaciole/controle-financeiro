@@ -94,4 +94,7 @@ async function categoryByName(token, name) {
   return body.find((c) => c.name === name);
 }
 
-module.exports = { start, stop, resetDatabase, call, signUp, categoryByName, prisma };
+// Endereço do app de teste, para chamadas que não são JSON (ex.: áudio)
+const address = () => baseUrl;
+
+module.exports = { start, stop, resetDatabase, call, signUp, categoryByName, prisma, address };

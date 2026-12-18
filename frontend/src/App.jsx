@@ -19,6 +19,7 @@ const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazyPage(() => import('./pages/ResetPassword'));
 import Layout from './components/Layout';
 import Toaster from './components/Toaster';
+import VoiceNotice from './components/VoiceNotice';
 
 function PrivateRoute({ children }) {
   const { user } = useAuth();
@@ -87,6 +88,7 @@ function App() {
   return (
     <>
       <Toaster />
+      <VoiceNotice />
       <Routes>
         <Route
           path="/"
