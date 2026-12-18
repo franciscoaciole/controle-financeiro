@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRecorderSession, pickMimeType } from '../src/lib/voiceRecorder.js';
 
-const fast = { noSound: 60, silenceAfterSpeech: 40, max: 400, tick: 5 };
+const fast = { noSound: 60, silenceAfterSpeech: 40, max: 400, tick: 5, noMeter: 80, meterCheck: 30 };
+const QUIET = 0.001; // silêncio de verdade: o microfone sempre tem um pouco de ruído
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Peças falsas: microfone, gravador e medidor de volume controlado pelo teste
-function rig({ denied = false, levels = () => 0, upload = async () => 'gastei 25 no almoço' } = {}) {
+function rig({ denied = false, levels = () => QUIET, upload = async () => 'gastei 25 no almoço' } = {}) {
   const state = { tracksStopped: 0, ctxClosed: 0, uploads: [], level: levels };
   const track = { stop: () => (state.tracksStopped += 1) };
   const stream = { getTracks: () => [track] };
@@ -80,7 +81,7 @@ test('falou e parou: microfone solta na hora, o texto chega depois', async () =>
   let talking = true;
   let releaseUpload;
   const { deps, state } = rig({
-    levels: () => (talking ? 0.2 : 0),
+    levels: () => (talking ? 0.2 : QUIET),
     upload: () => new Promise((r) => (releaseUpload = r)),
   });
   const { ends, phases } = run(deps);
@@ -143,4 +144,34 @@ test('falou sem parar: o teto encerra e manda', async () => {
   await wait(90);
   assert.equal(state.tracksStopped, 1);
   assert.deepEqual(ends, [{ text: 'gastei 25 no almoço' }]);
+});
+
+test('iPhone com medidor mudo (só zeros): grava um pouco e manda mesmo assim', async () => {
+  const { deps, state } = rig({ levels: () => 0 });
+  const { ends } = run(deps);
+  await wait(60);
+  assert.equal(state.uploads.length, 0, 'ainda gravando');
+  await wait(80);
+  assert.equal(state.tracksStopped, 1);
+  assert.equal(state.uploads.length, 1);
+  assert.deepEqual(ends, [{ text: 'gastei 25 no almoço' }]);
+});
+
+test('usa o AudioContext criado no toque', async () => {
+  const { deps, state } = rig({ levels: () => 0.2 });
+  let created = 0;
+  const Ctx = deps.AudioContext;
+  const shared = new Ctx();
+  deps.AudioContext = class {
+    constructor() {
+      created += 1;
+    }
+  };
+  deps.audioContext = shared;
+  const { session } = run(deps);
+  await wait(20);
+  session.stop();
+  await wait(10);
+  assert.equal(created, 0);
+  assert.equal(state.ctxClosed, 1);
 });

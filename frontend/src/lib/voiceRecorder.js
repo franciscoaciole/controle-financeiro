@@ -11,6 +11,8 @@ export const RECORDER_TIMEOUTS = {
   noSound: 7000, // nenhuma fala em 7 s: desiste e explica
   silenceAfterSpeech: 1400, // falou e parou: encerra sozinho
   max: 15000, // teto de uma fala
+  noMeter: 7000, // sem medidor de volume confiável: grava isso e manda
+  meterCheck: 1200, // tempo para descobrir se o medidor funciona
   tick: 100, // de quanto em quanto tempo mede o volume
 };
 
@@ -30,7 +32,7 @@ export function canRecordVoice(env = globalThis) {
   return Boolean(env.navigator?.mediaDevices?.getUserMedia && env.MediaRecorder);
 }
 
-// deps: { getUserMedia, MediaRecorder, AudioContext?, upload(blob, signal) -> texto, setTimeout, clearTimeout }
+// deps: { getUserMedia, MediaRecorder, AudioContext?, audioContext? (já criado no toque), upload(blob, signal) -> texto, setTimeout, clearTimeout }
 // handlers: { onPhase('listening'|'transcribing'), onLevel?(0..1), onEnd({text}|{code,message?}|{silent}) }
 export function createRecorderSession(deps, handlers, timeouts = RECORDER_TIMEOUTS) {
   const { onPhase, onLevel, onEnd } = handlers;
@@ -133,30 +135,44 @@ export function createRecorderSession(deps, handlers, timeouts = RECORDER_TIMEOU
     }
   }
 
-  // Mede o volume para saber quando a pessoa começou e parou de falar
+  // Sem medidor confiável não dá para saber se falou: grava um pouco e manda.
+  // O servidor devolve vazio se não tiver fala, e aí o app avisa.
+  function meterUnavailable() {
+    heardSpeech = true;
+    timers.push(later(stop, timeouts.noMeter));
+  }
+
+  // Mede o volume para saber quando a pessoa começou e parou de falar.
+  // No iPhone o AudioContext pode nascer "suspenso" (fora do toque) e devolver
+  // só zeros: aí o medidor é ignorado, em vez de achar que ninguém falou.
   function startMeter() {
     const Ctx = deps.AudioContext;
-    if (!Ctx) {
-      // Sem medidor: considera que falou e encerra pelo teto ou pelo botão
-      heardSpeech = true;
-      return;
-    }
+    if (!Ctx && !deps.audioContext) return meterUnavailable();
     try {
-      audioCtx = new Ctx();
+      audioCtx = deps.audioContext || new Ctx();
       audioCtx.resume?.().catch(() => {});
       const source = audioCtx.createMediaStreamSource(stream);
       const analyser = audioCtx.createAnalyser();
       analyser.fftSize = 512;
       source.connect(analyser);
       const data = new Float32Array(analyser.fftSize);
+      let meterWorks = false;
       const measure = () => {
         if (done || stopping) return;
         analyser.getFloatTimeDomainData(data);
         let sum = 0;
-        for (const v of data) sum += v * v;
+        for (const v of data) {
+          sum += v * v;
+          if (v !== 0) meterWorks = true; // microfone de verdade sempre tem algum ruído
+        }
+        const now = Date.now();
+        if (!meterWorks) {
+          if (now - startedAt > timeouts.meterCheck) return meterUnavailable();
+          meterTimer = later(measure, timeouts.tick);
+          return;
+        }
         const level = Math.sqrt(sum / data.length);
         onLevel?.(Math.min(1, level * 8));
-        const now = Date.now();
         if (level > SPEECH_LEVEL) {
           heardSpeech = true;
           lastSpeechAt = now;
@@ -172,8 +188,9 @@ export function createRecorderSession(deps, handlers, timeouts = RECORDER_TIMEOU
       };
       meterTimer = later(measure, timeouts.tick);
     } catch {
-      heardSpeech = true; // medidor falhou: segue gravando até o teto ou o botão
+      meterUnavailable();
     }
+    return undefined;
   }
 
   async function start() {
