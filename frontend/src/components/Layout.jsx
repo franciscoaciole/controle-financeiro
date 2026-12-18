@@ -6,6 +6,9 @@ import { toggleHidden } from '../lib/privacy';
 import { shortcutFor } from '../lib/shortcuts';
 import { useHideValues } from '../hooks/useHideValues';
 import ShortcutsHelp from './ShortcutsHelp';
+import Avatar from './Avatar';
+import { useProfile } from '../hooks/useProfile';
+import { displayName } from '../lib/greeting';
 import QuickAddSheet from './QuickAddSheet';
 import { getTransactions } from '../services/transactions';
 import { getCategories } from '../services/categories';
@@ -179,7 +182,8 @@ function Layout({ children }) {
     document.title = pageLabel ? `${pageLabel} · Finan+` : 'Finan+';
   }, [pageLabel]);
 
-  const initial = user?.name?.charAt(0).toUpperCase();
+  const { profile } = useProfile();
+  const shownName = displayName(profile, user) || user?.name || '';
   const isDemo = Boolean(user?.demo);
 
   // Saindo da demo, a pessoa volta para a página inicial (ou vai criar a conta)
@@ -263,15 +267,16 @@ function Layout({ children }) {
               Atalhos do teclado
             </button>
           </div>
-          <div className="flex items-center gap-[10px] p-[10px] rounded-xl bg-panel border border-panel-border">
-            <div className="w-8 h-8 rounded-[9px] bg-[#232228] flex items-center justify-center font-display font-semibold text-xs text-accent flex-shrink-0">
-              {initial}
-            </div>
+          <Link
+            to="/perfil"
+            className="flex items-center gap-[10px] p-[10px] rounded-xl bg-panel border border-panel-border hover:border-accent/40 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          >
+            <Avatar name={shownName} version={profile?.avatarUpdatedAt} size={32} />
             <div className="min-w-0">
-              <p className="text-xs font-semibold truncate">{user?.name}</p>
-              <p className="text-[10.5px] text-muted">{isDemo ? 'Demonstração' : 'Conta pessoal'}</p>
+              <p className="text-xs font-semibold truncate">{shownName}</p>
+              <p className="text-[10.5px] text-muted">{isDemo ? 'Demonstração' : 'Seu perfil'}</p>
             </div>
-          </div>
+          </Link>
           <button
             onClick={handleLogout}
             className="flex items-center gap-2 px-[10px] py-2 rounded-lg text-[12.5px] text-muted hover:text-neg transition"
@@ -311,13 +316,11 @@ function Layout({ children }) {
           <div className="flex items-center gap-1">
             <PrivacyButton className="w-11 h-11 justify-center" />
             <Link
-              to="/more"
-              aria-label="Conta e ajustes"
-              className="w-11 h-11 flex items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+              to="/perfil"
+              aria-label="Seu perfil"
+              className="w-11 h-11 flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             >
-              <span className="w-8 h-8 rounded-[9px] bg-panel-strong flex items-center justify-center font-display font-semibold text-xs text-accent">
-                {initial}
-              </span>
+              <Avatar name={shownName} version={profile?.avatarUpdatedAt} size={32} />
             </Link>
           </div>
         </header>
