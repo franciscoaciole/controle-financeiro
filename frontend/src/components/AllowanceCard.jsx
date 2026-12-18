@@ -115,7 +115,9 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
 
         {!monthInRed && (
           <p className="text-muted text-[13.5px] mt-3 money">
-            de {formatCurrency(result.perDay)} por dia · {result.daysLeft === 1 ? 'último dia' : `faltam ${result.daysLeft} dias`}
+            {/* Sem gasto hoje o número grande já é o valor do dia: não repete */}
+            {result.spentToday > 0 ? `de ${formatCurrency(result.perDay)} por dia · ` : ''}
+            {result.daysLeft === 1 ? 'último dia do mês' : `faltam ${result.daysLeft} dias no mês`}
           </p>
         )}
 
@@ -133,8 +135,14 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
             </div>
             {/* A barra sozinha não diz o que mede: a legenda dá a conta em reais */}
             <p className="flex justify-between gap-3 text-[11.5px] text-muted mt-2 money">
-              <span>Gasto hoje: {formatCurrency(result.spentToday)}</span>
-              <span>{Math.round(usedShare * 100)}% do dia</span>
+              {result.spentToday > 0 ? (
+                <>
+                  <span>Gasto hoje: {formatCurrency(result.spentToday)}</span>
+                  <span>{Math.round(usedShare * 100)}% do dia</span>
+                </>
+              ) : (
+                <span>Nada gasto hoje</span>
+              )}
             </p>
           </div>
         )}

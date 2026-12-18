@@ -77,7 +77,8 @@ function TransactionList({ transactions, onEdit, onDelete }) {
               <h3 className="text-[11.5px] font-semibold text-muted first-letter:uppercase">
                 {dayLabel(group.key)}
               </h3>
-              <DayNet value={group.net} />
+              {/* Com um lançamento só, o total do dia repete o valor da linha */}
+              {group.items.length > 1 && <DayNet value={group.net} />}
             </div>
             <ul>
               {group.items.map((t) => (
@@ -128,7 +129,7 @@ function TransactionList({ transactions, onEdit, onDelete }) {
                   {dayLabel(group.key)}
                 </th>
                 <td className="pt-5 pb-2 text-right">
-                  <DayNet value={group.net} />
+                  {group.items.length > 1 && <DayNet value={group.net} />}
                 </td>
                 {hasActions && <td />}
               </tr>

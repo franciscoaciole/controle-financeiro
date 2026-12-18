@@ -333,7 +333,8 @@ function Transactions() {
         </button>
       </div>
 
-      <div className="bg-panel border border-panel-border rounded-[18px] backdrop-blur-xl p-4 md:p-6">
+      {/* No celular a lista vai direto na página: caixa dentro de caixa só tira espaço */}
+      <div className="md:bg-panel md:border md:border-panel-border md:rounded-[18px] md:backdrop-blur-xl md:p-6">
         {/* Navegação por mês + totais do período */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between mb-5">
           <div className="flex items-center gap-1">
