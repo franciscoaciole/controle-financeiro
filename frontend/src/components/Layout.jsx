@@ -67,7 +67,7 @@ function Layout({ children }) {
     { to: '/dashboard', label: 'Hoje', icon: House },
     { to: '/transactions', label: 'Extrato', icon: Receipt },
     { to: '/month', label: 'Mês', icon: ChartColumn },
-    { to: '/more', label: 'Mais', icon: Ellipsis, also: ['/categories'] },
+    { to: '/more', label: 'Mais', icon: Ellipsis, also: ['/categories', '/perfil'] },
   ];
   const isActiveItem = (item) => location.pathname === item.to || item.also?.includes(location.pathname);
 
@@ -177,7 +177,7 @@ function Layout({ children }) {
 
   // Título da aba por página: ajuda no histórico, nas abas e em leitores de tela
   const pageLabel =
-    location.pathname === '/categories' ? 'Categorias' : navItems.find(isActiveItem)?.label;
+    location.pathname === '/categories' ? 'Categorias' : location.pathname === '/perfil' ? 'Perfil' : navItems.find(isActiveItem)?.label;
   useEffect(() => {
     document.title = pageLabel ? `${pageLabel} · Finan+` : 'Finan+';
   }, [pageLabel]);
