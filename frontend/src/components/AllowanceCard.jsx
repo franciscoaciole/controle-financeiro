@@ -21,7 +21,9 @@ function amountOnly(value) {
 // O número do dia é o primeiro que a pessoa vê ao abrir o app:
 // diz quanto ainda dá para gastar hoje sem apertar o resto do mês.
 // pendingBills: total das contas fixas que ainda vão vencer (null enquanto carrega)
-function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
+// cycle: ciclo do pagamento (lib/payCycle.js) ou null para contar pelo mês.
+// nextPay: "ter, 5 de jan" ou "amanhã". saved: guardado na meta neste período.
+function AllowanceCard({ transactions, pendingBills, onAddIncome, cycle = null, nextPay = '', saved = 0 }) {
   const [showHow, setShowHow] = useState(false);
 
   if (pendingBills === null) {
@@ -35,8 +37,11 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
   }
 
   const today = todayLocal();
-  const result = dailyAllowance({ transactions, pendingBills, today });
+  const byCycle = Boolean(cycle && cycle.mode !== 'MONTH');
+  const result = dailyAllowance({ transactions, pendingBills, today, cycle: byCycle ? cycle : null, saved });
   const monthLabel = new Date().toLocaleDateString('pt-BR', { month: 'long' });
+  // Como a tela chama o período: "o mês" ou "até o pagamento"
+  const period = byCycle ? 'até o pagamento' : `de ${monthLabel}`;
 
   const label = (
     <p id="allowance-title" className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted mb-3.5">
@@ -44,8 +49,10 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
     </p>
   );
 
-  // Sem receita no mês, zero assustaria: pede a receita
-  if (result.status === 'no-income') {
+  // Sem receita no período, zero assustaria: pede a receita.
+  // No dia do pagamento, a pergunta é se o salário já entrou.
+  if (result.status === 'no-income' || result.status === 'payday') {
+    const payday = result.status === 'payday';
     return (
       <section
         aria-labelledby="allowance-title"
@@ -54,10 +61,12 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
         <div className="p-5 md:p-[24px_26px]">
           {label}
           <p className="font-display text-[24px] md:text-[28px] font-medium tracking-tight leading-tight">
-            Quanto entrou em {monthLabel}?
+            {payday ? 'Seu pagamento cai hoje. Já entrou?' : byCycle ? 'Quanto entrou neste pagamento?' : `Quanto entrou em ${monthLabel}?`}
           </p>
           <p className="text-muted text-[13px] mt-2 max-w-[420px]">
-            Lance sua receita do mês e eu calculo quanto dá para gastar por dia até o fim do mês.
+            {byCycle
+              ? `Lance o que entrou e eu divido por dia até o próximo pagamento (${nextPay}).`
+              : 'Lance sua receita do mês e eu calculo quanto dá para gastar por dia até o fim do mês.'}
           </p>
         </div>
         <button
@@ -66,7 +75,7 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
           className="w-full min-h-[52px] border-t border-panel-border bg-lime text-bg text-[14px] font-semibold flex items-center justify-center gap-2 transition active:opacity-85"
         >
           <Plus size={17} aria-hidden="true" />
-          Lançar receita do mês
+          {byCycle ? 'Lançar o que entrou' : 'Lançar receita do mês'}
         </button>
       </section>
     );
@@ -79,7 +88,7 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
 
   let detail = null;
   if (monthInRed) {
-    detail = `As saídas e contas de ${monthLabel} já passam das receitas em ${formatCurrency(
+    detail = `As saídas e contas ${period} já passam das receitas em ${formatCurrency(
       -result.monthLeft
     )}. Segure o que der até entrar mais dinheiro.`;
   } else if (result.leftToday < 0) {
@@ -100,7 +109,7 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
 
         {monthInRed ? (
           <p className="value-pop font-display text-[30px] md:text-[36px] font-medium tracking-tight leading-none text-neg" aria-live="polite">
-            Mês no vermelho
+            {byCycle ? 'No vermelho até o pagamento' : 'Mês no vermelho'}
           </p>
         ) : (
           <p
@@ -117,7 +126,13 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
           <p className="text-muted text-[13.5px] mt-3 money">
             {/* Sem gasto hoje o número grande já é o valor do dia: não repete */}
             {result.spentToday > 0 ? `de ${formatCurrency(result.perDay)} por dia · ` : ''}
-            {result.daysLeft === 1 ? 'último dia do mês' : `faltam ${result.daysLeft} dias no mês`}
+            {byCycle
+              ? result.daysLeft === 1
+                ? 'pagamento amanhã'
+                : `faltam ${result.daysLeft} dias até o pagamento (${nextPay})`
+              : result.daysLeft === 1
+                ? 'último dia do mês'
+                : `faltam ${result.daysLeft} dias no mês`}
           </p>
         )}
 
@@ -158,10 +173,15 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
         </button>
         {showHow && (
           <p className="text-[12.5px] text-muted mt-3 max-w-[520px] money">
-            Receitas de {monthLabel} ({formatCurrency(result.income)}), menos o que já saiu e as contas
-            fixas que ainda vão vencer ({formatCurrency(result.pendingBills)}), dividido pelos{' '}
-            {result.daysLeft} {result.daysLeft === 1 ? 'dia que falta' : 'dias que faltam'}, contando
-            hoje. Uso só o que entrou no mês, para a sua reserva não parecer dinheiro livre.
+            {byCycle ? 'O que entrou desde o último pagamento' : `Receitas de ${monthLabel}`} (
+            {formatCurrency(result.income)}), menos o que já saiu
+            {result.saved > 0 ? `, o que você guardou na meta (${formatCurrency(result.saved)})` : ''} e as contas
+            fixas que vencem {byCycle ? 'antes do próximo pagamento' : 'até o fim do mês'} (
+            {formatCurrency(result.pendingBills)}), dividido pelos {result.daysLeft}{' '}
+            {result.daysLeft === 1 ? 'dia que falta' : 'dias que faltam'}, contando hoje.{' '}
+            {byCycle
+              ? 'Salário que entra até 3 dias antes do pagamento já conta para o próximo período.'
+              : 'Uso só o que entrou no mês, para a sua reserva não parecer dinheiro livre.'}
           </p>
         )}
       </div>

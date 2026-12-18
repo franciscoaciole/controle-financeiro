@@ -6,6 +6,7 @@ import { parseMonth, currentMonthKey, buildMonthStats, buildSummaryText } from '
 import { buildBudgetReport } from './budgets.js';
 import { buildBillsOverview, nextOccurrence, demoToday } from './bills.js';
 import { buildDigest } from './digest.js';
+import { handleProfileRequest } from './profile.js';
 
 const MAX_IMPORT = 500;
 const MAX_AMOUNT = 99999999.99;
@@ -563,6 +564,10 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
     const result = monthInsight(db, body, now);
     return { ...result, db };
   }
+
+  // ---- Perfil e metas ----
+  const profileResult = handleProfileRequest(db, { method, path, body, params: request.params }, now);
+  if (profileResult) return profileResult;
 
   return fail(404, 'Rota não disponível na demonstração.', db);
 }
