@@ -50,6 +50,9 @@ const PROVIDERS = [
 function Privacy() {
   useEffect(() => {
     document.title = 'Política de privacidade · Finan+';
+    // Link para uma parte (ex.: /privacidade#premium): rola até ela
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
   }, []);
 
   return (
@@ -81,6 +84,7 @@ function Privacy() {
           <ul className="mt-3 flex flex-col gap-2 text-[15px] leading-relaxed text-text/85 list-disc pl-5 marker:text-lime">
             <li>O Finan+ guarda só o que você registra nele e o necessário para a sua conta funcionar.</li>
             <li>Não vendemos dados, não mostramos anúncios e não usamos ferramentas de rastreamento.</li>
+            <li>Para saber se o app está sendo útil, contamos só em que dias você usa e quantos lançamentos faz, sem valores.</li>
             <li>Não pedimos senha de banco, número de cartão nem CPF.</li>
             <li>Prints de comprovante são lidos no seu celular e não saem dele.</li>
             <li>Você exporta seus lançamentos ou apaga a conta inteira quando quiser, pela aba Mais.</li>
@@ -101,6 +105,8 @@ function Privacy() {
               ['Conta', 'nome, e-mail e senha. A senha é guardada só como hash (bcrypt): nem nós conseguimos lê-la.'],
               ['O que você registra', 'lançamentos (descrição, valor, data e categoria), categorias, limites por categoria e contas fixas com os meses pagos.'],
               ['Preferências', 'se você quer receber o resumo semanal por e-mail e em quais semanas ele foi enviado.'],
+              ['Uso do app', 'os dias em que você usou o app e quantos lançamentos fez à mão em cada dia. Só a contagem: nenhum valor, descrição ou categoria entra aqui. É medido no próprio servidor do Finan+, sem ferramenta de terceiros, e serve para saber se o app está sendo útil.'],
+              ['Lista do Premium', 'se você tocou em "Quero ser avisado" e quando. O aviso vai para o e-mail da sua conta.'],
               ['Segurança da conta', 'um número de versão da sessão, que permite desconectar todos os aparelhos, e os pedidos de redefinição de senha (guardados só como hash, valem 30 minutos e uma única vez).'],
               ['Dados técnicos', 'endereço IP e o e-mail digitado no login ou no pedido de senha nova, usados só para limitar tentativas repetidas. Ficam na memória do servidor por no máximo 1 hora. O provedor do servidor também guarda registros técnicos de funcionamento e erros por tempo limitado.'],
             ]}
@@ -127,6 +133,15 @@ function Privacy() {
           </p>
         </Section>
 
+        <Section id="premium" title="Lista do Premium">
+          <p>
+            O Premium ainda não existe e nada é cobrado. Em Mais &gt; Premium em breve, você pode tocar em "Quero ser
+            avisado": o Finan+ guarda só que você entrou na lista e quando. Quando o Premium abrir, você recebe um aviso
+            no e-mail da sua conta. Para sair, toque em "Sair da lista" no mesmo lugar: o registro é apagado na hora.
+            Excluir a conta também apaga.
+          </p>
+        </Section>
+
         <Section id="aparelho" title="O que fica no seu aparelho">
           <p>
             O Finan+ não usa cookies. No armazenamento do navegador ficam: o token da sua sessão (vale 30 dias e é renovado enquanto você usa o app, até um ano depois de entrar), seu
@@ -142,6 +157,8 @@ function Privacy() {
               ['Para o app funcionar', 'conta, lançamentos, limites, contas fixas e o resumo com IA que você pede. Base: execução de contrato (LGPD, art. 7º, V).'],
               ['Para proteger a conta', 'limite de tentativas de login, bloqueio de senhas vazadas e registros técnicos. Base: legítimo interesse (art. 7º, IX).'],
               ['Resumo semanal por e-mail', 'só se você ligar. Base: consentimento (art. 7º, I), que você retira quando quiser.'],
+              ['Melhorar o app', 'contagem de dias de uso e de lançamentos, vista só por quem cuida do Finan+ e sempre sem identificar a pessoa. Base: legítimo interesse (art. 7º, IX).'],
+              ['Aviso do Premium', 'só se você entrar na lista. Base: consentimento (art. 7º, I). Nada é cobrado por estar na lista.'],
             ]}
           />
           <p>Os dados não são usados para publicidade, perfilamento de crédito nem vendidos a ninguém.</p>
@@ -173,7 +190,7 @@ function Privacy() {
               ['Ver e corrigir seus dados', 'tudo o que você registrou aparece no app e pode ser editado.'],
               ['Levar seus dados', 'Mais > Exportar transações gera um arquivo CSV.'],
               ['Apagar tudo', 'Mais > Excluir conta apaga a conta e todos os registros de uma vez.'],
-              ['Retirar o consentimento', 'desligue o resumo semanal em Mais ou pelo link "Parar de receber" no e-mail.'],
+              ['Retirar o consentimento', 'desligue o resumo semanal em Mais ou pelo link "Parar de receber" no e-mail, e saia da lista do Premium em Mais > Premium em breve.'],
               ['Outros pedidos', 'confirmação, informação sobre compartilhamento ou revisão: fale com a gente pelo contato abaixo.'],
             ]}
           />

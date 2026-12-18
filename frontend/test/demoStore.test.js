@@ -206,3 +206,16 @@ test('resumo traz entradas e saídas do dia e os meses com lançamento', () => {
   assert.equal(typeof last.income, 'number');
   assert.equal(typeof last.expense, 'number');
 });
+
+test('lista do Premium na demo: entra, não duplica a data e sai; números nunca aparecem', () => {
+  let res = handleDemoRequest(null, { method: 'get', url: '/premium' }, NOW);
+  assert.deepEqual(res.data, { onWaitlist: false, joinedAt: null, canSeeNumbers: false });
+  res = handleDemoRequest(res.db, { method: 'post', url: '/premium/waitlist' }, NOW);
+  assert.equal(res.data.onWaitlist, true);
+  const joinedAt = res.data.joinedAt;
+  res = handleDemoRequest(res.db, { method: 'post', url: '/premium/waitlist' }, new Date(2026, 11, 17));
+  assert.equal(res.data.joinedAt, joinedAt);
+  res = handleDemoRequest(res.db, { method: 'delete', url: '/premium/waitlist' }, NOW);
+  assert.equal(res.data.onWaitlist, false);
+  assert.equal(handleDemoRequest(res.db, { method: 'get', url: '/admin/metrics' }, NOW).status, 404);
+});

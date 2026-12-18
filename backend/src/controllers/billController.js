@@ -1,4 +1,5 @@
 const prisma = require('../lib/prisma');
+const { recordEntry } = require('../lib/usage');
 const {
   parseBill,
   parseAmount,
@@ -156,6 +157,7 @@ async function pay(req, res) {
       return { payment, transaction };
     });
 
+    recordEntry(userId); // só a contagem do dia, sem await
     return res.status(201).json(result);
   } catch (error) {
     // (billId, month) é único: o segundo pagamento do mesmo mês é recusado pelo banco

@@ -6,6 +6,7 @@ const {
 } = require('../lib/validators');
 const { parseMonth } = require('../lib/monthSummary');
 const { input, firstError } = require('../lib/contracts');
+const { recordEntry } = require('../lib/usage');
 
 const LIMIT_ERROR = {
   error: `Limite de ${MAX_TRANSACTIONS_PER_USER.toLocaleString('pt-BR')} transações por conta atingido. Exclua lançamentos antigos para continuar.`,
@@ -51,6 +52,7 @@ async function create(req, res) {
       },
     });
 
+    recordEntry(userId); // só a contagem do dia, sem await
     return res.status(201).json(transaction);
   } catch (error) {
     console.error(error);

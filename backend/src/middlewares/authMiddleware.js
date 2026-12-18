@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const prisma = require('../lib/prisma');
 const { signSession, shouldRenew, sessionStart, RENEW_HEADER } = require('../lib/session');
+const { recordActive } = require('../lib/usage');
 
 // Confere o token e, depois, se ele ainda vale no banco.
 // JWT sozinho não tem como ser "desligado" antes de vencer (30 dias). Por isso
@@ -65,6 +66,9 @@ async function authMiddleware(req, res, next) {
   }
 
   req.userId = decoded.userId; // injeta o userId na requisição
+  // Marca o dia como ativo (uma gravação por dia). Sem await: medir uso nunca
+  // atrasa nem derruba a requisição.
+  recordActive(decoded.userId);
   return next(); // libera a passagem pra próxima função (o controller)
 }
 

@@ -27,6 +27,8 @@ model User {
   bills        Bill[]
   digestLogs   DigestLog[]
   passwordResets PasswordReset[]
+  usageDays      UsageDay[]
+  premiumWaitlist PremiumWaitlist?
 }
 
 model Category {
@@ -156,4 +158,28 @@ model PasswordReset {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// Medição de uso (sem ferramenta de terceiros): um registro por pessoa por dia
+// em que ela usou o app. Guarda só a contagem de lançamentos feitos à mão no
+// dia, nunca valor, descrição ou categoria. Serve para ver se os testadores
+// voltam (retenção D1/D7/D30). Apagar a conta apaga junto (cascade).
+model UsageDay {
+  id      String @id @default(uuid())
+  userId  String
+  // Dia de calendário no fuso do app, no formato AAAA-MM-DD
+  day     String
+  entries Int    @default(0)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@index([day])
+}
+
+// Lista de espera do Premium: quem tocou em "Quero ser avisado" (consentimento).
+// O aviso vai para o e-mail da própria conta. Sair da lista apaga a linha.
+model PremiumWaitlist {
+  userId    String   @id
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
