@@ -41,3 +41,13 @@ export function nextBill(items = []) {
   open.sort((a, b) => a.daysUntil - b.daysUntil);
   return open[0] ?? null;
 }
+
+// Quanto de contas fixas ainda falta pagar antes do próximo pagamento (endKey,
+// AAAA-MM-DD, fora). O servidor manda só o próximo vencimento ainda não pago
+// de cada conta, que é justamente o que o dinheiro deste ciclo precisa cobrir.
+export function pendingBefore(items = [], endKey) {
+  const total = items
+    .filter((i) => i.active && i.status !== 'paused' && i.dueDate < endKey)
+    .reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
+  return Math.round(total * 100) / 100;
+}
