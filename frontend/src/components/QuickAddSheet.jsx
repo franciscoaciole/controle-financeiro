@@ -256,12 +256,15 @@ function QuickAddSheet({
 
   function press(key) {
     tap();
+    // Tocou no teclado enquanto ouvia: larga a voz e segue no teclado
+    if (speech.listening) speech.cancel();
     speech.setError('');
     setAmountText((t) => pressKey(t, key));
   }
 
   function pickAmount(value) {
     tap();
+    if (speech.listening) speech.cancel();
     setAmountText(textFromAmount(value));
     setStep(categoryId ? 'confirm' : 'category');
   }
