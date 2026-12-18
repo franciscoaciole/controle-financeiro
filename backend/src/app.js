@@ -15,6 +15,7 @@ const accountRoutes = require('./routes/accountRoutes');
 const premiumRoutes = require('./routes/premiumRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const voiceRoutes = require('./routes/voiceRoutes');
+const goalRoutes = require('./routes/goalRoutes');
 
 // Monta o app sem abrir a porta: o server.js liga o servidor e os testes de
 // integração sobem o mesmo app numa porta qualquer, contra um Postgres de verdade.
@@ -84,6 +85,7 @@ app.use('/account', apiLimiter, accountRoutes);
 app.use('/premium', apiLimiter, premiumRoutes);
 app.use('/admin', apiLimiter, adminRoutes);
 app.use('/voice', apiLimiter, voiceRoutes);
+app.use('/goals', apiLimiter, goalRoutes);
 
 // Rota leve só para manter o servidor acordado (não toca no banco)
 app.get('/ping', (req, res) => {
