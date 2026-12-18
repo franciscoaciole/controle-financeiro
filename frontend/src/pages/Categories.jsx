@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Pencil, Trash2, TrendingUp, TrendingDown } from 'lucide-react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import {
   getCategories,
   createCategory,
@@ -10,6 +10,7 @@ import CategoryModal from '../components/CategoryModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { CategoriesSkeleton } from '../components/Skeleton';
 import { showToast, getErrorMessage } from '../lib/toast';
+import { CategoryIcon } from '../lib/categoryIcons';
 
 function Categories() {
   const [categories, setCategories] = useState([]);
@@ -126,27 +127,24 @@ function Categories() {
                       : 'bg-neg/15 text-neg'
                   }`}
                 >
-                  {cat.type === 'INCOME' ? (
-                    <TrendingUp size={16} />
-                  ) : (
-                    <TrendingDown size={16} />
-                  )}
+                  {/* Mesmo ícone da grade de categorias; a cor já diz se é receita ou despesa */}
+                  <CategoryIcon name={cat.name} type={cat.type} size={16} aria-hidden="true" />
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex -mr-2 -mt-2">
                   <button
                     onClick={() => openEditModal(cat)}
                     aria-label={`Editar ${cat.name}`}
-                    className="text-muted hover:text-text p-1 -m-1"
+                    className="h-10 w-10 flex items-center justify-center rounded-[10px] text-muted hover:text-text active:bg-panel-strong"
                   >
-                    <Pencil size={13} />
+                    <Pencil size={15} aria-hidden="true" />
                   </button>
                   <button
                     onClick={() => setDeleting(cat)}
                     aria-label={`Excluir ${cat.name}`}
-                    className="text-muted hover:text-neg p-1 -m-1"
+                    className="h-10 w-10 flex items-center justify-center rounded-[10px] text-muted hover:text-neg active:bg-panel-strong"
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={15} aria-hidden="true" />
                   </button>
                 </div>
               </div>

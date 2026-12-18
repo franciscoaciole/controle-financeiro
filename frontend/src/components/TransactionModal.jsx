@@ -38,10 +38,13 @@ function TransactionForm({ onClose, onSave, onDelete, categories, transactions =
   const amount = amountFromText(amountText);
   const category = categories.find((c) => c.id === categoryId);
   const ranked = useMemo(() => rankCategories(categories, transactions, type), [categories, transactions, type]);
-  const suggestions = useMemo(
-    () => descriptionSuggestions(transactions, { categoryId, exclude: [category?.name] }),
-    [transactions, categoryId, category?.name],
-  );
+  // Na edição, a descrição original continua como opção, mesmo depois de trocar
+  const originalDescription = transaction?.description?.trim() || '';
+  const suggestions = useMemo(() => {
+    const list = descriptionSuggestions(transactions, { categoryId, exclude: [category?.name] });
+    if (originalDescription && !list.includes(originalDescription)) list.unshift(originalDescription);
+    return list;
+  }, [transactions, categoryId, category?.name, originalDescription]);
   const ready = amount > 0 && Boolean(category);
 
   function toggle(row) {

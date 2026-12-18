@@ -13,6 +13,8 @@ import {
 test('frase falada vira texto de campo limpo', () => {
   assert.equal(spokenText('  netflix   da família. '), 'Netflix da família');
   assert.equal(spokenText('academia!'), 'Academia');
+  assert.equal(spokenText('iFood'), 'iFood');
+  assert.equal(spokenText('uber eats'), 'Uber eats');
   assert.equal(spokenText('   '), '');
   assert.equal(spokenText(null), '');
   assert.equal(spokenText('abcdefghij', 5), 'Abcde');

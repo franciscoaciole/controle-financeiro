@@ -4,7 +4,7 @@ import { normalize } from './categorySuggestion.js';
 
 // Frase falada vira texto de campo: sem espaço sobrando, sem ponto final,
 // primeira letra maiúscula e no máximo maxLength letras.
-// "  netflix da família. " -> "Netflix da família"
+// "  netflix da família. " -> "Netflix da família"; "iFood" continua "iFood"
 export function spokenText(text, maxLength = 100) {
   const clean = String(text || '')
     .replace(/\s+/g, ' ')
@@ -12,7 +12,10 @@ export function spokenText(text, maxLength = 100) {
     .replace(/[.!?…]+$/, '')
     .trim();
   if (!clean) return '';
-  return (clean.charAt(0).toLocaleUpperCase('pt-BR') + clean.slice(1)).slice(0, maxLength).trim();
+  // Marca escrita com maiúscula no meio ("iFood", "eBay") fica como está
+  const keep = /^\p{Ll}\p{Lu}/u.test(clean);
+  const out = keep ? clean : clean.charAt(0).toLocaleUpperCase('pt-BR') + clean.slice(1);
+  return out.slice(0, maxLength).trim();
 }
 
 function sameText(a, b) {

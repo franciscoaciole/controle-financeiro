@@ -5,7 +5,7 @@ const CATEGORY_KEYWORDS = {
   'Alimentação': ['mercado', 'supermercado', 'ifood', 'restaurante', 'padaria', 'lanche', 'comida', 'almoco', 'almoço', 'jantar'],
   'Transporte': ['uber', '99', 'gasolina', 'combustivel', 'combustível', 'onibus', 'ônibus', 'metro', 'metrô', 'estacionamento'],
   'Moradia': ['aluguel', 'condominio', 'condomínio', 'luz', 'energia', 'agua', 'água', 'internet', 'gas', 'gás'],
-  'Saúde': ['farmacia', 'farmácia', 'remedio', 'remédio', 'consulta', 'medico', 'médico', 'plano de saude', 'dentista'],
+  'Saúde': ['farmacia', 'farmácia', 'remedio', 'remédio', 'consulta', 'medico', 'médico', 'plano de saude', 'dentista', 'academia', 'smart fit', 'smartfit'],
   // Assinaturas = o que cobra todo mês sozinho; Lazer = saídas e diversão avulsa
   'Assinaturas': ['netflix', 'spotify', 'streaming', 'assinatura', 'prime video', 'disney', 'youtube premium', 'icloud'],
   'Entretenimento': ['netflix', 'spotify', 'streaming', 'cinema', 'show', 'jogo', 'game'],

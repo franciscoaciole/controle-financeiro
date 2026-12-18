@@ -409,49 +409,52 @@ function Transactions() {
 
         {/* Busca e filtros */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-2 pb-4 border-b border-panel-border">
-          <div className="relative flex-1 sm:max-w-sm">
-            <Search
-              size={14}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
-              aria-hidden="true"
-            />
-            <label htmlFor="transaction-search" className="sr-only">
-              Buscar pela descrição
-            </label>
-            <input
-              id="transaction-search"
-              ref={searchRef}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  setQuery('');
-                  e.currentTarget.blur();
-                }
-              }}
-              placeholder={searchSpeech.listening ? searchSpeech.interim || 'Ouvindo…' : 'Buscar pela descrição'}
-              maxLength={100}
-              className="w-full bg-panel-strong border border-panel-border rounded-[10px] pl-9 pr-12 py-2.5 text-[12.5px] text-text placeholder:text-muted outline-none transition focus:border-accent/60"
-            />
-            {canSpeakSearch && (
-              <button
-                type="button"
-                onClick={() => (searchSpeech.listening ? searchSpeech.stop() : searchSpeech.start())}
-                aria-pressed={searchSpeech.listening}
-                aria-label={searchSpeech.listening ? 'Parar de ouvir' : 'Buscar falando'}
-                className={`md:hidden absolute right-0 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center rounded-[10px] text-accent ${
-                  searchSpeech.listening ? 'mic-pulse' : ''
-                }`}
-              >
-                {searchSpeech.listening ? <Square size={14} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
-              </button>
-            )}
-            {!searching && (
-              <kbd className="hidden md:block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-2 border border-panel-border rounded px-1.5 py-0.5">
-                B
-              </kbd>
-            )}
+          <div className="flex-1 sm:max-w-sm">
+            <div className="relative">
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
+                aria-hidden="true"
+              />
+              <label htmlFor="transaction-search" className="sr-only">
+                Buscar pela descrição
+              </label>
+              <input
+                id="transaction-search"
+                ref={searchRef}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setQuery('');
+                    e.currentTarget.blur();
+                  }
+                }}
+                placeholder={searchSpeech.listening ? searchSpeech.interim || 'Ouvindo…' : 'Buscar pela descrição'}
+                maxLength={100}
+                className="w-full bg-panel-strong border border-panel-border rounded-[10px] pl-9 pr-12 py-2.5 text-[12.5px] text-text placeholder:text-muted outline-none transition focus:border-accent/60"
+              />
+              {canSpeakSearch && (
+                <button
+                  type="button"
+                  onClick={() => (searchSpeech.listening ? searchSpeech.stop() : searchSpeech.start())}
+                  aria-pressed={searchSpeech.listening}
+                  aria-label={searchSpeech.listening ? 'Parar de ouvir' : 'Buscar falando'}
+                  className={`md:hidden absolute right-0 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center rounded-[10px] text-accent ${
+                    searchSpeech.listening ? 'mic-pulse' : ''
+                  }`}
+                >
+                  {searchSpeech.listening ? <Square size={14} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
+                </button>
+              )}
+              {!searching && (
+                <kbd className="hidden md:block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-2 border border-panel-border rounded px-1.5 py-0.5">
+                  B
+                </kbd>
+              )}
+            </div>
+            {/* Aviso fora da caixa: dentro dela empurrava a lupa e o microfone */}
             {searchSpeech.error && !searchSpeech.listening && (
               <p role="alert" className="mt-1.5 text-[11.5px] text-warn">
                 {searchSpeech.error}
