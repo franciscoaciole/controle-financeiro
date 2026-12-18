@@ -10,6 +10,20 @@ import {
   Smile,
   PawPrint,
   Repeat,
+  GraduationCap,
+  Plane,
+  Shirt,
+  Sparkles,
+  Gift,
+  Baby,
+  ReceiptText,
+  CreditCard,
+  HandHeart,
+  Briefcase,
+  Store,
+  TrendingUp,
+  HandCoins,
+  Building2,
 } from 'lucide-react';
 
 const icons = {
@@ -23,6 +37,23 @@ const icons = {
   Entretenimento: Tv, // contas antigas ainda podem ter
   Lazer: Smile,
   Pets: PawPrint,
+  // Nomes prontos da tela de nova categoria
+  Mercado: ShoppingCart,
+  Educação: GraduationCap,
+  Viagem: Plane,
+  Vestuário: Shirt,
+  Beleza: Sparkles,
+  Presentes: Gift,
+  Presente: Gift,
+  Filhos: Baby,
+  Contas: ReceiptText,
+  'Cartão de crédito': CreditCard,
+  Doações: HandHeart,
+  Freelance: Briefcase,
+  Vendas: Store,
+  Investimentos: TrendingUp,
+  Reembolso: HandCoins,
+  'Aluguel recebido': Building2,
 };
 
 export function getCategoryIcon(name) {

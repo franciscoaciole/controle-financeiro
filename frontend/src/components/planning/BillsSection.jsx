@@ -197,6 +197,7 @@ function BillsSection({ compact = false } = {}) {
         isOpen={!!modal}
         bill={modal?.bill}
         categories={categories}
+        bills={items}
         onClose={() => setModal(null)}
         onSave={handleSave}
         onDelete={handleDelete}

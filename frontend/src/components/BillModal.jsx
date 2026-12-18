@@ -1,9 +1,16 @@
 import { useState } from 'react';
+import { Check } from 'lucide-react';
 import Modal from './Modal';
-
-const inputClass =
-  'w-full bg-panel-strong border border-panel-border rounded-[10px] px-4 py-3 text-[13px] text-text placeholder:text-muted outline-none transition focus:border-accent/60';
-const numberClass = `${inputClass} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`;
+import AmountPad from './inputs/AmountPad';
+import ChoiceGrid from './inputs/ChoiceGrid';
+import DayGrid from './inputs/DayGrid';
+import EditRow from './inputs/EditRow';
+import SpokenText from './inputs/SpokenText';
+import Switch from './inputs/Switch';
+import { suggestCategory } from '../lib/categorySuggestion';
+import { formatCurrency } from '../lib/format';
+import { amountFromText, textFromAmount } from '../lib/quickAdd';
+import { billPresets } from '../lib/tapInputs';
 
 // Cadastro e edição de conta fixa (aluguel, internet, assinatura)
 function BillModal({ isOpen, ...props }) {
@@ -11,16 +18,61 @@ function BillModal({ isOpen, ...props }) {
   return <BillForm key={props.bill?.id ?? 'new'} {...props} />;
 }
 
-function BillForm({ bill, categories, onClose, onSave, onDelete }) {
+// Sem digitar, numa ordem guiada: nome (pronto ou falado) -> valor no teclado do app
+// -> dia na grade do mês. Cada passo concluído abre o próximo; na edição tudo
+// começa fechado e a pessoa abre só o que quer mudar.
+function BillForm({ bill, bills = [], categories, onClose, onSave, onDelete }) {
   const expenseCategories = categories.filter((c) => c.type === 'EXPENSE');
   const [description, setDescription] = useState(bill?.description ?? '');
-  const [amount, setAmount] = useState(bill ? String(bill.amount) : '');
-  const [dueDay, setDueDay] = useState(bill ? String(bill.dueDay) : '');
+  const [amountText, setAmountText] = useState(bill ? textFromAmount(bill.amount) : '');
+  const [dueDay, setDueDay] = useState(bill?.dueDay ?? null);
   const [categoryId, setCategoryId] = useState(
     bill?.category?.id ?? expenseCategories.find((c) => c.name === 'Moradia')?.id ?? expenseCategories[0]?.id ?? '',
   );
+  const [categoryTouched, setCategoryTouched] = useState(Boolean(bill));
   const [active, setActive] = useState(bill?.active ?? true);
+  const [open, setOpen] = useState(bill ? null : 'description');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const amount = amountFromText(amountText);
+  const category = expenseCategories.find((c) => c.id === categoryId);
+  const presets = billPresets(bills.filter((b) => b.id !== bill?.id));
+  const ready = Boolean(description.trim()) && amount > 0 && Boolean(dueDay) && Boolean(category);
+  const missing = !description.trim()
+    ? 'Falta o nome'
+    : !(amount > 0)
+      ? 'Falta o valor'
+      : !dueDay
+        ? 'Falta o dia'
+        : !category
+          ? 'Falta a categoria'
+          : '';
+
+  function toggle(row) {
+    setOpen((current) => (current === row ? null : row));
+  }
+
+  // Próximo passo que ainda falta (só no cadastro novo)
+  function next(after) {
+    if (bill) return setOpen(null);
+    const order = ['description', 'amount', 'day'];
+    const done = { description: Boolean(description.trim()), amount: amount > 0, day: Boolean(dueDay) };
+    const rest = order.slice(order.indexOf(after) + 1).find((row) => !done[row]);
+    setOpen(rest || null);
+  }
+
+  function changeDescription(text) {
+    setDescription(text);
+    // "Internet" já leva para Moradia, "Netflix" para Assinaturas
+    if (!categoryTouched) {
+      const suggested = suggestCategory(text, expenseCategories);
+      if (suggested) setCategoryId(suggested);
+    }
+    if (text && !bill) {
+      const done = { amount: amount > 0, day: Boolean(dueDay) };
+      setOpen(!done.amount ? 'amount' : !done.day ? 'day' : null);
+    }
+  }
 
   async function run(action) {
     if (isSubmitting) return;
@@ -34,110 +86,126 @@ function BillForm({ bill, categories, onClose, onSave, onDelete }) {
 
   function handleSubmit(e) {
     e.preventDefault();
-    const data = { description, amount: Number(amount), dueDay: Number(dueDay), categoryId };
+    if (!ready) return;
+    const data = { description: description.trim(), amount, dueDay, categoryId };
     if (bill) data.active = active;
     run(() => onSave(data));
   }
 
   return (
-    <Modal title={bill ? 'Editar conta fixa' : 'Nova conta fixa'} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] text-muted">Descrição</span>
-          <input
-            type="text"
-            maxLength={100}
-            placeholder="Ex.: Aluguel, Internet, Academia"
+    <Modal
+      title={bill ? 'Editar conta fixa' : 'Nova conta fixa'}
+      onClose={onClose}
+      variant="sheet"
+      className="max-w-md px-5 pt-5 sm:p-6"
+      headerClassName="mb-4"
+    >
+      <form onSubmit={handleSubmit}>
+        <div className="border-t border-panel-border">
+          <EditRow
+            label="Conta"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className={inputClass}
-            required
-          />
-        </label>
+            placeholder="Escolher"
+            missing
+            open={open === 'description'}
+            onToggle={() => toggle('description')}
+          >
+            <SpokenText
+              label="Nome da conta"
+              value={description}
+              onChange={changeDescription}
+              suggestions={presets}
+              speakHint="Fale o nome, como “Faculdade”"
+            />
+          </EditRow>
 
-        <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[11px] text-muted">Valor</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              min="0.01"
-              placeholder="0,00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className={numberClass}
-              required
-            />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[11px] text-muted">Vence todo dia</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min="1"
-              max="31"
-              step="1"
-              placeholder="1 a 31"
+          <EditRow
+            label="Valor"
+            value={amount > 0 ? formatCurrency(amount) : ''}
+            placeholder="Tocar para pôr"
+            missing
+            open={open === 'amount'}
+            onToggle={() => toggle('amount')}
+          >
+            <AmountPad value={amountText} onChange={setAmountText} size="small" onEnter={() => amount > 0 && next('amount')} />
+            <button
+              type="button"
+              onClick={() => next('amount')}
+              disabled={amount <= 0}
+              className="mt-3 h-12 w-full rounded-[12px] border border-panel-border text-[13px] font-semibold transition hover:border-accent/50 disabled:opacity-40"
+            >
+              OK
+            </button>
+          </EditRow>
+
+          <EditRow
+            label="Vence todo dia"
+            value={dueDay ? String(dueDay) : ''}
+            placeholder="Escolher"
+            missing
+            open={open === 'day'}
+            onToggle={() => toggle('day')}
+          >
+            <DayGrid
               value={dueDay}
-              onChange={(e) => setDueDay(e.target.value)}
-              className={numberClass}
-              required
+              onChange={(day) => {
+                setDueDay(day);
+                setOpen(null);
+              }}
             />
-          </label>
+          </EditRow>
+
+          <EditRow
+            label="Categoria"
+            value={category?.name}
+            placeholder="Escolher"
+            missing
+            open={open === 'category'}
+            onToggle={() => toggle('category')}
+          >
+            <p className="text-[11.5px] text-muted mb-3">Ao marcar como paga, a despesa entra nesta categoria.</p>
+            <ChoiceGrid
+              items={expenseCategories}
+              value={categoryId}
+              onChange={(id) => {
+                setCategoryId(id);
+                setCategoryTouched(true);
+                setOpen(null);
+              }}
+              empty="Crie uma categoria de despesa primeiro."
+            />
+          </EditRow>
+
+          {bill && (
+            <div className="border-b border-panel-border">
+              <Switch
+                checked={active}
+                onChange={setActive}
+                label="Avisar sobre o vencimento"
+                hint="Desligue para pausar a conta sem apagar."
+              />
+            </div>
+          )}
         </div>
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] text-muted">Categoria</span>
-          <select
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            className={inputClass}
-            required
-          >
-            {expenseCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <span className="text-[11px] text-muted">
-            Ao marcar como paga, a despesa entra nesta categoria.
-          </span>
-        </label>
-
-        {bill && (
-          <label className="flex items-center justify-between gap-3 text-[12.5px] cursor-pointer">
-            <span>
-              Avisar sobre o vencimento
-              <span className="block text-[11px] text-muted">Desligue para pausar a conta sem apagar.</span>
-            </span>
-            <input
-              type="checkbox"
-              checked={active}
-              onChange={(e) => setActive(e.target.checked)}
-              className="w-4 h-4 accent-[#C8F031]"
-            />
-          </label>
-        )}
-
-        <div className="flex gap-3 mt-2">
+        <div className="flex gap-2 mt-5">
           {bill && (
             <button
               type="button"
               disabled={isSubmitting}
               onClick={() => run(() => onDelete(bill))}
-              className="flex-1 rounded-[10px] py-3 text-[13px] font-medium border border-panel-border text-muted hover:text-neg transition disabled:opacity-50"
+              className="h-14 px-5 rounded-[14px] border border-panel-border text-[13px] font-medium text-muted hover:text-neg transition disabled:opacity-50"
             >
               Apagar
             </button>
           )}
           <button
             type="submit"
-            disabled={isSubmitting || expenseCategories.length === 0}
-            className="flex-1 bg-accent text-bg rounded-[10px] py-3 text-[13px] font-semibold transition hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={isSubmitting || !ready}
+            className="h-14 flex-1 rounded-[14px] bg-lime text-bg text-[14px] font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-40"
           >
-            {isSubmitting ? 'Salvando...' : 'Salvar'}
+            <Check size={18} aria-hidden="true" />
+            {isSubmitting ? 'Salvando…' : ready ? 'Salvar conta' : missing}
           </button>
         </div>
       </form>

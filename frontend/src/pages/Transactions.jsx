@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Upload, Search, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Upload, Search, X, ChevronLeft, ChevronRight, Mic, Square } from 'lucide-react';
 import {
   getSummary,
   getTransactions,
@@ -18,6 +18,7 @@ import {
 } from '../lib/pendingDeletes';
 import { getCategories } from '../services/categories';
 import TransactionModal from '../components/TransactionModal';
+import { useSpeech, isSpeechSupported } from '../hooks/useSpeech';
 import TransactionList from '../components/TransactionList';
 import { onDataChanged } from '../lib/quickAddEvents';
 import ImportStatement from '../components/ImportStatement';
@@ -76,6 +77,11 @@ function Transactions() {
   const [editingTransaction, setEditingTransaction] = useState(null);
   const [filter, setFilter] = useState('ALL');
   const [query, setQuery] = useState('');
+  // Buscar falando: no celular é o caminho sem teclado (o campo fica para quem prefere digitar)
+  const searchSpeech = useSpeech((text) => {
+    setQuery(text.trim().replace(/[.!?]+$/, '').slice(0, 100));
+  });
+  const canSpeakSearch = isSpeechSupported();
   const [month, setMonth] = useState(null); // definido depois do carregamento
 
   const categoryId = searchParams.get('category') || '';
@@ -424,14 +430,32 @@ function Transactions() {
                   e.currentTarget.blur();
                 }
               }}
-              placeholder="Buscar pela descrição"
+              placeholder={searchSpeech.listening ? searchSpeech.interim || 'Ouvindo…' : 'Buscar pela descrição'}
               maxLength={100}
-              className="w-full bg-panel-strong border border-panel-border rounded-[10px] pl-9 pr-10 py-2.5 text-[12.5px] text-text placeholder:text-muted outline-none transition focus:border-accent/60"
+              className="w-full bg-panel-strong border border-panel-border rounded-[10px] pl-9 pr-12 py-2.5 text-[12.5px] text-text placeholder:text-muted outline-none transition focus:border-accent/60"
             />
+            {canSpeakSearch && (
+              <button
+                type="button"
+                onClick={() => (searchSpeech.listening ? searchSpeech.stop() : searchSpeech.start())}
+                aria-pressed={searchSpeech.listening}
+                aria-label={searchSpeech.listening ? 'Parar de ouvir' : 'Buscar falando'}
+                className={`md:hidden absolute right-0 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center rounded-[10px] text-accent ${
+                  searchSpeech.listening ? 'mic-pulse' : ''
+                }`}
+              >
+                {searchSpeech.listening ? <Square size={14} aria-hidden="true" /> : <Mic size={17} aria-hidden="true" />}
+              </button>
+            )}
             {!searching && (
               <kbd className="hidden md:block absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-2 border border-panel-border rounded px-1.5 py-0.5">
                 B
               </kbd>
+            )}
+            {searchSpeech.error && !searchSpeech.listening && (
+              <p role="alert" className="mt-1.5 text-[11.5px] text-warn">
+                {searchSpeech.error}
+              </p>
             )}
           </div>
 
@@ -506,6 +530,7 @@ function Transactions() {
           handleDelete(id);
         }}
         categories={categories}
+        transactions={transactions}
         transaction={editingTransaction}
       />
 
