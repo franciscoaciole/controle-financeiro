@@ -84,9 +84,63 @@ test('recebi vira receita', () => {
   assert.equal(r.entry.type, 'INCOME');
 });
 
-test('sem valor pede para tentar de novo', () => {
-  assert.equal(entryFromSpeech('comprei pão', categories, NOW).ok, false);
+test('sem valor: guarda o resto e pede só o valor', () => {
+  const r = entryFromSpeech('almoço no ifood ontem', categories, NOW);
+  assert.equal(r.ok, false);
+  assert.equal(r.missing, 'amount');
+  assert.equal(r.partial.description, 'Almoço no ifood');
+  assert.equal(r.partial.date, '2026-12-15');
+  assert.equal(r.partial.type, 'EXPENSE');
+  assert.match(r.message, /Falta só o valor/);
+});
+
+test('frase vazia ou só o verbo pede para tentar de novo', () => {
   assert.equal(entryFromSpeech('', categories, NOW).ok, false);
+  const r = entryFromSpeech('gastei', categories, NOW);
+  assert.equal(r.ok, false);
+  assert.equal(r.missing, undefined);
+});
+
+test('usa a grafia que a pessoa já registrou', () => {
+  const history = [{ description: 'iFood' }, { description: 'Padaria Pão Quente' }];
+  assert.equal(entryFromSpeech('25 no i food', categories, NOW, history).entry.description, 'iFood');
+  assert.equal(entryFromSpeech('25 no ifood', categories, NOW, history).entry.description, 'iFood');
+  // longe demais de tudo: fica como foi falado
+  assert.equal(entryFromSpeech('25 de gasolina', categories, NOW, history).entry.description, 'Gasolina');
+});
+
+// Frases do jeito que se fala no dia a dia. A voz do Android e do computador
+// escreve assim; a do iPhone (Gemini) já chega arrumada, mas passa pelo mesmo caminho.
+describe('frases faladas de verdade', () => {
+  const casos = [
+    ['gastei vinte e cinco no almoço', 25, 'Almoço'],
+    ['25 conto no uber', 25, 'Uber'],
+    ['dois e cinquenta de pão', 2.5, 'Pão'],
+    ['real e meio de bala', 1.5, 'Bala'],
+    ['dez e meio de café', 10.5, 'Café'],
+    ['cento e vinte de luz', 120, 'Luz'],
+    ['mil e duzentos de aluguel', 1200, 'Aluguel'],
+    ['recebi trezentos do freela', 300, 'Freela'],
+    ['paguei 40 em uma pizza', 40, 'Pizza'],
+    ['cinquentinha de gasolina', 50, 'Gasolina'],
+    ['89 e 90 netflix', 89.9, 'Netflix'],
+    ['uber 18 pila', 18, 'Uber'],
+    ['noventa centavos de chiclete', 0.9, 'Chiclete'],
+    ['gastei trinta e dois reais e cinquenta centavos no mercado', 32.5, 'Mercado'],
+    ['Gastei R$ 25,90 na farmácia.', 25.9, 'Farmácia'],
+    ['quinze reais de uber anteontem', 15, 'Uber'],
+    ['ganhei duzentos e cinquenta de presente', 250, 'Presente'],
+    ['três mil e quinhentos de salário', 3500, 'Salário'],
+    ['setenta e nove e noventa de internet', 79.9, 'Internet'],
+  ];
+  for (const [fala, valor, descricao] of casos) {
+    test(fala, () => {
+      const r = entryFromSpeech(fala, categories, NOW);
+      assert.equal(r.ok, true, r.message);
+      assert.equal(r.entry.amount, valor);
+      assert.equal(r.entry.description, descricao);
+    });
+  }
 });
 
 describe('autoCategoryId (comprovante salvo sozinho)', () => {

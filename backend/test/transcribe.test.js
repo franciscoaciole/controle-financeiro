@@ -61,3 +61,46 @@ test('sem fala: devolve vazio', async () => {
   const text = await transcribeAudio(audio, 'audio/webm', { env, fetchImpl: fakeFetch(200, reply('')) });
   assert.equal(text, '');
 });
+
+const { buildPhrase, buildInstruction } = require('../src/lib/transcribe');
+
+test('pede JSON com os pedaços e manda os nomes das categorias de contexto', async () => {
+  const seen = {};
+  const json = JSON.stringify({ fala: 'vinte e cinco conto no ifude', valor: 25, tipo: 'gasto', descricao: 'iFood', quando: '', dia: null });
+  const text = await transcribeAudio(audio, 'audio/mp4', {
+    env,
+    categories: [{ name: 'Alimentação' }, { name: 'Pets' }],
+    fetchImpl: fakeFetch(200, reply(json), seen),
+  });
+  assert.equal(text, 'iFood 25 reais');
+  assert.equal(seen.body.generationConfig.responseMimeType, 'application/json');
+  assert.ok(seen.body.generationConfig.responseSchema.properties.valor);
+  assert.match(seen.body.contents[0].parts[0].text, /Alimentação, Pets/);
+});
+
+test('a instrução não leva descrições nem valores da pessoa', () => {
+  const text = buildInstruction([{ name: 'Mercado' }]);
+  assert.match(text, /vinte e cinco/);
+  assert.doesNotMatch(text, /undefined/);
+});
+
+// O que o Gemini devolve para falas reais -> frase que o app entende
+const FALAS = [
+  [{ valor: 25, tipo: 'gasto', descricao: 'almoço' }, 'almoço 25 reais'],
+  [{ valor: 2.5, tipo: 'gasto', descricao: 'pão' }, 'pão 2,50 reais'],
+  [{ valor: 1.5, tipo: 'gasto', descricao: 'bala' }, 'bala 1,50 reais'],
+  [{ valor: 1200, tipo: 'gasto', descricao: 'aluguel', quando: 'ontem' }, 'aluguel 1200 reais ontem'],
+  [{ valor: 300, tipo: 'receita', descricao: 'freela' }, 'recebi freela 300 reais'],
+  [{ valor: 89.9, tipo: 'gasto', descricao: 'Netflix', dia: 10 }, 'Netflix 89,90 reais dia 10'],
+  [{ valor: 0.99, tipo: 'gasto', descricao: 'chiclete' }, 'chiclete 0,99 reais'],
+  [{ valor: null, tipo: 'gasto', descricao: 'Uber' }, 'Uber'],
+  [{ valor: 40, tipo: 'gasto', descricao: '' }, '40 reais'],
+  [{ valor: null, tipo: 'gasto', descricao: '' }, ''],
+  [{ valor: -5, tipo: 'gasto', descricao: 'teste' }, 'teste'],
+];
+
+for (const [parsed, expected] of FALAS) {
+  test(`Gemini ${JSON.stringify(parsed)} -> "${expected}"`, () => {
+    assert.equal(buildPhrase({ fala: '', ...parsed }), expected);
+  });
+}

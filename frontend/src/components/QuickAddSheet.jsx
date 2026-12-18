@@ -62,6 +62,8 @@ function QuickAddSheet({
   const [description, setDescription] = useState('');
   const [showDescription, setShowDescription] = useState(false);
   const [heard, setHeard] = useState('');
+  // A voz entendeu tudo menos o valor: guarda o resto e pede só os números
+  const [voiceHint, setVoiceHint] = useState('');
   // Veio de um comprovante: { source: 'print' | 'texto' | 'exemplo', unsure: { date, description } }
   const [receipt, setReceipt] = useState(null);
   const [reading, setReading] = useState(false); // false | 'baixando' | 'lendo'
@@ -193,8 +195,24 @@ function QuickAddSheet({
   }
 
   function handleSpeech(text) {
-    const result = entryFromSpeech(text, categories);
+    const result = entryFromSpeech(text, categories, new Date(), transactions);
+    if (result.missing === 'amount') {
+      // Entendeu o que foi, faltou o valor: preenche o resto e pede só os números,
+      // sem fazer a pessoa falar a frase inteira de novo.
+      const { partial } = result;
+      setHeard(text);
+      setReceipt(null);
+      setType(partial.type);
+      setDescription(partial.description);
+      setShowDescription(Boolean(partial.description));
+      setCategoryId(partial.categoryId);
+      setDate(partial.date);
+      setAmountText('');
+      setVoiceHint(partial.description);
+      return undefined;
+    }
     if (!result.ok) return result.message; // vira o aviso embaixo do valor
+    setVoiceHint('');
     setHeard(text);
     setReceipt(null);
     applyEntry(result.entry);
@@ -370,6 +388,11 @@ function QuickAddSheet({
             {speech.error && !speech.listening && (
               <p role="alert" className="text-[12.5px] text-warn mt-3 max-w-[320px]">
                 {speech.error}
+              </p>
+            )}
+            {voiceHint && !speech.listening && !speech.error && (
+              <p role="status" className="text-[13px] text-muted mt-3 max-w-[320px]">
+                Entendi <span className="text-text font-medium">{voiceHint}</span>. Falta só o valor: toque nos números.
               </p>
             )}
           </div>

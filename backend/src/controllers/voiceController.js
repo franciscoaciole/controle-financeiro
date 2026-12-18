@@ -1,3 +1,4 @@
+const prisma = require('../lib/prisma');
 const { transcribeAudio, TranscribeError } = require('../lib/transcribe');
 
 const MESSAGES = {
@@ -13,7 +14,11 @@ const STATUS = { format: 415, empty: 400, quota: 503, timeout: 504, unavailable:
 // POST /voice/transcribe  (corpo: o áudio cru, Content-Type audio/...)
 async function transcribe(req, res) {
   try {
-    const text = await transcribeAudio(req.body, req.headers['content-type']);
+    // Só os nomes das categorias vão de contexto (nada de descrições ou valores)
+    const categories = await prisma.category
+      .findMany({ where: { userId: req.userId }, select: { name: true } })
+      .catch(() => []);
+    const text = await transcribeAudio(req.body, req.headers['content-type'], { categories });
     return res.json({ text });
   } catch (error) {
     if (error instanceof TranscribeError) {
