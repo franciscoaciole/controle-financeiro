@@ -102,6 +102,7 @@ function More() {
         </p>
       </div>
 
+      {/* Só o Premium leva a cor de destaque; o resto fica neutro e agrupado pelo que a pessoa procura */}
       <div className="border-t border-panel-border">
         <button type="button" onClick={() => setPremiumOpen(true)} aria-haspopup="dialog" className={ROW}>
           <Sparkles size={19} className="text-lime" aria-hidden="true" />
@@ -110,33 +111,48 @@ function More() {
             <span className="flex items-center gap-1 text-[12.5px] text-pos">
               <Check size={14} aria-hidden="true" /> Na lista
             </span>
-          ) : (
-            <span className="text-[12.5px] text-muted">Ver o que vem</span>
-          )}
+          ) : null}
           <ChevronRight size={16} className="text-muted" aria-hidden="true" />
         </button>
+      </div>
 
-        {/* Só aparece quando o navegador deixa instalar (Chrome/Edge, fora do app) */}
-        {installable && (
-          <button type="button" onClick={handleInstall} className={ROW}>
-            <Smartphone size={19} className="text-lime" aria-hidden="true" />
-            <span className="flex-1">Instalar o app</span>
-            <span className="text-[12.5px] text-muted">Tela inicial</span>
-          </button>
-        )}
-
-        <Link to="/transactions?importar=1" className={ROW}>
-          <Upload size={19} className="text-lime" aria-hidden="true" />
-          <span className="flex-1">Importar extrato do banco</span>
-          <span className="text-[12.5px] text-muted">OFX ou CSV</span>
-        </Link>
-
+      <h2 className="mt-7 mb-1 text-[11px] uppercase tracking-[0.08em] text-muted">Seus dados</h2>
+      <div className="border-t border-panel-border">
         <Link to="/categories" className={ROW}>
           <Tags size={19} className="text-muted" aria-hidden="true" />
           <span className="flex-1">Categorias</span>
           <ChevronRight size={16} className="text-muted" aria-hidden="true" />
         </Link>
+        <Link to="/transactions?importar=1" className={ROW}>
+          <Upload size={19} className="text-muted" aria-hidden="true" />
+          <span className="flex-1">Importar extrato do banco</span>
+          <ChevronRight size={16} className="text-muted" aria-hidden="true" />
+        </Link>
+        <button type="button" onClick={handleExport} disabled={exporting} className={`${ROW} disabled:opacity-60`}>
+          <Download size={19} className="text-muted" aria-hidden="true" />
+          <span className="flex-1">Exportar transações</span>
+          <span className="text-[12.5px] text-muted">{exporting ? 'Gerando…' : ''}</span>
+        </button>
+      </div>
 
+      <h2 className="mt-7 mb-1 text-[11px] uppercase tracking-[0.08em] text-muted">Preferências</h2>
+      <div className="border-t border-panel-border">
+        {/* Só aparece quando o navegador deixa instalar (Chrome/Edge, fora do app) */}
+        {installable && (
+          <button type="button" onClick={handleInstall} className={ROW}>
+            <Smartphone size={19} className="text-muted" aria-hidden="true" />
+            <span className="flex-1">Instalar o app</span>
+          </button>
+        )}
+        <button type="button" onClick={toggleHidden} aria-pressed={hidden} className={ROW}>
+          {hidden ? (
+            <EyeOff size={19} className="text-muted" aria-hidden="true" />
+          ) : (
+            <Eye size={19} className="text-muted" aria-hidden="true" />
+          )}
+          <span className="flex-1">Esconder valores</span>
+          <span className="text-[12.5px] text-muted">{hidden ? 'Ligado' : 'Desligado'}</span>
+        </button>
         <button type="button" onClick={() => setDigestOpen((v) => !v)} aria-expanded={digestOpen} className={ROW}>
           <Mail size={19} className="text-muted" aria-hidden="true" />
           <span className="flex-1">Resumo por e-mail</span>
@@ -147,22 +163,6 @@ function More() {
             <DigestSection />
           </div>
         )}
-
-        <button type="button" onClick={toggleHidden} aria-pressed={hidden} className={ROW}>
-          {hidden ? (
-            <EyeOff size={19} className="text-muted" aria-hidden="true" />
-          ) : (
-            <Eye size={19} className="text-muted" aria-hidden="true" />
-          )}
-          <span className="flex-1">Esconder valores</span>
-          <span className="text-[12.5px] text-muted">{hidden ? 'Ligado' : 'Desligado'}</span>
-        </button>
-
-        <button type="button" onClick={handleExport} disabled={exporting} className={`${ROW} disabled:opacity-60`}>
-          <Download size={19} className="text-muted" aria-hidden="true" />
-          <span className="flex-1">Exportar transações</span>
-          <span className="text-[12.5px] text-muted">{exporting ? 'Gerando…' : 'CSV'}</span>
-        </button>
       </div>
 
       {!isDemo && (
@@ -171,7 +171,7 @@ function More() {
           <div className="border-t border-panel-border">
             {premium?.canSeeNumbers && (
               <Link to="/numeros" className={ROW}>
-                <BarChart3 size={19} className="text-lime" aria-hidden="true" />
+                <BarChart3 size={19} className="text-muted" aria-hidden="true" />
                 <span className="flex-1">Números dos testadores</span>
                 <span className="text-[12.5px] text-muted">Só você vê</span>
                 <ChevronRight size={16} className="text-muted" aria-hidden="true" />

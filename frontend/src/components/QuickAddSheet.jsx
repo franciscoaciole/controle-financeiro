@@ -326,22 +326,6 @@ function QuickAddSheet({
             </button>
           )}
 
-          {/* Caminho mais rápido: o comprovante que a pessoa já tem no celular */}
-          <label
-            className={`mb-4 flex items-center gap-3 min-h-14 rounded-[14px] border border-lime/40 bg-lime/[0.06] px-4 cursor-pointer transition hover:border-lime focus-within:ring-2 focus-within:ring-lime/60 ${
-              reading ? 'opacity-60 pointer-events-none' : ''
-            }`}
-          >
-            <ScanText size={22} className="text-lime shrink-0" aria-hidden="true" />
-            <span className="flex-1 min-w-0">
-              <span className="block text-[14px] font-semibold text-text">Ler comprovante</span>
-              <span className="block text-[12px] text-muted truncate">
-                {receiptDevice() === 'ios' && !iosShortcutUrl() ? receiptHint('other') : receiptHint(receiptDevice())}
-              </span>
-            </span>
-            <input type="file" accept={RECEIPT_ACCEPT} onChange={pickReceiptFile} disabled={Boolean(reading)} className="sr-only" />
-          </label>
-
           {/* iPhone e iPad: o Safari não recebe compartilhamento, então o atalho do app Atalhos faz a ponte */}
           {receiptDevice() === 'ios' && iosShortcutUrl() && (
             <a
@@ -353,16 +337,6 @@ function QuickAddSheet({
               <Plus size={15} aria-hidden="true" />
               Adicionar atalho ao Compartilhar do iPhone
             </a>
-          )}
-          {isDemo() && (
-            <button
-              type="button"
-              onClick={() => handleReceipt({ text: sampleReceiptText() })}
-              disabled={Boolean(reading)}
-              className="-mt-2 mb-4 min-h-11 px-1 text-[13px] font-medium text-lime underline underline-offset-4 decoration-lime/40"
-            >
-              Sem print à mão? Testar com um comprovante de exemplo
-            </button>
           )}
 
           {/* Valor ou o que está sendo ouvido */}
@@ -400,25 +374,48 @@ function QuickAddSheet({
             )}
           </div>
 
-          {/* Valores mais usados: um toque e já vai para a categoria */}
-          {quickAmounts.length > 0 && (
-            <>
-              <p className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted mb-2">Mais usados</p>
-              <div className="grid grid-cols-4 gap-2 mb-4">
-                {quickAmounts.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => pickAmount(value)}
-                    aria-label={`Usar ${formatCurrency(value)}`}
-                    className="min-h-11 rounded-[10px] border border-panel-border text-[14px] num transition active:bg-white/[0.05] hover:border-accent/50"
-                  >
-                    {formatCurrency(value).replace(/^R\$\s*/, '').replace(',00', '')}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
+          {/* Uma linha só de atalhos: comprovante primeiro, depois os valores mais usados.
+              Antes eram um cartão grande, um link e uma grade com título disputando a atenção do teclado. */}
+          <div className="-mx-5 px-5 sm:-mx-6 sm:px-6 mb-4 flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Atalhos">
+            <label
+              className={`shrink-0 inline-flex items-center gap-2 min-h-11 rounded-full border border-lime/40 bg-lime/[0.06] pl-3 pr-4 text-[13.5px] font-medium text-text cursor-pointer transition hover:border-lime focus-within:ring-2 focus-within:ring-lime/60 ${
+                reading ? 'opacity-60 pointer-events-none' : ''
+              }`}
+              title={receiptDevice() === 'ios' && !iosShortcutUrl() ? receiptHint('other') : receiptHint(receiptDevice())}
+            >
+              <ScanText size={18} className="text-lime" aria-hidden="true" />
+              Comprovante
+              <input
+                type="file"
+                accept={RECEIPT_ACCEPT}
+                onChange={pickReceiptFile}
+                disabled={Boolean(reading)}
+                aria-label="Ler comprovante (print ou PDF)"
+                className="sr-only"
+              />
+            </label>
+            {isDemo() && (
+              <button
+                type="button"
+                onClick={() => handleReceipt({ text: sampleReceiptText() })}
+                disabled={Boolean(reading)}
+                className="shrink-0 min-h-11 rounded-full border border-panel-border px-4 text-[13.5px] text-muted transition hover:text-text active:bg-white/[0.05]"
+              >
+                Comprovante de exemplo
+              </button>
+            )}
+            {quickAmounts.map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => pickAmount(value)}
+                aria-label={`Usar ${formatCurrency(value)}`}
+                className="shrink-0 min-h-11 rounded-full border border-panel-border px-4 text-[14px] num transition active:bg-white/[0.05] hover:border-accent/50"
+              >
+                {formatCurrency(value).replace(/^R\$\s*/, '').replace(',00', '')}
+              </button>
+            ))}
+          </div>
 
           {/* Teclado em grade, como calculadora: só os números, separados por linhas finas */}
           <div className="grid grid-cols-3 border-b border-panel-border mb-4">
@@ -459,17 +456,6 @@ function QuickAddSheet({
             </button>
           </div>
 
-          {/* Segunda opção: o mês inteiro de uma vez, pelo extrato do banco */}
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              navigate('/transactions?importar=1');
-            }}
-            className="mt-2 w-full min-h-11 text-[12.5px] text-muted hover:text-text transition"
-          >
-            Trazer o mês inteiro pelo extrato do banco
-          </button>
         </div>
       )}
 

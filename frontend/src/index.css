@@ -210,3 +210,11 @@ select option {
     transition: none;
   }
 }
+
+/* Linha de atalhos que rola para o lado: sem barra visível */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
