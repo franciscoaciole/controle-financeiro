@@ -301,6 +301,9 @@ DATA:OFXSGML
   });
 
   test('trocar senha', async () => {
+    // DEPURAR
+    page.on('response', (r) => { if (r.status() >= 400) console.log('DBG', r.status(), r.request().method(), r.url()); });
+    page.on('framenavigated', (f) => { if (f === page.mainFrame()) console.log('DBG nav', f.url()); });
     await page.goto('/more');
     await page.getByRole('button', { name: 'Trocar senha' }).click();
     await page.getByLabel('Senha atual', { exact: true }).fill(account.password);
@@ -308,10 +311,14 @@ DATA:OFXSGML
     await page.getByRole('button', { name: 'Salvar nova senha' }).click();
     // Espera o app guardar o token novo antes de recarregar (senão recarrega com o antigo)
     await expect(page.getByText(/Senha trocada/)).toBeVisible();
+    console.log('DBG antes', page.url(), await page.evaluate(() => [Boolean(localStorage.getItem('token')), Boolean(localStorage.getItem('user'))]));
     await expect.poll(async () => (await apiLogin(page.request, account.newPassword)).status()).toBe(200);
     expect((await apiLogin(page.request, account.password)).status()).toBe(401);
     // Continua logado neste aparelho (o token novo veio na resposta)
+    console.log('DBG depois-poll', page.url(), await page.evaluate(() => [Boolean(localStorage.getItem('token')), Boolean(localStorage.getItem('user'))]));
     await page.goto('/more');
+    await page.waitForTimeout(1500);
+    console.log('DBG fim', page.url(), await page.evaluate(() => [Boolean(localStorage.getItem('token')), Boolean(localStorage.getItem('user'))]));
     await expect(page.getByRole('button', { name: 'Excluir conta' })).toBeVisible();
   });
 
