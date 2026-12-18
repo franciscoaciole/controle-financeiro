@@ -252,8 +252,9 @@ function Landing() {
                 <button
                   type="button"
                   onClick={installer.install}
-                  className="reveal mt-5 inline-flex items-center gap-2 min-h-11 text-[13.5px] font-medium text-lime underline underline-offset-4 decoration-lime/40"
-                  style={{ '--delay': '340ms' }}
+                  // Sem "reveal": o botão pode aparecer depois da animação de entrada
+                  // (o Chrome avisa que dá pra instalar só um tempo depois), e aí ficaria invisível.
+                  className="mt-5 inline-flex items-center gap-2 min-h-11 text-[13.5px] font-medium text-lime underline underline-offset-4 decoration-lime/40"
                 >
                   <Smartphone size={16} aria-hidden="true" />
                   Instalar na tela de início
