@@ -20,10 +20,10 @@ export function isAppleMobile() {
 
 // Tempos de segurança: a voz nunca fica presa em "Ouvindo"
 export const SPEECH_TIMEOUTS = {
-  noSound: 6000, // começou e não chegou nenhuma palavra
-  afterWords: 1800, // ouviu algo e parou de falar: fecha sozinho
-  max: 15000, // teto de uma fala
-  endGrace: 1500, // pediu para parar e o navegador não respondeu
+  noSound: 7000, // sem nenhuma palavra: pede para o navegador fechar e entregar o que tiver
+  afterWords: 2500, // ouviu algo e parou de falar: fecha sozinho
+  max: 20000, // teto de uma fala
+  endGrace: 3000, // pediu para parar e o navegador não respondeu
 };
 
 export function speechErrorMessage(code, apple = isAppleMobile()) {
@@ -148,9 +148,11 @@ export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = 
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', onPageHide);
   }
-  // Sem nenhuma palavra em alguns segundos: desiste e explica (microfone negado às vezes não avisa)
+  // Sem nenhuma palavra em alguns segundos: pede para parar (stop, não abort).
+  // O Safari do iPhone muitas vezes só entrega a frase no fim, então abortar aqui jogaria a fala fora.
+  // Se nem assim vier nada, o prazo de stop() fecha e explica (microfone negado às vezes não avisa).
   timers.noSound = setTimeout(() => {
-    if (!lastText) finish({ code: heardSound ? 'no-speech' : 'no-sound' });
+    if (!lastText) stop();
   }, timeouts.noSound);
   timers.max = setTimeout(stop, timeouts.max);
 
