@@ -64,6 +64,7 @@ export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = 
   let lastText = '';
   let heardSound = false;
   let done = false;
+  let browserEnded = false; // o próprio navegador já encerrou (onend)
   const timers = {};
   const clear = (name) => {
     clearTimeout(timers[name]);
@@ -81,11 +82,15 @@ export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = 
     recognition.onaudiostart = null;
     recognition.onsoundstart = null;
     recognition.onspeechstart = null;
-    // Sempre solta o microfone: no iPhone o indicador ficava aceso depois da fala
-    try {
-      recognition.abort();
-    } catch {
-      /* já parado */
+    // Se o navegador ainda não encerrou, encerra à força para soltar o microfone.
+    // Se já encerrou, não mexe: no Safari, chamar abort depois do fim é um comando
+    // a mais na sessão de áudio que acabou de fechar.
+    if (!browserEnded) {
+      try {
+        recognition.abort();
+      } catch {
+        /* já parado */
+      }
     }
     if (silent) return onEnd({ silent: true });
     if (code) return onEnd({ code });
@@ -130,7 +135,10 @@ export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = 
     if (event.error === 'no-speech') return finish(lastText ? {} : { code: 'no-speech' });
     return finish({ code: event.error || 'unknown' });
   };
-  recognition.onend = () => finish();
+  recognition.onend = () => {
+    browserEnded = true;
+    finish();
+  };
 
   // Saiu do app, trocou de aba ou bloqueou a tela: para de ouvir na hora
   const onHide = () => {
