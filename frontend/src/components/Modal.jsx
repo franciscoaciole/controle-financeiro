@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 const FOCUSABLE =
@@ -8,6 +9,8 @@ const FOCUSABLE =
 // - role="dialog" + aria-modal: leitores de tela sabem que é uma janela por cima
 // - ao abrir, o foco vai para o primeiro campo; ao fechar, volta para quem abriu
 // - Tab fica preso dentro do modal; Esc fecha
+// - renderizado no <body> (portal): um pai com backdrop-filter ou transform prenderia o
+//   position:fixed dentro dele, e a janela ficaria cortada ou atrás da barra de baixo
 // variant="sheet": no celular sobe de baixo (ao alcance do polegar); no computador fica no centro
 function Modal({
   title,
@@ -60,7 +63,7 @@ function Modal({
     };
   }, []);
 
-  return (
+  return createPortal(
     <div
       className={`fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center z-50 ${
         variant === 'sheet' ? 'items-end sm:items-center sm:px-4' : 'items-center px-4'
@@ -97,7 +100,8 @@ function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
