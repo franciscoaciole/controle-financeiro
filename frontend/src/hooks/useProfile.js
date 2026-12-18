@@ -2,6 +2,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { getProfile, updateProfile } from '../services/profile';
 import { cacheProfile, readCachedProfile, subscribeProfile } from '../lib/profileStore';
 
+// Cabeçalho, Hoje e Mais pedem o perfil ao mesmo tempo: uma busca serve a todos
+let shared = null;
+function fetchProfileOnce() {
+  if (!shared) {
+    shared = getProfile().finally(() => {
+      setTimeout(() => {
+        shared = null;
+      }, 5000);
+    });
+  }
+  return shared;
+}
+
 // Perfil da pessoa: começa do que está guardado no aparelho e atualiza do servidor.
 // Sem perfil (servidor fora do ar), o app conta pelo mês, como sempre contou.
 export function useProfile() {
@@ -12,7 +25,7 @@ export function useProfile() {
 
   useEffect(() => {
     let alive = true;
-    getProfile()
+    fetchProfileOnce()
       .then((data) => alive && cacheProfile(data))
       .catch(() => {})
       .finally(() => alive && setLoaded(true));

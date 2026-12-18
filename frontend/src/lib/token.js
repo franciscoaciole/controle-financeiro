@@ -27,6 +27,9 @@ export function renewedToken(current, fresh, now = Date.now()) {
 
 // O pedido saiu com um token que já não é o salvo (a senha mudou ou entrou de novo
 // enquanto ele viajava): o 401 ou a renovação dele são da sessão antiga.
-export function isStaleRequest(sentToken, currentToken) {
+// leavingToken: token que está sendo trocado agora (senha nova a caminho). O servidor
+// já recusa esse token antes de a resposta com o novo chegar ao app.
+export function isStaleRequest(sentToken, currentToken, leavingToken = null) {
+  if (sentToken && leavingToken && sentToken === leavingToken) return true;
   return Boolean(sentToken) && Boolean(currentToken) && sentToken !== currentToken;
 }
