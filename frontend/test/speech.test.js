@@ -34,12 +34,33 @@ function run(Recognition, timeouts = fast) {
   return { session, ends };
 }
 
-test('frase final chega pelo onend', () => {
-  const { Recognition } = fake();
+test('frase final chega pelo onend e o microfone é solto', () => {
+  const { Recognition, calls } = fake();
   const { ends } = run(Recognition);
   Recognition.last.onresult(result('gastei 25 no almoço', true));
   Recognition.last.onend();
   assert.deepEqual(ends, [{ text: 'gastei 25 no almoço' }]);
+  assert.equal(calls.abort, 1);
+});
+
+test('sair do app no meio da fala para de ouvir', () => {
+  const listeners = {};
+  const target = { addEventListener: (n, f) => (listeners[n] = f), removeEventListener: (n) => delete listeners[n] };
+  globalThis.window = target;
+  globalThis.document = { ...target, visibilityState: 'visible' };
+  try {
+    const { Recognition, calls } = fake();
+    const { ends } = run(Recognition);
+    assert.ok(listeners.pagehide && listeners.visibilitychange);
+    globalThis.document.visibilityState = 'hidden';
+    listeners.visibilitychange();
+    assert.deepEqual(ends, [{ silent: true }]);
+    assert.equal(calls.abort, 1);
+    assert.equal(Object.keys(listeners).length, 0);
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
 });
 
 test('Safari sem isFinal: usa o que ouviu', () => {
