@@ -347,7 +347,7 @@ DATA:OFXSGML
     await expect(sheet).toBeHidden();
 
     await page.goto('/dashboard');
-    await expect(page.getByText('Teste', { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /, Teste$/ })).toBeVisible();
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     const deposit = page.getByRole('dialog');
     await deposit.getByRole('button', { name: /^Usar R\$\s?50,00$/ }).click();
