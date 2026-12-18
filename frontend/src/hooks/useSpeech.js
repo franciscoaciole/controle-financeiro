@@ -8,8 +8,8 @@ function getRecognition() {
 }
 
 const ERROR_MESSAGES = {
-  'not-allowed': 'Libere o microfone nas permissões do navegador para falar o valor.',
-  'service-not-allowed': 'Libere o microfone nas permissões do navegador para falar o valor.',
+  'not-allowed': 'Libere o microfone nas permissões do navegador para usar a voz.',
+  'service-not-allowed': 'Libere o microfone nas permissões do navegador para usar a voz.',
   'no-speech': 'Não ouvi nada. Toque no microfone e fale de novo.',
   'audio-capture': 'Não encontrei um microfone neste aparelho.',
   network: 'A voz precisa de internet. Tente de novo ou use os botões.',

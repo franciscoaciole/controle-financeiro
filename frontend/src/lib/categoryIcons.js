@@ -50,17 +50,20 @@ const icons = {
   'Cartão de crédito': CreditCard,
   Doações: HandHeart,
   Freelance: Briefcase,
+  Freelas: Briefcase,
+  Freela: Briefcase,
   Vendas: Store,
   Investimentos: TrendingUp,
   Reembolso: HandCoins,
   'Aluguel recebido': Building2,
 };
 
-export function getCategoryIcon(name) {
-  return icons[name] || ShoppingCart;
+// Nome sem ícone próprio: receita ganha moedas, despesa ganha o carrinho
+export function getCategoryIcon(name, type) {
+  return icons[name] || (type === 'INCOME' ? HandCoins : ShoppingCart);
 }
 
 // Renderiza o ícone da categoria sem criar componente durante o render
-export function CategoryIcon({ name, ...props }) {
-  return createElement(getCategoryIcon(name), props);
+export function CategoryIcon({ name, type, ...props }) {
+  return createElement(getCategoryIcon(name, type), props);
 }
