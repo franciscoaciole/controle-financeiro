@@ -71,19 +71,30 @@ test('Safari sem isFinal: usa o que ouviu', () => {
   assert.deepEqual(ends, [{ text: 'gastei 25' }]);
 });
 
-test('nada chega: não fica preso, avisa e para', async () => {
-  const { Recognition, calls } = fake();
+test('nada chega e o navegador não responde: não fica preso, avisa e solta o microfone', async () => {
+  const { Recognition, calls } = fake({ silentStop: true });
   const { ends } = run(Recognition);
-  await wait(60);
+  await wait(80);
+  assert.equal(calls.stop, 1);
   assert.deepEqual(ends, [{ code: 'no-sound' }]);
   assert.equal(calls.abort, 1);
 });
 
+test('iPhone que só entrega a frase no fim: o prazo pede stop e a frase chega', async () => {
+  const { Recognition } = fake({ silentStop: true });
+  const { ends } = run(Recognition);
+  await wait(40); // passou o prazo sem palavra: pediu stop, sem abortar
+  assert.deepEqual(ends, []);
+  Recognition.last.onresult(result('gastei 25 no almoço', true));
+  Recognition.last.onend();
+  assert.deepEqual(ends, [{ text: 'gastei 25 no almoço' }]);
+});
+
 test('teve som mas nenhuma palavra: pede para falar de novo', async () => {
-  const { Recognition } = fake();
+  const { Recognition } = fake({ silentStop: true });
   const { ends } = run(Recognition);
   Recognition.last.onaudiostart();
-  await wait(60);
+  await wait(80);
   assert.deepEqual(ends, [{ code: 'no-speech' }]);
 });
 
