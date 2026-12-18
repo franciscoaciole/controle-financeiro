@@ -4,6 +4,8 @@ import { CalendarClock, ChevronRight } from 'lucide-react';
 import { getTransactions } from '../services/transactions';
 import { getBills } from '../services/bills';
 import AllowanceCard from '../components/AllowanceCard';
+import InstallCard from '../components/InstallCard';
+import { isDemo } from '../lib/demo/session';
 import { Skeleton } from '../components/Skeleton';
 import { CategoryIcon } from '../lib/categoryIcons';
 import { formatCurrency } from '../lib/format';
@@ -132,6 +134,13 @@ function Dashboard() {
           Ver tudo no Extrato <ChevronRight size={15} aria-hidden="true" />
         </Link>
       </section>
+
+      {/* Por último, para não disputar com o valor do dia: some se já instalou ou dispensou */}
+      {!isDemo() && (
+        <div className="mt-6">
+          <InstallCard />
+        </div>
+      )}
     </div>
   );
 }

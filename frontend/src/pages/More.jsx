@@ -4,8 +4,8 @@ import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, K
 import { useAuth } from '../context/useAuth';
 import { useHideValues } from '../hooks/useHideValues';
 import { toggleHidden } from '../lib/privacy';
-import { promptInstall } from '../lib/pwa';
-import { useInstallPrompt } from '../hooks/useInstallPrompt';
+import { useInstall } from '../hooks/useInstall';
+import InstallGuide from '../components/InstallGuide';
 import DigestSection from '../components/planning/DigestSection';
 import PasswordField from '../components/PasswordField';
 import { GithubIcon as Github, LinkedinIcon as Linkedin } from '../components/landing/BrandIcons';
@@ -29,7 +29,7 @@ function More() {
   const [exporting, setExporting] = useState(false);
   const [endingAll, setEndingAll] = useState(false);
   const isDemo = Boolean(user?.demo);
-  const installable = useInstallPrompt();
+  const installer = useInstall();
   const [premium, setPremium] = useState(null); // { onWaitlist, joinedAt, canSeeNumbers }
   const [premiumOpen, setPremiumOpen] = useState(false);
 
@@ -84,9 +84,6 @@ function More() {
     }
   }
 
-  async function handleInstall() {
-    if (await promptInstall()) showToast('Finan+ instalado. Ele abre direto da tela inicial.', 'success');
-  }
 
   async function handleLogout() {
     await logout();
@@ -137,11 +134,12 @@ function More() {
 
       <h2 className="mt-7 mb-1 text-[11px] uppercase tracking-[0.08em] text-muted">Preferências</h2>
       <div className="border-t border-panel-border">
-        {/* Só aparece quando o navegador deixa instalar (Chrome/Edge, fora do app) */}
-        {installable && (
-          <button type="button" onClick={handleInstall} className={ROW}>
+        {/* Sempre à mão até instalar: com um toque no Chrome, passo a passo no iPhone */}
+        {installer.platform !== 'installed' && (
+          <button type="button" onClick={installer.install} className={ROW}>
             <Smartphone size={19} className="text-muted" aria-hidden="true" />
             <span className="flex-1">Instalar o app</span>
+            <ChevronRight size={16} className="text-muted" aria-hidden="true" />
           </button>
         )}
         <button type="button" onClick={toggleHidden} aria-pressed={hidden} className={ROW}>
@@ -250,6 +248,7 @@ function More() {
         <LogOut size={16} aria-hidden="true" />
         {isDemo ? 'Sair da demonstração' : 'Sair'}
       </button>
+      {installer.guideOpen && <InstallGuide platform={installer.platform} onClose={installer.closeGuide} />}
     </div>
   );
 }

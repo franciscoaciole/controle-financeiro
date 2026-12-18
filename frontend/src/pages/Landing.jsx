@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import InstallGuide from '../components/InstallGuide';
+import { useInstall } from '../hooks/useInstall';
+import { worthOffering } from '../lib/installPlatform';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowDown, Plus, Sparkles, ShieldCheck, Keyboard } from 'lucide-react';
+import { ArrowRight, ArrowDown, Plus, Sparkles, ShieldCheck, Keyboard, Smartphone } from 'lucide-react';
 import { GithubIcon as Github, LinkedinIcon as Linkedin } from '../components/landing/BrandIcons';
 import { useAuth } from '../context/useAuth';
 import { useServerStatus } from '../hooks/useServerStatus';
@@ -128,6 +131,7 @@ function DecisionCard({ icon: Icon, title, teaser, points, index }) {
 
 function Landing() {
   const navigate = useNavigate();
+  const installer = useInstall();
   const { user, startDemo } = useAuth();
   useServerStatus(); // só acorda o servidor gratuito: quem clicar em Entrar já o encontra de pé
   const pageRef = useReveal();
@@ -243,6 +247,18 @@ function Landing() {
               <p className="reveal font-mono text-[10.5px] text-muted-2 mt-4 tracking-wide" style={{ '--delay': '300ms' }}>
                 Demo sem cadastro · dados fictícios · abre na hora
               </p>
+              {/* No celular: instalar fica a um toque, já que ainda não está nas lojas */}
+              {worthOffering(installer.platform) && (
+                <button
+                  type="button"
+                  onClick={installer.install}
+                  className="reveal mt-5 inline-flex items-center gap-2 min-h-11 text-[13.5px] font-medium text-lime underline underline-offset-4 decoration-lime/40"
+                  style={{ '--delay': '340ms' }}
+                >
+                  <Smartphone size={16} aria-hidden="true" />
+                  Instalar na tela de início
+                </button>
+              )}
             </div>
 
             <div className="reveal relative" style={{ '--delay': '200ms' }}>
@@ -381,6 +397,7 @@ function Landing() {
           FINAN+
         </p>
       </footer>
+      {installer.guideOpen && <InstallGuide platform={installer.platform} onClose={installer.closeGuide} />}
     </div>
   );
 }
