@@ -68,7 +68,7 @@ test('perfil: recusa dado fora do combinado', async () => {
   }
 });
 
-test('foto: guarda pequena, devolve com cache privado e apaga', async () => {
+test('foto: guarda pequena, devolve sem cache e apaga', async () => {
   const { token } = await signUp('Cris');
 
   assert.equal((await raw('GET', '/account/avatar', { token })).status, 404);
@@ -81,7 +81,7 @@ test('foto: guarda pequena, devolve com cache privado e apaga', async () => {
   const got = await raw('GET', '/account/avatar', { token });
   assert.equal(got.status, 200);
   assert.equal(got.headers.get('content-type'), 'image/webp');
-  assert.match(got.headers.get('cache-control'), /private/);
+  assert.match(got.headers.get('cache-control'), /no-store/);
   assert.ok(got.buf.equals(WEBP));
 
   // JPEG também vale (Safari antigo não gera WebP)
@@ -179,4 +179,16 @@ test('excluir a conta apaga foto, metas e guardados', async () => {
   assert.equal(await prisma.userAvatar.count({ where: { userId: user.id } }), 0);
   assert.equal(await prisma.goal.count({ where: { userId: user.id } }), 0);
   assert.equal(await prisma.goalDeposit.count({ where: { userId: user.id } }), 0);
+});
+
+// O navegador guardava a resposta e, com o 304, devolvia um X-Session-Token antigo:
+// depois de trocar a senha, o app voltava ao token velho e caía no login.
+test('dados da conta nunca ficam guardados no navegador', async () => {
+  const { token } = await signUp('Cache Teste');
+  for (const path of ['/account/profile', '/premium', '/categories']) {
+    const res = await raw('GET', path, { token });
+    assert.equal(res.status, 200, path);
+    assert.match(res.headers.get('cache-control') || '', /no-store/, path);
+    assert.equal(res.headers.get('etag'), null, path);
+  }
 });
