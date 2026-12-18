@@ -34,13 +34,13 @@ function run(Recognition, timeouts = fast) {
   return { session, ends };
 }
 
-test('frase final chega pelo onend e o microfone é solto', () => {
+test('frase final chega pelo onend e não manda comando a mais', () => {
   const { Recognition, calls } = fake();
   const { ends } = run(Recognition);
   Recognition.last.onresult(result('gastei 25 no almoço', true));
   Recognition.last.onend();
   assert.deepEqual(ends, [{ text: 'gastei 25 no almoço' }]);
-  assert.equal(calls.abort, 1);
+  assert.equal(calls.abort, 0); // o navegador já soltou sozinho
 });
 
 test('sair do app no meio da fala para de ouvir', () => {
