@@ -24,3 +24,9 @@ export function renewedToken(current, fresh, now = Date.now()) {
   if (fresh.split('.').length !== 3 || tokenExpired(fresh, now)) return null;
   return fresh;
 }
+
+// O pedido saiu com um token que já não é o salvo (a senha mudou ou entrou de novo
+// enquanto ele viajava): o 401 ou a renovação dele são da sessão antiga.
+export function isStaleRequest(sentToken, currentToken) {
+  return Boolean(sentToken) && Boolean(currentToken) && sentToken !== currentToken;
+}
