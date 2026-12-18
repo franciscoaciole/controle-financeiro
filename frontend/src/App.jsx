@@ -12,6 +12,7 @@ const Transactions = lazyPage(() => import('./pages/Transactions'));
 const Categories = lazyPage(() => import('./pages/Categories'));
 const Month = lazyPage(() => import('./pages/Month'));
 const More = lazyPage(() => import('./pages/More'));
+const Numbers = lazyPage(() => import('./pages/Numbers'));
 const Unsubscribe = lazyPage(() => import('./pages/Unsubscribe'));
 const Privacy = lazyPage(() => import('./pages/Privacy'));
 const ForgotPassword = lazyPage(() => import('./pages/ForgotPassword'));
@@ -177,6 +178,15 @@ function App() {
           element={
             <PrivateRoute>
               <More />
+            </PrivateRoute>
+          }
+        />
+        {/* Números dos testadores: a tela existe para todos, os dados só vêm para a conta do dono */}
+        <Route
+          path="/numeros"
+          element={
+            <PrivateRoute>
+              <Numbers />
             </PrivateRoute>
           }
         />

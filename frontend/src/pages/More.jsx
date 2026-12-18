@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink, MonitorSmartphone, Smartphone, ShieldCheck, Upload, Globe, Workflow, Copy, RefreshCw } from 'lucide-react';
+import { Tags, Mail, Eye, EyeOff, LogOut, ChevronRight, ChevronDown, Download, KeyRound, Trash2, ExternalLink, MonitorSmartphone, Smartphone, ShieldCheck, Upload, Globe, Workflow, Copy, RefreshCw, Sparkles, BarChart3, Check, ShoppingBag, CalendarClock, History, BellRing } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useHideValues } from '../hooks/useHideValues';
 import { toggleHidden } from '../lib/privacy';
@@ -14,6 +14,8 @@ import { changePassword, deleteAccount, logoutEverywhere, getShortcutKey, rotate
 import { shortcutUrlPrefix } from '../lib/shortcutKey';
 import { transactionsToCsv, downloadCsv } from '../lib/exportCsv';
 import { showToast, getErrorMessage } from '../lib/toast';
+import { getPremiumStatus, joinPremiumWaitlist, leavePremiumWaitlist } from '../services/premium';
+import Modal from '../components/Modal';
 
 const ROW = 'w-full flex items-center gap-3.5 min-h-[56px] border-b border-panel-border text-left text-[14.5px] transition hover:bg-white/[0.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60';
 
@@ -28,6 +30,19 @@ function More() {
   const [endingAll, setEndingAll] = useState(false);
   const isDemo = Boolean(user?.demo);
   const installable = useInstallPrompt();
+  const [premium, setPremium] = useState(null); // { onWaitlist, joinedAt, canSeeNumbers }
+  const [premiumOpen, setPremiumOpen] = useState(false);
+
+  // Uma leitura só ao abrir: diz se a pessoa já está na lista e se é o dono
+  useEffect(() => {
+    let active = true;
+    getPremiumStatus()
+      .then((data) => active && setPremium(data))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function toggle(key) {
     setOpen((current) => (current === key ? null : key));
@@ -88,6 +103,19 @@ function More() {
       </div>
 
       <div className="border-t border-panel-border">
+        <button type="button" onClick={() => setPremiumOpen(true)} aria-haspopup="dialog" className={ROW}>
+          <Sparkles size={19} className="text-lime" aria-hidden="true" />
+          <span className="flex-1">Premium em breve</span>
+          {premium?.onWaitlist ? (
+            <span className="flex items-center gap-1 text-[12.5px] text-pos">
+              <Check size={14} aria-hidden="true" /> Na lista
+            </span>
+          ) : (
+            <span className="text-[12.5px] text-muted">Ver o que vem</span>
+          )}
+          <ChevronRight size={16} className="text-muted" aria-hidden="true" />
+        </button>
+
         {/* Só aparece quando o navegador deixa instalar (Chrome/Edge, fora do app) */}
         {installable && (
           <button type="button" onClick={handleInstall} className={ROW}>
@@ -141,6 +169,14 @@ function More() {
         <>
           <h2 className="mt-7 mb-1 text-[11px] uppercase tracking-[0.08em] text-muted">Conta</h2>
           <div className="border-t border-panel-border">
+            {premium?.canSeeNumbers && (
+              <Link to="/numeros" className={ROW}>
+                <BarChart3 size={19} className="text-lime" aria-hidden="true" />
+                <span className="flex-1">Números dos testadores</span>
+                <span className="text-[12.5px] text-muted">Só você vê</span>
+                <ChevronRight size={16} className="text-muted" aria-hidden="true" />
+              </Link>
+            )}
             <button type="button" onClick={() => toggle('shortcut')} aria-expanded={open === 'shortcut'} className={ROW}>
               <Workflow size={19} className="text-muted" aria-hidden="true" />
               <span className="flex-1">Atalho do iPhone</span>
@@ -195,6 +231,16 @@ function More() {
           <ExternalLink size={15} className="text-muted" aria-hidden="true" />
         </a>
       </div>
+
+      {premiumOpen && (
+        <PremiumSheet
+          status={premium}
+          email={user?.email}
+          isDemo={isDemo}
+          onChange={setPremium}
+          onClose={() => setPremiumOpen(false)}
+        />
+      )}
 
       <button
         type="button"
@@ -362,6 +408,102 @@ function DeleteAccountForm({ onDeleted, onCancel }) {
         </button>
       </div>
     </form>
+  );
+}
+
+const PREMIUM_FEATURES = [
+  { icon: ShoppingBag, title: 'Posso comprar isso?', text: 'Antes de gastar, mostra se a compra cabe no seu mês.' },
+  { icon: CalendarClock, title: 'Parcelas no radar', text: 'Quanto das próximas faturas já está comprometido.' },
+  { icon: History, title: 'Retrospectiva', text: 'O resumo do seu mês e do seu ano, pronto para guardar.' },
+];
+
+// Premium em breve: mostra o que vem e deixa entrar na lista com um toque.
+// O consentimento fica escrito junto do botão (o que acontece, com qual
+// e-mail, que nada é cobrado e como sair), e sair é tão fácil quanto entrar.
+function PremiumSheet({ status, email, isDemo, onChange, onClose }) {
+  const [saving, setSaving] = useState(false);
+  const onWaitlist = Boolean(status?.onWaitlist);
+
+  async function handleJoin() {
+    setSaving(true);
+    try {
+      onChange({ ...status, ...(await joinPremiumWaitlist()) });
+      showToast('Pronto, você está na lista do Premium.', 'success');
+    } catch (error) {
+      showToast(getErrorMessage(error, 'Não deu para entrar na lista agora.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleLeave() {
+    setSaving(true);
+    try {
+      onChange({ ...status, ...(await leavePremiumWaitlist()) });
+      showToast('Você saiu da lista do Premium.', 'success');
+    } catch (error) {
+      showToast(getErrorMessage(error, 'Não deu para sair da lista agora.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const since = status?.joinedAt ? new Date(status.joinedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : null;
+
+  return (
+    <Modal title="Premium em breve" onClose={onClose} variant="sheet" className="max-w-md px-5 pt-5 sm:p-6" headerClassName="mb-2">
+      <p className="text-[14px] text-muted leading-relaxed">
+        Tudo o que você usa hoje continua grátis. O Premium vai somar ferramentas para planejar:
+      </p>
+      <ul className="mt-4 flex flex-col gap-3.5">
+        {PREMIUM_FEATURES.map(({ icon: Icon, title, text }) => (
+          <li key={title} className="flex gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-lime/10 text-lime">
+              <Icon size={18} aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block text-[14.5px] font-medium">{title}</span>
+              <span className="block text-[13px] text-muted leading-snug">{text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-5 pt-4 border-t border-panel-border flex flex-col gap-3" aria-live="polite">
+        {onWaitlist ? (
+          <>
+            <p className="flex items-start gap-2.5 text-[13.5px] leading-relaxed">
+              <Check size={18} className="mt-0.5 shrink-0 text-pos" aria-hidden="true" />
+              <span>
+                <span className="font-medium">Você está na lista{since ? ` desde ${since}` : ''}.</span>{' '}
+                <span className="text-muted">
+                  {isDemo
+                    ? 'Na demonstração nada sai desta aba.'
+                    : `Quando o Premium abrir, o aviso vai para ${email || 'o e-mail da sua conta'}.`}
+                </span>
+              </span>
+            </p>
+            <button type="button" onClick={handleLeave} disabled={saving} className="min-h-11 rounded-[10px] border border-panel-border text-[14px] transition hover:bg-white/[0.03] disabled:opacity-50">
+              {saving ? 'Saindo…' : 'Sair da lista'}
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="text-[12.5px] text-muted leading-relaxed">
+              {isDemo
+                ? 'Na demonstração a lista é só de exemplo: nada sai desta aba.'
+                : `Ao tocar, você aceita receber um aviso no e-mail da sua conta (${email || 'o mesmo do login'}) quando o Premium abrir. Nada é cobrado agora e você sai da lista quando quiser, aqui mesmo.`}
+            </p>
+            <button type="button" onClick={handleJoin} disabled={saving} className="min-h-11 rounded-[10px] bg-accent text-bg font-semibold text-[14px] flex items-center justify-center gap-2 transition disabled:opacity-50">
+              <BellRing size={16} aria-hidden="true" /> {saving ? 'Entrando…' : 'Quero ser avisado'}
+            </button>
+          </>
+        )}
+        <Link to="/privacidade#premium" className="self-center min-h-11 flex items-center text-[12.5px] text-muted underline underline-offset-4 hover:text-text">
+          Como usamos esses dados
+        </Link>
+      </div>
+    </Modal>
   );
 }
 

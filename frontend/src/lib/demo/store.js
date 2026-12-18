@@ -546,6 +546,18 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
     return ok(200, { weeklyDigest: false }, { ...db, weeklyDigest: false });
   }
 
+  // ---- Lista do Premium (na demo fica só nesta aba; nada é enviado) ----
+  if (path === '/premium' && method === 'GET') {
+    return ok(200, { onWaitlist: Boolean(db.premiumJoinedAt), joinedAt: db.premiumJoinedAt || null, canSeeNumbers: false }, db);
+  }
+  if (path === '/premium/waitlist' && method === 'POST') {
+    const joinedAt = db.premiumJoinedAt || stamp;
+    return ok(200, { onWaitlist: true, joinedAt }, { ...db, premiumJoinedAt: joinedAt });
+  }
+  if (path === '/premium/waitlist' && method === 'DELETE') {
+    return ok(200, { onWaitlist: false, joinedAt: null }, { ...db, premiumJoinedAt: null });
+  }
+
   // ---- Resumo do mês ----
   if (path === '/insights/month' && method === 'POST') {
     const result = monthInsight(db, body, now);
