@@ -16,12 +16,17 @@ import { transactionsToCsv, downloadCsv } from '../lib/exportCsv';
 import { showToast, getErrorMessage } from '../lib/toast';
 import { getPremiumStatus, joinPremiumWaitlist, leavePremiumWaitlist } from '../services/premium';
 import Modal from '../components/Modal';
+import Avatar from '../components/Avatar';
+import { useProfile } from '../hooks/useProfile';
+import { displayName } from '../lib/greeting';
+import { payModeLabel } from '../lib/payCycle';
 
 const ROW = 'w-full flex items-center gap-3.5 min-h-[56px] border-b border-panel-border text-left text-[14.5px] transition hover:bg-white/[0.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60';
 
 // Mais: o que se usa de vez em quando fica aqui, fora do caminho do dia a dia
 function More() {
   const { user, logout } = useAuth();
+  const { profile } = useProfile();
   const navigate = useNavigate();
   const hidden = useHideValues();
   const [digestOpen, setDigestOpen] = useState(false);
@@ -92,12 +97,21 @@ function More() {
 
   return (
     <div className="flex flex-1 flex-col w-full max-w-[760px]">
-      <div className="mb-4">
-        <h1 className="font-display text-[22px] font-semibold tracking-tight">Mais</h1>
-        <p className="text-muted text-[12.5px] mt-1 truncate">
-          {user?.name} · {isDemo ? 'Demonstração' : 'Conta pessoal'}
-        </p>
-      </div>
+      <h1 className="font-display text-[22px] font-semibold tracking-tight mb-3">Mais</h1>
+      {/* O perfil abre a página: quem toca no próprio rosto espera ver a si mesmo */}
+      <Link
+        to="/perfil"
+        className="mb-5 flex items-center gap-3.5 min-h-[72px] rounded-[14px] border border-panel-border px-4 transition hover:border-accent/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+      >
+        <Avatar name={displayName(profile, user) || user?.name || ''} version={profile?.avatarUpdatedAt} size={44} />
+        <span className="flex-1 min-w-0">
+          <span className="block text-[15px] font-medium truncate">{displayName(profile, user) || user?.name}</span>
+          <span className="block text-[12.5px] text-muted truncate">
+            {isDemo ? 'Demonstração' : 'Perfil'} · {profile ? payModeLabel(profile.pay) : 'apelido, foto e pagamento'}
+          </span>
+        </span>
+        <ChevronRight size={16} className="text-muted" aria-hidden="true" />
+      </Link>
 
       {/* Só o Premium leva a cor de destaque; o resto fica neutro e agrupado pelo que a pessoa procura */}
       <div className="border-t border-panel-border">

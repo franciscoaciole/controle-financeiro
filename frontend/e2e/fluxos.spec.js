@@ -313,6 +313,50 @@ DATA:OFXSGML
     await expect(page.getByRole('button', { name: 'Excluir conta' })).toBeVisible();
   });
 
+  test('perfil: apelido, dia do pagamento e meta sem digitar', async () => {
+    const token = await tokenOf(page);
+    const auth = { headers: { Authorization: `Bearer ${token}` } };
+
+    // Apelido num toque (sugestão tirada do nome do cadastro)
+    await page.goto('/more');
+    await page.getByRole('link', { name: /Perfil/ }).click();
+    await expect(page).toHaveURL(/\/perfil/);
+    await page.getByRole('button', { name: /Como te chamar/ }).click();
+    await page.getByRole('radio', { name: 'Teste', exact: true }).click();
+    await expect(page.getByText('Pronto, Teste.')).toBeVisible();
+
+    // Pagamento: todo dia 5, com a próxima data mostrada antes de salvar
+    await page.getByRole('button', { name: /Quando o dinheiro entra/ }).click();
+    await page.getByRole('radio', { name: /Todo mês no mesmo dia/ }).click();
+    await page.getByRole('radio', { name: 'Dia 5', exact: true }).click();
+    await expect(page.getByText(/Seu próximo pagamento:/)).toBeVisible();
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    const profile = await (await page.request.get(`${API}/account/profile`, auth)).json();
+    expect(profile.nickname).toBe('Teste');
+    expect(profile.pay).toMatchObject({ mode: 'FIXED', day1: 5 });
+
+    // Meta: tipo, valor e cor por toque; depois guardar R$ 50 no Hoje
+    await page.getByRole('button', { name: 'Criar uma meta' }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('radio', { name: 'Viagem' }).click();
+    await sheet.getByRole('button', { name: /^Usar R\$\s?3\.000/ }).click();
+    await sheet.getByRole('button', { name: 'Continuar' }).click();
+    await sheet.getByRole('button', { name: 'Criar meta' }).click();
+    await expect(sheet).toBeHidden();
+
+    await page.goto('/dashboard');
+    await expect(page.getByText('Teste', { exact: false }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    const deposit = page.getByRole('dialog');
+    await deposit.getByRole('button', { name: /^Usar R\$\s?50,00$/ }).click();
+    await deposit.getByRole('button', { name: /^Guardar R\$/ }).click();
+    await expect(deposit).toBeHidden();
+    const goals = await (await page.request.get(`${API}/goals`, auth)).json();
+    expect(goals).toHaveLength(1);
+    expect(goals[0]).toMatchObject({ name: 'Viagem', icon: 'viagem' });
+    expect(Number(goals[0].saved)).toBe(50);
+  });
+
   test('excluir conta apaga tudo e volta para o início', async () => {
     await page.goto('/more');
     await page.getByRole('button', { name: 'Excluir conta' }).click();
