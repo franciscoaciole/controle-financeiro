@@ -20,6 +20,13 @@ model User {
   // Chave do atalho do iPhone: só com ela o comprovante compartilhado é salvo
   // direto (sem ela, abre o cartão de conferir). Ver accountController.
   shortcutKey  String?
+  // Perfil: como chamar a pessoa e quando o dinheiro entra (ver frontend/src/lib/payCycle.js).
+  // payMode: MONTH (varia, conta pelo mês), FIXED (day1), TWICE (day1 e day2), BUSINESS (day1 = N-ésimo dia útil)
+  nickname        String?
+  payMode         String   @default("MONTH")
+  payDay1         Int?
+  payDay2         Int?
+  payShiftWeekend Boolean  @default(true)
 
   categories   Category[]
   transactions Transaction[]
@@ -29,6 +36,55 @@ model User {
   passwordResets PasswordReset[]
   usageDays      UsageDay[]
   premiumWaitlist PremiumWaitlist?
+  avatar          UserAvatar?
+  goals           Goal[]
+  goalDeposits    GoalDeposit[]
+}
+
+// Foto do perfil, já reduzida no aparelho (256 px, até 80 KB). Tabela à parte
+// para a foto nunca vir junto quando o app só precisa do nome.
+model UserAvatar {
+  userId    String   @id
+  data      Bytes
+  mime      String
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Meta de dinheiro guardado ("Viagem", "Reserva"...). Ícone e cor são chaves
+// de uma lista fechada (sem foto por enquanto).
+model Goal {
+  id        String    @id @default(uuid())
+  userId    String
+  name      String
+  icon      String
+  color     String
+  target    Decimal   @db.Decimal(10, 2)
+  deadline  DateTime?
+  createdAt DateTime  @default(now())
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deposits GoalDeposit[]
+
+  @@index([userId])
+}
+
+// Cada vez que a pessoa guarda (valor positivo) ou tira (negativo) da meta.
+// Não é Transaction: guardar não é gasto, só sai do "pode gastar hoje".
+model GoalDeposit {
+  id        String   @id @default(uuid())
+  goalId    String
+  userId    String
+  amount    Decimal  @db.Decimal(10, 2)
+  date      DateTime
+  createdAt DateTime @default(now())
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+  @@index([goalId])
 }
 
 model Category {

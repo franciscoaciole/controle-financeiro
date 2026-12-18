@@ -51,7 +51,7 @@ async function stop() {
 // Zera o banco (a ordem não importa com CASCADE)
 async function resetDatabase() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "UsageDay", "PremiumWaitlist", "PasswordReset", "BillPayment", "Bill", "Budget", "DigestLog", "Transaction", "Category", "User" CASCADE'
+    'TRUNCATE TABLE "GoalDeposit", "Goal", "UserAvatar", "UsageDay", "PremiumWaitlist", "PasswordReset", "BillPayment", "Bill", "Budget", "DigestLog", "Transaction", "Category", "User" CASCADE'
   );
 }
 

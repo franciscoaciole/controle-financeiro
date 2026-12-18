@@ -8,6 +8,8 @@ const {
   rotateShortcutKey,
   checkShortcutKey,
 } = require('../controllers/accountController');
+const { getProfile, updateProfile, getAvatar, putAvatar, deleteAvatar } = require('../controllers/profileController');
+const { MAX_AVATAR_BYTES } = require('../lib/profile');
 const authMiddleware = require('../middlewares/authMiddleware');
 
 const router = express.Router();
@@ -32,7 +34,36 @@ const shortcutCheckLimiter = rateLimit({
   message: { error: 'Muitas tentativas. Aguarde 15 minutos e tente de novo.' },
 });
 
+// Trocar a foto: por pessoa, para ninguém usar o envio como depósito de arquivo
+const avatarLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  keyGenerator: (req) => `user:${req.userId}`,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Muitas trocas de foto seguidas. Tente daqui a pouco.' },
+});
+
+// Só WebP ou JPEG (o app reduz para 256 px antes de mandar)
+function imageOnly(req, res, next) {
+  if (!req.is(['image/webp', 'image/jpeg'])) {
+    return res.status(415).json({ error: 'Mande a foto em WebP ou JPEG.' });
+  }
+  return next();
+}
+
 router.use(authMiddleware);
+router.get('/profile', getProfile);
+router.put('/profile', updateProfile);
+router.get('/avatar', getAvatar);
+router.put(
+  '/avatar',
+  avatarLimiter,
+  imageOnly,
+  express.raw({ type: ['image/webp', 'image/jpeg'], limit: MAX_AVATAR_BYTES }),
+  putAvatar,
+);
+router.delete('/avatar', deleteAvatar);
 router.put('/password', passwordLimiter, changePassword);
 router.delete('/', passwordLimiter, deleteAccount);
 router.post('/logout-all', logoutAll);
