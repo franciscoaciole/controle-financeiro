@@ -244,7 +244,7 @@ function Landing() {
                   Criar conta grátis
                 </Link>
               </div>
-              <p className="reveal font-mono text-[10.5px] text-muted-2 mt-4 tracking-wide" style={{ '--delay': '300ms' }}>
+              <p className="reveal font-mono text-[10.5px] text-muted mt-4 tracking-wide" style={{ '--delay': '300ms' }}>
                 Demo sem cadastro · dados fictícios · abre na hora
               </p>
               {/* No celular: instalar fica a um toque, já que ainda não está nas lojas */}
@@ -312,7 +312,7 @@ function Landing() {
               <dl className="reveal mt-7 grid grid-cols-[64px_1fr] gap-x-4 gap-y-2.5 font-mono text-[11.5px]">
                 {STACK.map(([label, value]) => (
                   <div key={label} className="contents">
-                    <dt className="text-muted-2 uppercase tracking-[0.12em]">{label}</dt>
+                    <dt className="text-muted uppercase tracking-[0.12em]">{label}</dt>
                     <dd className="text-text/85">{value}</dd>
                   </div>
                 ))}
