@@ -42,3 +42,12 @@ test('isStaleRequest: só é velho quando saiu com outro token', () => {
   assert.equal(isStaleRequest(undefined, 'novo'), false); // pedido sem token (login)
   assert.equal(isStaleRequest('antigo', null), false); // já saiu da conta: 401 segue o caminho normal
 });
+
+test('isStaleRequest: durante a troca de senha, o 401 do token que está saindo não derruba a sessão', () => {
+  // A senha mudou no servidor, mas a resposta com o token novo ainda não chegou
+  assert.equal(isStaleRequest('antigo', 'antigo', 'antigo'), true);
+  // Pedido feito com outro token durante a troca segue a regra normal
+  assert.equal(isStaleRequest('outro', 'outro', 'antigo'), false);
+  // Sem troca em andamento, nada muda
+  assert.equal(isStaleRequest('antigo', 'antigo', null), false);
+});

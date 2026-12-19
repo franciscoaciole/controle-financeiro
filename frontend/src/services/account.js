@@ -1,12 +1,19 @@
-import api from './api';
+import api, { beginTokenChange } from './api';
 import { flushDeletes } from '../lib/pendingDeletes';
 
 // Trocar a senha encerra as sessões em todos os aparelhos. O servidor devolve
 // um token novo para este, que fica logado.
 export async function changePassword(currentPassword, newPassword) {
-  const response = await api.put('/account/password', { currentPassword, newPassword });
-  const token = response.data?.token;
-  if (token) localStorage.setItem('token', token);
+  // Pedidos que saíram com o token antigo voltam 401 assim que o servidor grava a
+  // senha nova, antes desta resposta chegar: não podem tirar a pessoa da conta.
+  const endChange = beginTokenChange();
+  try {
+    const response = await api.put('/account/password', { currentPassword, newPassword });
+    const token = response.data?.token;
+    if (token) localStorage.setItem('token', token);
+  } finally {
+    endChange();
+  }
 }
 
 export async function deleteAccount(password) {
