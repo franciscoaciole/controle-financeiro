@@ -36,10 +36,19 @@ export function setUnauthorizedHandler(handler) {
 }
 
 // Sessão longa: o servidor renova o token enquanto a pessoa usa o app
+// Token que está saindo (troca de senha em andamento): ver isStaleRequest
+let leavingToken = null;
+export function beginTokenChange() {
+  leavingToken = currentToken();
+  return () => {
+    leavingToken = null;
+  };
+}
+
 function keepRenewedToken(response) {
   if (isDemo()) return;
   try {
-    if (isStaleRequest(response.config?.sentToken, localStorage.getItem('token'))) return;
+    if (isStaleRequest(response.config?.sentToken, localStorage.getItem('token'), leavingToken)) return;
     const fresh = renewedToken(localStorage.getItem('token'), response.headers?.['x-session-token']);
     if (fresh) localStorage.setItem('token', fresh);
   } catch {
@@ -59,7 +68,7 @@ api.interceptors.response.use(
 
     // 401 fora das telas de login/cadastro: o token expirou ou é inválido
     // Pedido que saiu com o token antigo (ex.: logo antes de trocar a senha) não derruba a sessão nova
-    const stale = isStaleRequest(error.config?.sentToken, currentToken());
+    const stale = isStaleRequest(error.config?.sentToken, currentToken(), leavingToken);
     if (status === 401 && !isAuthRoute && !stale && onUnauthorized) {
       onUnauthorized();
     }
