@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getProfile, updateProfile } from '../services/profile';
-import { cacheProfile, readCachedProfile, subscribeProfile } from '../lib/profileStore';
+import { cacheProfile, readCachedProfile, subscribeProfile, profileGeneration } from '../lib/profileStore';
 
 // Cabeçalho, Hoje e Mais pedem o perfil ao mesmo tempo: uma busca serve a todos
 let shared = null;
+let sharedGeneration = -1;
 function fetchProfileOnce() {
-  if (!shared) {
+  if (!shared || sharedGeneration !== profileGeneration()) {
+    sharedGeneration = profileGeneration();
     shared = getProfile().finally(() => {
       setTimeout(() => {
         shared = null;
@@ -25,8 +27,10 @@ export function useProfile() {
 
   useEffect(() => {
     let alive = true;
+    const startedIn = profileGeneration();
     fetchProfileOnce()
-      .then((data) => alive && cacheProfile(data))
+      // Saiu da conta enquanto buscava: o perfil é da sessão anterior
+      .then((data) => alive && startedIn === profileGeneration() && cacheProfile(data))
       .catch(() => {})
       .finally(() => alive && setLoaded(true));
     return () => {

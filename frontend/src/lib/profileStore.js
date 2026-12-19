@@ -28,10 +28,17 @@ export function cacheProfile(profile) {
   listeners.forEach((fn) => fn(profile));
 }
 
+// Sobe a cada saída da conta: uma busca do perfil que começou antes de sair
+// não pode ser guardada como perfil de quem entrou depois.
+let generation = 0;
+export const profileGeneration = () => generation;
+
 export function clearCachedProfile() {
+  generation += 1;
   try {
     localStorage.removeItem(KEY);
     localStorage.removeItem('payPromptDismissed');
+    sessionStorage.removeItem(KEY); // perfil da demonstração
   } catch {
     // nada a limpar
   }

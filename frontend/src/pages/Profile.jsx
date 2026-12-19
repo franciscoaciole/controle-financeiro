@@ -13,7 +13,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import { GoalCreateSheet, GoalDepositSheet, ColorPicker, GoalBadge } from '../components/GoalSheets';
 import { uploadAvatar, deleteAvatar } from '../services/profile';
 import { getGoals, updateGoal, deleteGoal } from '../services/goals';
-import { compressAvatar } from '../lib/avatarImage';
+import { compressAvatar, avatarErrorMessage } from '../lib/avatarImage';
 import { cacheProfile, readCachedProfile } from '../lib/profileStore';
 import { displayName, nicknameSuggestions } from '../lib/greeting';
 import { normalizePay, payCycle, nextPaydayLabel, payModeLabel } from '../lib/payCycle';
@@ -126,7 +126,7 @@ function PhotoHeader({ name, fullName, profile, isDemo }) {
       tap();
       showToast('Foto trocada.', 'success');
     } catch (error) {
-      showToast(getErrorMessage(error, 'Não deu para usar essa foto. Tente outra.'));
+      showToast(avatarErrorMessage(error));
     } finally {
       setBusy(false);
     }

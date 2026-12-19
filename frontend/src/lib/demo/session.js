@@ -35,4 +35,5 @@ export function endDemoSession() {
   const s = storage();
   s?.removeItem(FLAG_KEY);
   s?.removeItem(DB_KEY);
+  s?.removeItem('profile'); // perfil da demo (ver profileStore): a próxima demo começa do zero
 }
