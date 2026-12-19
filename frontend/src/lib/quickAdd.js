@@ -28,6 +28,17 @@ export function pressKey(current, key) {
   return text + key;
 }
 
+// Tamanho do valor grande na tela: encolhe para caber num celular de 375 px
+// (56 px fixo estourava a partir de "999.999,99"). Recebe o número já formatado.
+export function amountSizeClass(text) {
+  const length = String(text || '').length;
+  if (length <= 9) return 'text-[56px]';
+  if (length <= 10) return 'text-[48px]';
+  if (length <= 12) return 'text-[40px]';
+  if (length <= 13) return 'text-[36px]';
+  return 'text-[30px]';
+}
+
 // "1250,5" -> 1250.5 | "" -> 0
 export function amountFromText(text) {
   if (!text) return 0;

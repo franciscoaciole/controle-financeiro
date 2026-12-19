@@ -7,6 +7,7 @@
 
 import { normalize, suggestCategoryForKind } from './categorySuggestion.js';
 import { toISODate } from './dates.js';
+import { MAX_AMOUNT } from '../../../shared/contracts.mjs';
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
@@ -17,7 +18,8 @@ function moneyValue(raw) {
   const n = decimalDot
     ? Number(clean.slice(0, -3).replace(/\./g, '') + clean.slice(-3))
     : Number(clean.replace(/\./g, '').replace(',', '.'));
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+  // Acima do teto do app não é um valor de gasto (costuma ser número de documento)
+  return Number.isFinite(n) && n > 0 && n <= MAX_AMOUNT ? Math.round(n * 100) / 100 : null;
 }
 
 // Todos os "R$ x" do texto, na ordem, com a linha onde apareceram.
