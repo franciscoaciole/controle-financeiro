@@ -5,7 +5,8 @@ name: Resumo semanal
 # no Render, porque o plano grátis do Render dorme e não tem cron.
 #
 # Precisa do segredo CRON_SECRET no repositório (Settings > Secrets > Actions),
-# igual ao CRON_SECRET do backend. Sem ele, o job só avisa e termina.
+# igual ao CRON_SECRET do backend. Sem ele, o job FALHA de propósito: o GitHub
+# manda e-mail e o resumo não fica desligado sem ninguém saber.
 # Chamar de novo é seguro: o backend não manda dois resumos na mesma semana.
 on:
   schedule:
@@ -25,8 +26,8 @@ jobs:
       - name: Enviar o resumo semanal
         run: |
           if [ -z "$CRON_SECRET" ]; then
-            echo "::notice::CRON_SECRET não configurado; resumo semanal desligado."
-            exit 0
+            echo "::error::CRON_SECRET não configurado: o resumo semanal não foi enviado."
+            exit 1
           fi
           # acorda o servidor antes (o Render grátis pode estar dormindo)
           curl --silent --max-time 90 --retry 3 --retry-delay 20 "$API_URL/ping" > /dev/null || true
@@ -35,5 +36,14 @@ jobs:
             result=$(curl --fail --silent --show-error --max-time 120 --retry 3 --retry-delay 20 \
               -X POST -H "Authorization: Bearer $CRON_SECRET" "$API_URL/jobs/weekly-digest")
             echo "$result"
+            # e-mail que falhou não pode passar calado
+            if echo "$result" | grep -q '"failed":[1-9]'; then
+              echo "::error::Alguns resumos falharam no envio. Veja o log do Render."
+              failed=1
+            fi
+            if echo "$result" | grep -q '"dryRun":true'; then
+              echo "::warning::RESEND_API_KEY não configurada no Render: os e-mails foram só simulados."
+            fi
             echo "$result" | grep -q '"hasMore":true' || break
           done
+          exit "${failed:-0}"

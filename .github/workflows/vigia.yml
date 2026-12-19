@@ -1,0 +1,40 @@
+name: Vigia (site e servidor no ar)
+
+# De hora em hora confere se o site abre e se o servidor e o banco respondem.
+# Se algo cair, este workflow falha e o GitHub manda e-mail (Settings >
+# Notifications > Actions: "only notify for failed workflows").
+# Não precisa de segredo. Uma vez por hora para não gastar a cota do Neon.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE_URL: https://meufinanmais.web.app
+      API_URL: https://controle-financeiro-1kk5.onrender.com
+    steps:
+      - name: Site abre
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 20 "$SITE_URL/" > /dev/null
+          echo "Site ok."
+
+      - name: Servidor e banco respondem
+        run: |
+          # o Render grátis dorme: a primeira chamada pode levar até um minuto
+          for i in 1 2 3 4; do
+            body=$(curl --silent --max-time 90 "$API_URL/health" || true)
+            if echo "$body" | grep -q '"ok":true'; then
+              echo "Servidor e banco ok."
+              exit 0
+            fi
+            echo "Tentativa $i: ${body:-sem resposta}"
+            sleep 30
+          done
+          echo "::error::Servidor ou banco fora do ar."
+          exit 1

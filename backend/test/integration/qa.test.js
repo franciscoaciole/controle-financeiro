@@ -99,3 +99,11 @@ test('listas grandes saem compactadas; login e conta não', async () => {
   });
   assert.equal(shortcut.headers.get('content-encoding'), null);
 });
+
+// Terceira passada: o vigia precisa de uma rota que confira o banco de verdade.
+test('/health responde ok com o banco no ar, sem dados de ninguém', async () => {
+  const response = await fetch(`${address()}/health`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, version: 'local' });
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
