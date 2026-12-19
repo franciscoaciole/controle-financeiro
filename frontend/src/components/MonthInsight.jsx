@@ -160,12 +160,12 @@ function MonthInsight({ months = [], compact = false }) {
               </p>
             ))}
             {result.source === 'ai' ? (
-              <p className="flex items-center gap-1.5 text-[11px] text-muted-2 pt-1">
+              <p className="flex items-center gap-1.5 text-[11px] text-muted pt-1">
                 <Sparkles size={12} aria-hidden="true" />
                 Escrito por IA (Gemini) a partir dos totais do mês. Os valores são conferidos pelo servidor.
               </p>
             ) : (
-              <p className="text-[11px] text-muted-2 pt-1">
+              <p className="text-[11px] text-muted pt-1">
                 Calculado a partir das transações registradas no mês.
               </p>
             )}

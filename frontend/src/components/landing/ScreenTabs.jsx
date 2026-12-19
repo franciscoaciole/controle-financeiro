@@ -81,7 +81,7 @@ function ScreenTabs() {
                 on ? 'border-lime/40 bg-lime/[0.06]' : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20'
               }`}
             >
-              <span className={`font-mono text-[10px] tracking-[0.16em] ${on ? 'text-lime' : 'text-muted-2'}`}>
+              <span className={`font-mono text-[10px] tracking-[0.16em] ${on ? 'text-lime' : 'text-muted'}`}>
                 0{i + 1}
               </span>
               <span className={`block font-display text-[15px] md:text-[17px] font-semibold tracking-tight mt-0.5 ${on ? 'text-text' : 'text-muted'}`}>
