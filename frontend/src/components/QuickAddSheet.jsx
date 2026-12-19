@@ -12,6 +12,7 @@ import { toISODate } from '../lib/dates';
 import { showToast, getErrorMessage } from '../lib/toast';
 import {
   pressKey,
+  amountSizeClass,
   amountFromText,
   textFromAmount,
   frequentAmounts,
@@ -376,7 +377,7 @@ function QuickAddSheet({
             ) : (
               <p className={`money num font-medium tracking-[-0.04em] leading-none ${amountText ? 'text-text' : 'text-muted'}`}>
                 <span className="text-[22px] tracking-normal align-top mr-1.5 text-muted">R$</span>
-                <span className="text-[56px]">{displayAmount(amountText)}</span>
+                <span className={`${amountSizeClass(displayAmount(amountText))} whitespace-nowrap`}>{displayAmount(amountText)}</span>
                 <span className="sr-only">{` ${formatCurrency(amount)}`}</span>
               </p>
             )}
@@ -530,7 +531,9 @@ function QuickAddSheet({
         <div>
           <p className={`money num font-medium tracking-[-0.04em] leading-none mb-5 ${isExpense ? 'text-text' : 'text-pos'}`}>
             <span className="text-[22px] tracking-normal align-top mr-1.5 text-muted">{isExpense ? 'R$' : '+ R$'}</span>
-            <span className="text-[56px]">{formatCurrency(amount).replace(/^R\$\s*/, '')}</span>
+            <span className={`${amountSizeClass(formatCurrency(amount).replace(/^R\$\s*/, ''))} whitespace-nowrap`}>
+              {formatCurrency(amount).replace(/^R\$\s*/, '')}
+            </span>
           </p>
 
           {/* Tudo o que vai ser salvo, em linhas, como num extrato */}
