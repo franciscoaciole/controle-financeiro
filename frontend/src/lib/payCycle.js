@@ -111,7 +111,9 @@ export function payCycle(payIn, today) {
   // Mês anterior, este e o próximo cobrem qualquer ciclo (um pagamento ajustado
   // pode cair no mês de antes, ex.: dia 1º no domingo vira sexta, dia 30)
   const candidates = [];
-  for (let delta = -1; delta <= 1; delta += 1) {
+  // Até 2 meses à frente: o pagamento do mês seguinte pode ser antecipado para
+  // dentro deste (dia 1 no fim de semana); aí o próximo de verdade é o do outro mês.
+  for (let delta = -1; delta <= 2; delta += 1) {
     const ref = new Date(Date.UTC(year, month - 1 + delta, 1));
     candidates.push(...paydaysOf(pay, ref.getUTCFullYear(), ref.getUTCMonth() + 1));
   }

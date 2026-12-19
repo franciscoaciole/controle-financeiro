@@ -15,6 +15,7 @@ import '@fontsource/instrument-serif/latin-400-italic.css'
 import '@fontsource/jetbrains-mono/latin-400.css'
 import './index.css'
 import App from './App.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { setupPwa } from './lib/pwa.js'
 
@@ -23,9 +24,11 @@ setupPwa()
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
+      <ErrorBoundary>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </ErrorBoundary>
     </BrowserRouter>
   </StrictMode>,
 )

@@ -91,3 +91,29 @@ test('frase do próximo pagamento', () => {
   const eve = payCycle({ mode: 'FIXED', day1: 5, shiftWeekend: false }, '2027-01-04');
   assert.equal(nextPaydayLabel(eve, '2027-01-04'), 'amanhã');
 });
+
+// QA dez/2026: pagamento do mês seguinte antecipado para o mês atual (dia 1 caindo
+// no fim de semana) fazia o ciclo ficar sem fim no último dia útil e a tela Hoje quebrava.
+test('dia 1 antecipado para o mês atual: o ciclo continua até o pagamento seguinte', () => {
+  // 1/2/2026 é domingo: o pagamento vem na sexta 30/1
+  const c = payCycle({ mode: 'FIXED', day1: 1, shiftWeekend: true }, '2026-01-30');
+  assert.equal(c.start, '2026-01-30');
+  assert.equal(c.isPayday, true);
+  assert.equal(c.end, '2026-02-27'); // 1/3/2026 é domingo: vem na sexta 27/2
+});
+
+test('nenhum dia de 2026 a 2030 fica sem ciclo, em todos os jeitos de receber', () => {
+  const pays = [{ mode: 'MONTH' }];
+  for (let d = 1; d <= 31; d += 1) {
+    pays.push({ mode: 'FIXED', day1: d, shiftWeekend: true }, { mode: 'FIXED', day1: d, shiftWeekend: false });
+    for (let e = d + 1; e <= 31; e += 5) pays.push({ mode: 'TWICE', day1: d, day2: e, shiftWeekend: true });
+  }
+  for (let n = 1; n <= 10; n += 1) pays.push({ mode: 'BUSINESS', day1: n });
+  for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2031, 0, 1); t += 86400000) {
+    const today = new Date(t).toISOString().slice(0, 10);
+    for (const pay of pays) {
+      const c = payCycle(pay, today);
+      assert.ok(c.start <= today && c.end > today && c.daysLeft >= 1, `${JSON.stringify(pay)} em ${today}`);
+    }
+  }
+});
