@@ -54,7 +54,7 @@ const STACK = [
   ['Dados', 'PostgreSQL (Neon)'],
   ['IA', 'Google Gemini, via REST'],
   ['Deploy', 'Firebase · Render · GitHub Actions'],
-  ['Testes', 'node:test no front e no back'],
+  ['Testes', 'node:test no front e no back · Playwright no celular'],
 ];
 
 

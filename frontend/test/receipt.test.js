@@ -104,3 +104,20 @@ Valor recebido pelo destino em 16/12/2026`, categories, now);
   assert.equal(r.entry.type, 'EXPENSE');
   assert.equal(r.entry.amount, 32);
 });
+
+// QA dez/2026: valor acima do teto do app passava pro cartão e estourava a tela
+test('valor acima de R$ 99.999.999,99 não é lido como o valor do comprovante', () => {
+  const r = entryFromReceiptText('Pix enviado\nValor\nR$ 99.999.999.999,99\nPara\nFulano', categories, now);
+  assert.equal(r.ok, false);
+});
+
+test('valor gigante (número de documento) é pulado e o valor certo é usado', () => {
+  const r = entryFromReceiptText('Documento R$ 123456789012\nPix enviado\nValor: R$ 42,50', categories, now);
+  assert.equal(r.ok, true);
+  assert.equal(r.entry.amount, 42.5);
+});
+
+test('o teto exato ainda vale', () => {
+  const r = entryFromReceiptText('Pix enviado\nValor\nR$ 99.999.999,99', categories, now);
+  assert.equal(r.entry.amount, 99999999.99);
+});

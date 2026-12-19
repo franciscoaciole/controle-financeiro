@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Delete } from 'lucide-react';
-import { pressKey } from '../../lib/quickAdd';
+import { pressKey, amountSizeClass } from '../../lib/quickAdd';
 import { formatCurrency } from '../../lib/format';
 import { tap, displayAmount } from '../../lib/tapInputs';
 
@@ -53,7 +53,10 @@ function AmountPad({ value, onChange, quick = [], onQuick, label = 'Valor', size
         <span className={`${big ? 'text-[22px]' : 'text-[17px]'} tracking-normal align-top mr-1.5 text-muted`} aria-hidden="true">
           R$
         </span>
-        <span className={big ? 'text-[48px]' : 'text-[36px]'} aria-hidden="true">
+        <span
+          className={`whitespace-nowrap ${big ? (displayAmount(value).length > 10 ? amountSizeClass(displayAmount(value)) : 'text-[48px]') : 'text-[36px]'}`}
+          aria-hidden="true"
+        >
           {displayAmount(value)}
         </span>
         <span className="sr-only">{formatCurrency(Number.isFinite(amount) ? amount : 0)}</span>
