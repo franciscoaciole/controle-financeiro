@@ -145,8 +145,14 @@ function parseGoal(body, partial = false) {
 // Guardar (positivo) ou tirar (negativo) da meta
 function parseDeposit(body, today) {
   const input = body && typeof body === 'object' ? body : {};
-  const raw = typeof input.amount === 'number' ? input.amount : Number(input.amount);
-  if (!Number.isFinite(raw) || raw === 0) return { error: 'Escolha um valor.' };
+  // Como nas outras rotas: número de verdade, ou texto só com dígitos e ponto.
+  // Number() aceitaria "1e3", "0x10" e true.
+  let raw = null;
+  if (typeof input.amount === 'number') raw = input.amount;
+  else if (typeof input.amount === 'string' && /^-?\d+(\.\d+)?$/.test(input.amount.trim())) {
+    raw = Number(input.amount.trim());
+  }
+  if (raw === null || !Number.isFinite(raw) || raw === 0) return { error: 'Escolha um valor.' };
   const amount = Math.round(raw * 100) / 100;
   if (amount === 0 || Math.abs(amount) > MAX_AMOUNT) return { error: 'Valor inválido.' };
   const date = input.date === undefined ? today : shared.toDate(input.date);

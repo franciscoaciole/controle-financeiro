@@ -51,3 +51,12 @@ test('guardar: aceita tirar (negativo), recusa zero', () => {
   assert.ok(parseDeposit({ amount: 'abc' }, today).error);
   assert.ok(parseDeposit({ amount: 10, date: '2026-13-01' }, today).error);
 });
+
+test('guardar: valor só como número de verdade (sem 1e3, 0x10 ou true)', () => {
+  const today = new Date('2026-12-18T00:00:00Z');
+  for (const amount of ['1e3', '0x10', true, '', ' ', null, [], {}, 'Infinity', '-0x10', '1,5']) {
+    assert.ok(parseDeposit({ amount }, today).error, JSON.stringify(amount));
+  }
+  assert.equal(parseDeposit({ amount: '12.5' }, today).data.amount, 12.5);
+  assert.equal(parseDeposit({ amount: '-12.5' }, today).data.amount, -12.5);
+});

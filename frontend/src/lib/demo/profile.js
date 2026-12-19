@@ -155,7 +155,11 @@ export function handleProfileRequest(db, { method, path, body, params }, now) {
     return reply(201, { ...dep, saved: round2(saved + amount) }, save(goals.map((g) => (g.id === goal.id ? updated : g))));
   }
   if (isDeposits && m[2] && method === 'DELETE') {
-    if (!goal.deposits.some((d) => d.id === m[2])) return fail(404, 'Registro não encontrado.');
+    const dep = goal.deposits.find((d) => d.id === m[2]);
+    if (!dep) return fail(404, 'Registro não encontrado.');
+    // Igual ao servidor: desfazer um guardar que já foi tirado deixaria a meta negativa
+    const saved = goal.deposits.reduce((s, d) => s + d.amount, 0);
+    if (round2(saved - dep.amount) < 0) return fail(409, 'Esse valor já foi tirado da meta, então não dá pra desfazer.');
     const updated = { ...goal, deposits: goal.deposits.filter((d) => d.id !== m[2]) };
     return reply(204, null, save(goals.map((g) => (g.id === goal.id ? updated : g))));
   }

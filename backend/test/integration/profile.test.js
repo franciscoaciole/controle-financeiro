@@ -192,3 +192,29 @@ test('dados da conta nunca ficam guardados no navegador', async () => {
     assert.equal(res.headers.get('etag'), null, path);
   }
 });
+
+// Teste de QA: desfazer um guardado antigo depois de tirar deixava a meta negativa,
+// e dois "tirar" ao mesmo tempo passavam do que estava guardado.
+// (Uma conta só: o cadastro tem limite por rede.)
+test('meta nunca fica negativa: desfazer antigo e dois tirar ao mesmo tempo', async () => {
+  const { token } = await signUp('Meta Saldo');
+  const newGoal = async (name) =>
+    (await call('POST', '/goals', { token, body: { name, icon: 'carro', color: 'lime', target: 500 } })).body;
+  const saved = async () => (await call('GET', '/goals', { token })).body[0].saved;
+
+  const carro = await newGoal('Carro');
+  const d1 = await call('POST', `/goals/${carro.id}/deposits`, { token, body: { amount: 100 } });
+  await call('POST', `/goals/${carro.id}/deposits`, { token, body: { amount: -80 } });
+  const undo = await call('DELETE', `/goals/${carro.id}/deposits/${d1.body.id}`, { token });
+  assert.equal(undo.status, 409);
+  assert.equal(await saved(), 20);
+  await call('DELETE', `/goals/${carro.id}`, { token });
+
+  const moto = await newGoal('Moto');
+  await call('POST', `/goals/${moto.id}/deposits`, { token, body: { amount: 100 } });
+  const results = await Promise.all(
+    Array.from({ length: 4 }, () => call('POST', `/goals/${moto.id}/deposits`, { token, body: { amount: -60 } })),
+  );
+  assert.equal(results.filter((r) => r.status === 201).length, 1);
+  assert.equal(await saved(), 40);
+});
