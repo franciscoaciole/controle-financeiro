@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const prisma = require('../lib/prisma');
 const bcrypt = require('bcryptjs');
 const { MIN_PASSWORD, MAX_PASSWORD } = require('../lib/validators');
+const { passwordFitsBcrypt, PASSWORD_BYTES_MESSAGE } = require('../../../shared/contracts.mjs');
 const { signSession } = require('../lib/session');
 const { isPwnedPassword, PWNED_MESSAGE } = require('../lib/pwned');
 
@@ -21,6 +22,9 @@ async function changePassword(req, res) {
 
   if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD || newPassword.length > MAX_PASSWORD) {
     return res.status(400).json({ error: `A nova senha deve ter entre ${MIN_PASSWORD} e ${MAX_PASSWORD} caracteres.` });
+  }
+  if (!passwordFitsBcrypt(newPassword)) {
+    return res.status(400).json({ error: PASSWORD_BYTES_MESSAGE });
   }
 
   try {
