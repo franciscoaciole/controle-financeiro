@@ -28,9 +28,23 @@ function goalView(goal, saved, extra = {}) {
   };
 }
 
-async function savedOf(goalId) {
-  const agg = await prisma.goalDeposit.aggregate({ where: { goalId }, _sum: { amount: true } });
+async function savedOf(goalId, db = prisma) {
+  const agg = await db.goalDeposit.aggregate({ where: { goalId }, _sum: { amount: true } });
   return Number(agg._sum.amount || 0);
+}
+
+// Trava a meta até o fim da transação: dois "tirar" (ou um tirar e um desfazer)
+// ao mesmo tempo esperam a vez e conferem o saldo já com o outro gravado.
+async function lockGoal(tx, goalId) {
+  await tx.$queryRaw`SELECT id FROM "Goal" WHERE id = ${goalId} FOR UPDATE`;
+}
+
+// Resposta de dentro da transação: sai dela sem gravar nada
+class Refuse extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
 }
 
 async function ownGoal(userId, id) {
@@ -129,37 +143,55 @@ async function addDeposit(req, res) {
   try {
     const goal = await ownGoal(req.userId, req.params.id);
     if (!goal) return res.status(404).json({ error: 'Meta não encontrada.' });
-    const saved = await savedOf(goal.id);
-    if (round2(saved + parsed.data.amount) < 0) {
-      return res.status(400).json({ error: 'Não dá pra tirar mais do que tem guardado.' });
-    }
-    const count = await prisma.goalDeposit.count({ where: { userId: req.userId } });
-    if (count >= MAX_DEPOSITS_PER_USER) return res.status(409).json({ error: 'Limite de registros da meta atingido.' });
-    const dep = await prisma.goalDeposit.create({
-      data: { goalId: goal.id, userId: req.userId, ...parsed.data },
-      select: { id: true, amount: true, date: true },
+    const result = await prisma.$transaction(async (tx) => {
+      await lockGoal(tx, goal.id);
+      const saved = await savedOf(goal.id, tx);
+      if (round2(saved + parsed.data.amount) < 0) {
+        throw new Refuse(400, 'Não dá pra tirar mais do que tem guardado.');
+      }
+      const count = await tx.goalDeposit.count({ where: { userId: req.userId } });
+      if (count >= MAX_DEPOSITS_PER_USER) throw new Refuse(409, 'Limite de registros da meta atingido.');
+      const dep = await tx.goalDeposit.create({
+        data: { goalId: goal.id, userId: req.userId, ...parsed.data },
+        select: { id: true, amount: true, date: true },
+      });
+      return { dep, saved: round2(saved + parsed.data.amount) };
     });
     return res.status(201).json({
-      id: dep.id,
-      amount: round2(Number(dep.amount)),
-      date: dayKey(dep.date),
-      saved: round2(saved + parsed.data.amount),
+      id: result.dep.id,
+      amount: round2(Number(result.dep.amount)),
+      date: dayKey(result.dep.date),
+      saved: result.saved,
     });
   } catch (error) {
+    if (error instanceof Refuse) return res.status(error.status).json({ error: error.message });
     console.error(error);
     return res.status(500).json({ error: 'Não deu para guardar agora.' });
   }
 }
 
 // DELETE /goals/:id/deposits/:depositId (o "Desfazer")
+// Desfazer um guardar antigo depois de já ter tirado deixaria a meta negativa: recusa.
 async function removeDeposit(req, res) {
   try {
-    const deleted = await prisma.goalDeposit.deleteMany({
-      where: { id: req.params.depositId, goalId: req.params.id, userId: req.userId },
+    const goal = await ownGoal(req.userId, req.params.id);
+    if (!goal) return res.status(404).json({ error: 'Registro não encontrado.' });
+    await prisma.$transaction(async (tx) => {
+      await lockGoal(tx, goal.id);
+      const dep = await tx.goalDeposit.findFirst({
+        where: { id: req.params.depositId, goalId: goal.id, userId: req.userId },
+        select: { id: true, amount: true },
+      });
+      if (!dep) throw new Refuse(404, 'Registro não encontrado.');
+      const saved = await savedOf(goal.id, tx);
+      if (round2(saved - Number(dep.amount)) < 0) {
+        throw new Refuse(409, 'Esse valor já foi tirado da meta, então não dá pra desfazer.');
+      }
+      await tx.goalDeposit.delete({ where: { id: dep.id } });
     });
-    if (deleted.count === 0) return res.status(404).json({ error: 'Registro não encontrado.' });
     return res.status(204).end();
   } catch (error) {
+    if (error instanceof Refuse) return res.status(error.status).json({ error: error.message });
     console.error(error);
     return res.status(500).json({ error: 'Não deu para desfazer agora.' });
   }

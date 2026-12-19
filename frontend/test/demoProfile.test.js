@@ -30,3 +30,15 @@ test('demo: meta de exemplo, guardar, desfazer e apagar', () => {
   r = run(r.db, 'delete', `/goals/${goal.id}`);
   assert.deepEqual(run(r.db, 'get', '/goals').data, []);
 });
+
+test('demo: desfazer um guardar que já foi tirado não deixa a meta negativa', () => {
+  let r = run(null, 'get', '/goals');
+  const goal = r.data[0]; // 640 guardados
+  r = run(r.db, 'post', `/goals/${goal.id}/deposits`, { amount: 100 });
+  const dep = r.data;
+  r = run(r.db, 'post', `/goals/${goal.id}/deposits`, { amount: -700 });
+  assert.equal(r.data.saved, 40);
+  const undo = run(r.db, 'delete', `/goals/${goal.id}/deposits/${dep.id}`);
+  assert.equal(undo.status, 409);
+  assert.equal(run(r.db, 'get', '/goals').data[0].saved, 40);
+});
