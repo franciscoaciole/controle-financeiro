@@ -16,6 +16,10 @@ const fakePrisma = {
     },
   },
   category: { findMany: async () => calls.categories || [] },
+  $queryRaw: async (strings, ...values) => {
+    calls.queryRaw = { sql: strings.join('?'), values };
+    return calls.dayRows || [];
+  },
 };
 require.cache[prismaPath] = { id: prismaPath, filename: prismaPath, loaded: true, exports: fakePrisma };
 const { list, summary, parseListQuery, buildSummary } = require('../src/controllers/transactionController');
@@ -113,11 +117,17 @@ test('buildSummary sem lançamentos devolve zeros', () => {
   });
 });
 
-test('summary agrupa no banco só os lançamentos do usuário', async () => {
-  calls.groups = [];
+test('summary soma por dia no banco, só os lançamentos do usuário (valor como parâmetro)', async () => {
+  calls.dayRows = [
+    { day: '2026-11-05', income: '3000.00', expense: '140.30' },
+    { day: '2026-12-01', income: '0', expense: '9.70' },
+  ];
   const res = fakeRes();
   await summary({ userId: 'u9' }, res);
   assert.equal(res.statusCode, 200);
-  assert.deepEqual(calls.groupBy.by, ['date', 'categoryId']);
-  assert.equal(calls.groupBy.where.userId, 'u9');
+  assert.deepEqual(calls.queryRaw.values, ['u9']);
+  assert.match(calls.queryRaw.sql, /GROUP BY 1/);
+  assert.equal(res.body.totalIncome, 3000);
+  assert.equal(res.body.totalExpense, 150);
+  assert.deepEqual(res.body.dailyData[0], { date: '2026-11-05', balance: 2859.7, income: 3000, expense: 140.3 });
 });

@@ -80,3 +80,12 @@ export function restoreTransaction(list, transaction) {
   if (list.some((t) => t.id === transaction.id)) return list;
   return [...list, transaction].sort((a, b) => new Date(b.date) - new Date(a.date));
 }
+
+// Lista longa em partes: com anos de lançamentos, desenhar tudo de uma vez
+// travava o celular. Mostra LIST_PAGE e um botão para os próximos.
+export const LIST_PAGE = 300;
+export function listPage(total, shown) {
+  const visible = Math.min(total, shown);
+  const rest = total - visible;
+  return { shown: visible, rest, next: Math.min(LIST_PAGE, rest) };
+}

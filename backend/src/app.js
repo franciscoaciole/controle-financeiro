@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const { RENEW_HEADER } = require('./lib/session');
 const helmet = require('helmet');
+const compression = require('compression');
 const { rateLimit } = require('express-rate-limit');
 const authRoutes = require('./routes/authRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
@@ -48,6 +49,16 @@ app.use(cors({
   // O app lê o token renovado neste cabeçalho (ver lib/session.js)
   exposedHeaders: [RENEW_HEADER],
 }));
+
+// Respostas compactadas (gzip): a lista com anos de lançamentos cai ~10x no
+// celular. Rotas que devolvem senha nova, token ou chave ficam de fora, para o
+// tamanho da resposta nunca dar pista de um segredo (ataque BREACH).
+app.use(
+  compression({
+    filter: (req, res) =>
+      !req.path.startsWith('/auth') && !req.path.startsWith('/account') && compression.filter(req, res),
+  })
+);
 
 // A importação de extrato é a única rota com corpo maior (até 500 lançamentos).
 // Fica ANTES do parser geral, com limite de tentativas próprio e teto de 150 KB.
