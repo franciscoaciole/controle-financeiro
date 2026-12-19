@@ -98,6 +98,15 @@ async function importMany(req, res) {
 
 const MAX_LIST_LIMIT = 200;
 
+const LIST_SELECT = {
+  id: true,
+  description: true,
+  amount: true,
+  date: true,
+  categoryId: true,
+  category: { select: { id: true, name: true, type: true } },
+};
+
 // Lê os filtros opcionais da listagem. Sem nenhum, devolve tudo (exportação CSV).
 // month=AAAA-MM: só aquele mês. from/to=AAAA-MM-DD: intervalo com as duas pontas.
 // limit=N: só os N mais recentes (até 200).
@@ -148,7 +157,9 @@ async function list(req, res) {
   try {
     const transactions = await prisma.transaction.findMany({
       where: { userId, ...parsed.where },
-      include: { category: true }, // já traz os dados da categoria junto
+      // Só o que o app usa: sem userId e datas internas. Com anos de lançamentos
+      // a lista completa (Ver todos, exportar) caía de ~9 MB para menos da metade.
+      select: LIST_SELECT,
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
       ...(parsed.take ? { take: parsed.take } : {}),
     });
@@ -200,19 +211,37 @@ function buildSummary(groups, categories) {
   };
 }
 
+// Linhas { day, income, expense } do banco no formato que buildSummary entende
+const TYPE_CATEGORIES = [
+  { id: 'INCOME', type: 'INCOME' },
+  { id: 'EXPENSE', type: 'EXPENSE' },
+];
+function dayRowsToGroups(rows) {
+  const groups = [];
+  for (const row of rows) {
+    const date = `${row.day}T00:00:00.000Z`;
+    groups.push({ date, categoryId: 'INCOME', _sum: { amount: Number(row.income) } });
+    groups.push({ date, categoryId: 'EXPENSE', _sum: { amount: Number(row.expense) } });
+  }
+  return [groups, TYPE_CATEGORIES];
+}
+
 async function summary(req, res) {
   const userId = req.userId;
 
   try {
-    const [groups, categories] = await Promise.all([
-      prisma.transaction.groupBy({
-        by: ['date', 'categoryId'],
-        where: { userId },
-        _sum: { amount: true },
-      }),
-      prisma.category.findMany({ where: { userId }, select: { id: true, type: true } }),
-    ]);
-    return res.status(200).json(buildSummary(groups, categories));
+    // Soma por dia e tipo no banco (no máximo uma linha por dia). Antes vinha uma
+    // linha por dia e categoria em objetos Decimal: com anos de lançamentos, o
+    // resumo levava ~1 s de CPU e travava o servidor para todo mundo.
+    const rows = await prisma.$queryRaw`
+      SELECT to_char(t."date", 'YYYY-MM-DD') AS day,
+             COALESCE(SUM(t."amount") FILTER (WHERE c."type" = 'INCOME'), 0)::text AS income,
+             COALESCE(SUM(t."amount") FILTER (WHERE c."type" = 'EXPENSE'), 0)::text AS expense
+      FROM "Transaction" t
+      JOIN "Category" c ON c."id" = t."categoryId"
+      WHERE t."userId" = ${userId}
+      GROUP BY 1`;
+    return res.status(200).json(buildSummary(...dayRowsToGroups(rows)));
   } catch (error) {
     console.error(error);
     return res.status(500).json({ error: 'Erro ao calcular resumo.' });
@@ -284,4 +313,4 @@ async function remove(req, res) {
   }
 }
 
-module.exports = { create, importMany, list, update, remove, summary, parseListQuery, buildSummary };
+module.exports = { create, importMany, list, update, remove, summary, parseListQuery, buildSummary, dayRowsToGroups };

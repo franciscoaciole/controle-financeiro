@@ -7,6 +7,8 @@ import {
   sumTransactions,
   dayLabel,
   restoreTransaction,
+  LIST_PAGE,
+  listPage,
 } from '../src/lib/transactionGroups.js';
 
 const cat = {
@@ -73,4 +75,13 @@ test('desfazer devolve a transação na posição certa, sem duplicar', () => {
   const restored = restoreTransaction(sorted, list[2]);
   assert.deepEqual(restored.map((t) => t.id), ['4', '3', '1', '2']);
   assert.equal(restoreTransaction(restored, list[2]).length, 4);
+});
+
+// QA dez/2026 (carga): "Ver todos" com anos de lançamentos desenhava 20 mil linhas de uma vez
+test('lista mostra de 300 em 300', () => {
+  assert.equal(LIST_PAGE, 300);
+  assert.deepEqual(listPage(20000, 300), { shown: 300, rest: 19700, next: 300 });
+  assert.deepEqual(listPage(450, 300), { shown: 300, rest: 150, next: 150 });
+  assert.deepEqual(listPage(120, 300), { shown: 120, rest: 0, next: 0 });
+  assert.deepEqual(listPage(0, 300), { shown: 0, rest: 0, next: 0 });
 });

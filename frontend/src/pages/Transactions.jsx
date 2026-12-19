@@ -35,6 +35,8 @@ import {
   filterTransactions,
   sumTransactions,
   restoreTransaction,
+  LIST_PAGE,
+  listPage,
 } from '../lib/transactionGroups';
 
 const UNDO_MS = 5000;
@@ -285,6 +287,9 @@ function Transactions() {
     setSearchParams(next, { replace: true });
   }
 
+  // Quantas linhas da lista já aparecem (ver LIST_PAGE, mais abaixo)
+  const [page, setPage] = useState({ key: null, shown: LIST_PAGE });
+
   if (loading) {
     return <TransactionsSkeleton />;
   }
@@ -295,6 +300,10 @@ function Transactions() {
     type: filter,
     categoryId,
   });
+
+  // Lista em partes (ver LIST_PAGE): volta ao começo quando muda o período, o filtro ou a busca
+  const pageKey = `${list.key}|${month}|${filter}|${categoryId}|${query}`;
+  const pageInfo = listPage(filtered.length, page.key === pageKey ? page.shown : LIST_PAGE);
   const totals = sumTransactions(filtered);
   const selectedCategory = categories.find((c) => c.id === categoryId);
 
@@ -507,11 +516,22 @@ function Transactions() {
             </p>
           </div>
         ) : (
-          <TransactionList
-            transactions={filtered}
-            onEdit={openEditModal}
-            onDelete={handleDelete}
-          />
+          <>
+            <TransactionList
+              transactions={filtered.slice(0, pageInfo.shown)}
+              onEdit={openEditModal}
+              onDelete={handleDelete}
+            />
+            {pageInfo.rest > 0 && (
+              <button
+                type="button"
+                onClick={() => setPage({ key: pageKey, shown: pageInfo.shown + LIST_PAGE })}
+                className="mt-4 min-h-12 w-full rounded-[12px] border border-panel-border text-[14px] font-medium transition hover:border-accent/50 active:bg-white/[0.05]"
+              >
+                Mostrar mais {pageInfo.next} <span className="text-muted">· faltam {pageInfo.rest.toLocaleString('pt-BR')}</span>
+              </button>
+            )}
+          </>
         )}
       </div>
 
