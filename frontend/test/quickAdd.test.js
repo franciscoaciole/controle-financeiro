@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   pressKey,
+  amountSizeClass,
   amountFromText,
   textFromAmount,
   frequentAmounts,
@@ -177,5 +178,23 @@ describe('findSameEntry (mesmo comprovante compartilhado duas vezes)', () => {
     assert.equal(findSameEntry({ ...entry, amount: 15.5 }, saved), null);
     assert.equal(findSameEntry({ ...entry, date: '2026-12-09' }, saved), null);
     assert.equal(findSameEntry({ ...entry, description: 'Pix para Padaria' }, saved), null);
+  });
+});
+
+// QA dez/2026: 56px fixo não cabia "9.999.999,99" num celular de 375px
+describe('amountSizeClass', () => {
+  test('valores curtos ficam grandes', () => {
+    assert.equal(amountSizeClass('25,90'), 'text-[56px]');
+    assert.equal(amountSizeClass('99.999,99'), 'text-[56px]');
+  });
+  test('valores longos encolhem até caber', () => {
+    assert.equal(amountSizeClass('999.999,99'), 'text-[48px]');
+    assert.equal(amountSizeClass('9.999.999,99'), 'text-[40px]');
+    assert.equal(amountSizeClass('99.999.999,99'), 'text-[36px]');
+    assert.equal(amountSizeClass('9'.repeat(20)), 'text-[30px]');
+  });
+  test('vazio ou estranho não quebra', () => {
+    assert.equal(amountSizeClass(''), 'text-[56px]');
+    assert.equal(amountSizeClass(undefined), 'text-[56px]');
   });
 });

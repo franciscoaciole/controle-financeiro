@@ -3,6 +3,7 @@ import { Plus, ChevronDown } from 'lucide-react';
 import { dailyAllowance } from '../lib/dailyAllowance';
 import { formatCurrency } from '../lib/format';
 import { todayLocal } from '../lib/dates';
+import { amountSizeClass } from '../lib/quickAdd';
 
 const TONE = {
   ok: { text: 'text-lime', bar: 'bg-pos' },
@@ -109,7 +110,10 @@ function AllowanceCard({ transactions, pendingBills, onAddIncome }) {
             aria-live="polite"
           >
             <span className="text-[20px] md:text-[22px] tracking-normal align-top mr-1 text-muted">R$</span>
-            <span className="text-[52px] md:text-[60px]">{amountOnly(big)}</span>
+            {/* Valor longo encolhe para caber no celular (ver amountSizeClass) */}
+            <span className={`whitespace-nowrap ${amountOnly(big).length > 9 ? amountSizeClass(amountOnly(big)) : 'text-[52px] md:text-[60px]'}`}>
+              {amountOnly(big)}
+            </span>
           </p>
         )}
 
