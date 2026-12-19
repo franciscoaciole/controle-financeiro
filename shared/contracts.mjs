@@ -29,7 +29,14 @@ export const MESSAGES = Object.freeze({
 // A coluna amount é Decimal(10, 2): no máximo 8 dígitos antes da vírgula
 export const MAX_AMOUNT = 99999999.99;
 export const MIN_PASSWORD = 8;
-export const MAX_PASSWORD = 72; // o bcrypt só considera os 72 primeiros caracteres
+export const MAX_PASSWORD = 72; // o bcrypt só considera os 72 primeiros BYTES
+// Acento e emoji ocupam 2 a 4 bytes: 72 letras podiam passar de 72 bytes e o
+// bcrypt ignorava o fim da senha sem avisar. Por isso a conta é em bytes.
+export const MAX_PASSWORD_BYTES = 72;
+export const PASSWORD_BYTES_MESSAGE = 'Senha longa demais. Use menos acentos ou emojis.';
+export function passwordFitsBcrypt(value) {
+  return typeof value === 'string' && new TextEncoder().encode(value).length <= MAX_PASSWORD_BYTES;
+}
 export const VALID_TYPES = ['INCOME', 'EXPENSE'];
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
@@ -148,7 +155,8 @@ export function buildContracts(z) {
         password: z
           .string()
           .min(MIN_PASSWORD, { error: `A senha deve ter entre ${MIN_PASSWORD} e ${MAX_PASSWORD} caracteres.` })
-          .max(MAX_PASSWORD, { error: `A senha deve ter entre ${MIN_PASSWORD} e ${MAX_PASSWORD} caracteres.` }),
+          .max(MAX_PASSWORD, { error: `A senha deve ter entre ${MIN_PASSWORD} e ${MAX_PASSWORD} caracteres.` })
+          .refine(passwordFitsBcrypt, { error: PASSWORD_BYTES_MESSAGE }),
       }),
     );
 
@@ -182,7 +190,8 @@ export function buildContracts(z) {
       password: z
         .string({ error: passwordText })
         .min(MIN_PASSWORD, { error: passwordText })
-        .max(MAX_PASSWORD, { error: passwordText }),
+        .max(MAX_PASSWORD, { error: passwordText })
+        .refine(passwordFitsBcrypt, { error: PASSWORD_BYTES_MESSAGE }),
     },
     { error: MESSAGES.resetLink },
   );

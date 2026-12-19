@@ -71,6 +71,15 @@ const apiLimiter = rateLimit({
   message: { error: 'Muitas requisições. Aguarde alguns minutos.' },
 });
 
+// Dados da conta nunca ficam guardados no navegador (nem no disco do aparelho).
+// Com ETag, o navegador revalidava (304) e devolvia junto um X-Session-Token
+// antigo guardado: depois de trocar a senha, o app voltava ao token velho e saía.
+app.set('etag', false);
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
 // Rotas
 app.use('/auth', authRoutes);
 app.use('/categories', apiLimiter, categoryRoutes);

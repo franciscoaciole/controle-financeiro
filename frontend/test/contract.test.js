@@ -54,3 +54,12 @@ test('demo: erro de entrada usa a mesma frase do servidor', () => {
   assert.equal(res.status, 400);
   assert.equal(res.data.error, firstError(input.transactionCreate.safeParse(bad)));
 });
+
+// QA dez/2026: o bcrypt só usa 72 bytes; acento conta 2
+test('cadastro recusa senha com mais de 72 bytes, mesmo com menos de 72 letras', () => {
+  const ok = input.register.safeParse({ name: 'Ana', email: 'a@b.co', password: 'Senha-Forte-123' });
+  assert.equal(ok.success, true);
+  const longa = input.register.safeParse({ name: 'Ana', email: 'a@b.co', password: 'ç'.repeat(40) });
+  assert.equal(longa.success, false);
+  assert.match(firstError(longa), /longa demais/);
+});
