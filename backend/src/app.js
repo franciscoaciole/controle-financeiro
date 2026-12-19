@@ -17,6 +17,8 @@ const premiumRoutes = require('./routes/premiumRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const voiceRoutes = require('./routes/voiceRoutes');
 const goalRoutes = require('./routes/goalRoutes');
+const prisma = require('./lib/prisma');
+const { checkDatabase } = require('./lib/health');
 
 // Monta o app sem abrir a porta: o server.js liga o servidor e os testes de
 // integração sobem o mesmo app numa porta qualquer, contra um Postgres de verdade.
@@ -110,6 +112,16 @@ app.use('/goals', apiLimiter, goalRoutes);
 // Rota leve só para manter o servidor acordado (não toca no banco)
 app.get('/ping', (req, res) => {
   res.send('pong');
+});
+
+// Saúde de verdade: servidor e banco. Usado pelo vigia (GitHub Actions) uma vez
+// por hora; o limite evita que alguém fique acordando o banco à toa.
+const healthLimiter = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: 'draft-7', legacyHeaders: false });
+app.get('/health', healthLimiter, async (req, res) => {
+  const result = await checkDatabase(prisma, 8000);
+  // versão = commit publicado (o Render preenche RENDER_GIT_COMMIT); o repositório é público
+  const version = (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7);
+  res.status(result.ok ? 200 : 503).json({ ...result, version });
 });
 
 // Erros de requisição (JSON quebrado ou grande demais) viram respostas claras

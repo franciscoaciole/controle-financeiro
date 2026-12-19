@@ -1,0 +1,62 @@
+name: Publicar o servidor (Render)
+
+# Publica o backend no Render só depois que o workflow "Testes" passa na main,
+# igual ao site. Existe porque o "publicar depois dos testes" do próprio Render
+# falhou algumas vezes sem aviso (dezembro de 2026) e o servidor ficou velho.
+#
+# Precisa do segredo RENDER_DEPLOY_HOOK (Render > serviço > Settings > Deploy Hook).
+# Com o segredo configurado, desligue o Auto-Deploy no Render para não publicar
+# duas vezes. Sem o segredo, só avisa e termina (o Render segue como está).
+on:
+  workflow_run:
+    workflows: [Testes]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: render-live
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      API_URL: https://controle-financeiro-1kk5.onrender.com
+    steps:
+      - name: Pedir a publicação ao Render
+        id: hook
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::RENDER_DEPLOY_HOOK não configurado; o Render publica sozinho (se o Auto-Deploy estiver ligado)."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # o endereço do hook é segredo: nunca vai para o log
+          curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 10 -X POST "$HOOK" > /dev/null
+          echo "Publicação pedida ao Render."
+
+      - name: Esperar o servidor novo responder
+        if: steps.hook.outputs.skip != '1'
+        run: |
+          # build + migração no Render grátis leva alguns minutos; espera a versão nova
+          want="${SHA:0:7}"
+          for i in $(seq 1 30); do
+            body=$(curl --silent --max-time 60 "$API_URL/health" || true)
+            if echo "$body" | grep -q '"ok":true' && echo "$body" | grep -q "\"version\":\"$want\""; then
+              echo "Versão $want no ar e banco respondendo."
+              exit 0
+            fi
+            echo "Tentativa $i: ${body:-sem resposta}"
+            sleep 30
+          done
+          echo "::error::O servidor não respondeu depois da publicação. Veja os eventos no Render."
+          exit 1
