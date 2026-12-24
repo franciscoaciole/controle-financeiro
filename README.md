@@ -6,7 +6,6 @@
 
 Controle financeiro pessoal full stack, feito pra registrar gastos em segundos, sem digitar.
 
-<!-- GIF: trocar os 2 prints abaixo pelo GIF de registro por voz (docs/demo.gif) quando estiver pronto -->
 <img src="docs/mobile.png" alt="Tela Hoje no celular" width="260" /> <img src="docs/registro.png" alt="Registro de gasto pelo teclado de botões" width="260" />
 
 ## Destaques
