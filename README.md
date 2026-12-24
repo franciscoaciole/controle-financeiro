@@ -1,21 +1,20 @@
 # Finan+
 
+### [▶ Ver demo (sem cadastro)](https://meufinanmais.web.app/demo) · [Abrir o app](https://meufinanmais.web.app)
+
 ![Testes](https://github.com/franciscoaciole/controle-financeiro/actions/workflows/tests.yml/badge.svg)
 
 Controle financeiro pessoal full stack, feito pra registrar gastos em segundos, sem digitar.
 
-**[meufinanmais.web.app](https://meufinanmais.web.app)** · clique em **Ver demo** pra testar sem cadastro.
-
+<!-- GIF: trocar os 2 prints abaixo pelo GIF de registro por voz (docs/demo.gif) quando estiver pronto -->
 <img src="docs/mobile.png" alt="Tela Hoje no celular" width="260" /> <img src="docs/registro.png" alt="Registro de gasto pelo teclado de botões" width="260" />
 
 ## Destaques
 
-- **Registro sem digitar:** teclado de valores, categorias em botões e voz ("gastei 25 no uber")
+- **Registro por voz:** "gastei 25 no uber" vira lançamento, com teclado de botões como alternativa
 - **Lê comprovante:** print, foto ou PDF de Pix lido no próprio aparelho (OCR com Tesseract.js)
 - **Importa extrato** OFX/CSV dos principais bancos, com aviso de repetidos
-- **"Pode gastar hoje"** contado até o próximo salário, com metas e orçamento por categoria
 - **Resumo do mês com IA** (Gemini), com checagem dos valores antes de exibir
-- **PWA instalável**, com compartilhamento direto do app do banco no Android e atalho no iPhone
 
 ## Stack
 
