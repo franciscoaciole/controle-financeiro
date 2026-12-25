@@ -141,7 +141,7 @@ export default {
   'Apagar tudo': 'Delete everything',
   'Mais > Excluir conta apaga a conta e todos os registros de uma vez.': 'More > Delete account deletes the account and all records at once.',
   'Retirar o consentimento': 'Withdraw consent',
-  'desligue o resumo semanal em Mais ou pelo link "Parar de receber" no e-mail, e saia da lista do Premium em Mais > Premium em breve.': 'turn off the weekly summary in More or through the "Parar de receber" (unsubscribe) link in the email, and leave the Premium list in More > Premium coming soon.',
+  'desligue o resumo semanal em Mais ou pelo link "Parar de receber" no e-mail, e saia da lista do Premium em Mais > Premium em breve.': "turn off the weekly summary in More or through the \"Unsubscribe\" link in the email, and leave the Premium list in More > Premium coming soon.",
   'Outros pedidos': 'Other requests',
   'confirmação, informação sobre compartilhamento ou revisão: fale com a gente pelo contato abaixo.': 'confirmation, information about sharing or review: reach us through the contact below.',
   'Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD), em {site}.': 'You can also file a complaint with the National Data Protection Authority (ANPD) at {site}.',

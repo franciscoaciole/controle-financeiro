@@ -124,9 +124,14 @@ test('resumo no idioma pedido pelo app, ou no guardado na conta', async () => {
   const es = await call({ month: '2026-10' });
   assert.match(es.body.summary.replace(/\u00a0/g, ' '), /En octubre recibiste R\$ 3\.000,00 y gastaste R\$ 400,00\./);
   assert.equal(aiInput.lang, 'es');
+  // Categoria padrão (salva em português) vai traduzida para o texto e para a IA
+  assert.match(es.body.summary, /Comida/);
+  assert.doesNotMatch(es.body.summary, /Alimentação/);
+  assert.equal(aiInput.stats.expensesByCategory[0].name, 'Comida');
 
   userLanguage = 'xx';
   const pt = await call({ month: '2026-10' });
   assert.match(pt.body.summary, /Em outubro você recebeu/);
+  assert.equal(aiInput.stats.expensesByCategory[0].name, 'Alimentação');
   userLanguage = 'pt';
 });

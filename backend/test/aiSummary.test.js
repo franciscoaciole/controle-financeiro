@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { generateAiSummary, moneyValuesAreGrounded, allowedMoneyValues, cleanText } = require('../src/lib/aiSummary');
+const { generateAiSummary, moneyValuesAreGrounded, allowedMoneyValues, cleanText, mixesPortuguese } = require('../src/lib/aiSummary');
 const { buildMonthStats, buildSummaryText } = require('../src/lib/monthSummary');
 
 const tx = (amount, type, name, date) => ({
@@ -86,6 +86,33 @@ test('em inglês: pede o texto em inglês e confere valores escritos do jeito am
   const localEn = buildSummaryText('2026-10', stats, { lang: 'en' });
   const result = await generateAiSummary({ ...input, localSummary: localEn, monthLabel: 'October 2026', lang: 'en' }, { env, fetchImpl });
   assert.equal(result.text, 'You spent R$400.00 in October.');
-  assert.match(sent.systemInstruction.parts[0].text, /inglês dos Estados Unidos/);
+  assert.match(sent.systemInstruction.parts[0].text, /Write only in natural American English/);
+  assert.doesNotMatch(sent.contents[0].parts[0].text, /despesas|receitas/);
   assert.match(sent.contents[0].parts[0].text, /R\$3,000\.00/);
+});
+
+test('em espanhol: instrução em espanhol e texto com português cai no texto local', async () => {
+  let sent = null;
+  const reply = (text) => async (url, options) => {
+    sent = JSON.parse(options.body);
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) };
+  };
+  const localEs = buildSummaryText('2026-10', stats, { lang: 'es' });
+  const base = { ...input, localSummary: localEs, monthLabel: 'octubre de 2026', lang: 'es' };
+
+  const ok = await generateAiSummary(base, { env, fetchImpl: reply('En octubre tus gastos fueron de R$ 400,00.') });
+  assert.equal(ok.text, 'En octubre tus gastos fueron de R$ 400,00.');
+  assert.match(sent.systemInstruction.parts[0].text, /Escribe solo en español/);
+  assert.match(sent.systemInstruction.parts[0].text, /nunca "despesas"/);
+  assert.doesNotMatch(sent.contents[0].parts[0].text, /"despesas|"receitas/);
+
+  const mixed = await generateAiSummary(base, { env, fetchImpl: reply('En octubre tus despesas fueron de R$ 400,00.') });
+  assert.equal(mixed, null);
+});
+
+test('detecta português misturado só fora do português', () => {
+  assert.equal(mixesPortuguese('Tus despesas subieron.', 'es'), true);
+  assert.equal(mixesPortuguese('Você gastou mais.', 'en'), true);
+  assert.equal(mixesPortuguese('Tus gastos subieron este mes.', 'es'), false);
+  assert.equal(mixesPortuguese('Você gastou R$ 400,00 em despesas.', 'pt'), false);
 });

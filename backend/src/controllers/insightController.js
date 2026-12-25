@@ -6,7 +6,7 @@ const {
 } = require('../lib/monthSummary');
 const { generateAiSummary } = require('../lib/aiSummary');
 const { todayInAppZone, monthKeyOf } = require('../lib/dates');
-const { normalizeLang, localeOf } = require('../lib/i18n');
+const { normalizeLang, localeOf, categoryLabel } = require('../lib/i18n');
 
 // Mês de hoje no fuso do app (o mesmo usado no resto do back)
 const thisMonthKey = () => monthKeyOf(todayInAppZone());
@@ -58,6 +58,8 @@ async function monthInsight(req, res) {
     lang = normalizeLang(lang);
 
     const stats = buildMonthStats(current, previous);
+    // Categorias padrão no idioma da pessoa (no texto local, no da IA e nos números)
+    for (const c of stats.expensesByCategory) c.name = categoryLabel(c.name, lang);
     // Mês atual (ou futuro) ainda não fechou: o texto fala em "até agora"
     const ongoing = monthKey >= thisMonthKey();
     const localSummary = buildSummaryText(monthKey, stats, { ongoing, lang });

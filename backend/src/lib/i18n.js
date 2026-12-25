@@ -27,8 +27,16 @@ function moneyFor(lang) {
   return (n) => n.toLocaleString(tag, { style: 'currency', currency: 'BRL' });
 }
 
+// Categorias que toda conta nova recebe (lib/defaultCategories.js), salvas em
+// português: no texto, saem no idioma da pessoa. As criadas por ela ficam como estão.
+const DEFAULT_CATEGORY_NAMES = new Set(require('./defaultCategories').map((c) => c.name));
+
+function categoryLabel(name, lang) {
+  return DEFAULT_CATEGORY_NAMES.has(name) ? makeT(lang)(name) : name;
+}
+
 function localeOf(lang) {
   return LOCALES[normalizeLang(lang)];
 }
 
-module.exports = { LANGS, normalizeLang, makeT, moneyFor, localeOf };
+module.exports = { LANGS, normalizeLang, makeT, moneyFor, localeOf, categoryLabel };

@@ -4,7 +4,7 @@
 // O texto sai no idioma da pessoa (data.lang: pt, en ou es; ver lib/i18n.js).
 // A demo do app tem uma cópia deste texto: frontend/src/lib/demo/digest.js.
 
-const { makeT, moneyFor, normalizeLang, localeOf } = require('./i18n');
+const { makeT, moneyFor, normalizeLang, localeOf, categoryLabel } = require('./i18n');
 
 const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const MAX_ITEMS = 3;
@@ -27,7 +27,7 @@ function textTools(lang) {
   // Dia/mês em português e espanhol; mês/dia em inglês (EUA)
   const shortDate = (key) =>
     normalizeLang(lang) === 'en' ? `${key.slice(5, 7)}/${key.slice(8, 10)}` : `${key.slice(8, 10)}/${key.slice(5, 7)}`;
-  return { t, money, shortDate };
+  return { t, money, shortDate, lang: normalizeLang(lang) };
 }
 
 function firstName(name) {
@@ -63,12 +63,13 @@ function weekLine(week, { t, money }) {
   return line;
 }
 
-function budgetLine(item, { t, money }) {
+function budgetLine(item, { t, money, lang }) {
+  const categoria = categoryLabel(item.categoryName, lang);
   if (item.status === 'over') {
-    return t('{categoria}: passou {valor} do limite', { categoria: item.categoryName, valor: money(-item.remaining) });
+    return t('{categoria}: passou {valor} do limite', { categoria, valor: money(-item.remaining) });
   }
   return t('{categoria}: faltam {valor} ({pct}% usado)', {
-    categoria: item.categoryName,
+    categoria,
     valor: money(item.remaining),
     pct: Math.round(item.percent),
   });
@@ -101,7 +102,7 @@ function buildDigest(data) {
     title: t('Últimos 7 dias ({inicio} a {fim})', { inicio: shortDate(data.weekStart), fim: shortDate(data.weekEnd) }),
     lines: [
       weekLine(week, L),
-      ...week.topCategories.slice(0, MAX_ITEMS).map((c) => `${c.name}: ${money(c.amount)}`),
+      ...week.topCategories.slice(0, MAX_ITEMS).map((c) => `${categoryLabel(c.name, lang)}: ${money(c.amount)}`),
     ],
   });
 

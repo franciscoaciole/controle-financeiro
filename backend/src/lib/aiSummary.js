@@ -64,54 +64,90 @@ function cleanText(text) {
     .trim();
 }
 
+// Os dados vão com chaves em inglês (neutras): chaves em português faziam o
+// modelo copiar palavras como "despesas" num texto em espanhol.
 function buildPrompt(monthLabel, stats, localSummary, ongoing, lang) {
   const money = moneyFor(lang);
   const facts = {
-    mes: monthLabel,
-    mesEmAndamento: ongoing,
-    receitas: money(stats.income),
-    despesas: money(stats.expense),
-    saldo: money(stats.balance),
-    taxaDeEconomia: stats.savingsRate === null ? null : `${stats.savingsRate}%`,
-    despesasPorCategoria: stats.expensesByCategory.map((c) => ({
-      categoria: c.name,
+    month: monthLabel,
+    monthInProgress: ongoing,
+    income: money(stats.income),
+    expenses: money(stats.expense),
+    balance: money(stats.balance),
+    savingsRate: stats.savingsRate === null ? null : `${stats.savingsRate}%`,
+    expensesByCategory: stats.expensesByCategory.map((c) => ({
+      category: c.name,
       total: money(c.total),
-      participacao: `${c.share}%`,
-      mesAnterior: money(c.previousTotal),
-      variacao: c.changePct === null ? null : `${c.changePct}%`,
+      share: `${c.share}%`,
+      previousMonth: money(c.previousTotal),
+      change: c.changePct === null ? null : `${c.changePct}%`,
     })),
-    mesAnterior: stats.previousMonth.hasData
-      ? { receitas: money(stats.previousMonth.income), despesas: money(stats.previousMonth.expense) }
+    previousMonth: stats.previousMonth.hasData
+      ? { income: money(stats.previousMonth.income), expenses: money(stats.previousMonth.expense) }
       : null,
   };
 
   return [
-    'Dados do mês (JSON):',
+    PROMPT_LABELS[lang].data,
     JSON.stringify(facts, null, 2),
     '',
-    'Resumo de referência, já conferido:',
+    PROMPT_LABELS[lang].reference,
     localSummary,
   ].join('\n');
 }
 
-// Idioma em que a pessoa usa o app; a instrução fica em português para todos
-const LANGUAGE_LINE = {
-  pt: 'Escreva em português do Brasil, em segunda pessoa ("você"), tom próximo e direto, sem julgamentos.',
-  en: 'Escreva em inglês dos Estados Unidos, em segunda pessoa ("you"), tom próximo e direto, sem julgamentos.',
-  es: 'Escreva em espanhol neutro, em segunda pessoa com "tú", tom próximo e direto, sem julgamentos.',
+const PROMPT_LABELS = {
+  pt: { data: 'Dados do mês (JSON):', reference: 'Resumo de referência, já conferido:' },
+  en: { data: 'Month data (JSON):', reference: 'Reference summary, already checked:' },
+  es: { data: 'Datos del mes (JSON):', reference: 'Resumen de referencia, ya revisado:' },
 };
-const ONGOING_WORDS = { pt: '"até agora"', en: '"so far"', es: '"hasta ahora"' };
 
-const systemInstruction = (lang) => [
-  'Você escreve o resumo financeiro mensal de um app brasileiro de controle de gastos.',
-  LANGUAGE_LINE[lang],
-  'Use exatamente 3 parágrafos curtos separados por uma linha em branco:',
-  '1) panorama de receitas, despesas e saldo; 2) destaques por categoria e comparação com o mês anterior;',
-  '3) uma sugestão prática e específica para o próximo mês.',
-  'Use somente os valores em reais fornecidos, copiados exatamente como estão. Não faça contas novas nem invente números.',
-  `Se o mês estiver em andamento, fale em ${ONGOING_WORDS[lang]} e não compare com o mês anterior.`,
-  'Sem markdown, sem listas, sem emojis, sem saudação e no máximo 120 palavras.',
-].join(' ');
+// A instrução vai inteira no idioma da resposta: assim o modelo não mistura
+// português num texto em inglês ou espanhol.
+const INSTRUCTIONS = {
+  pt: (ongoing) => [
+    'Você escreve o resumo financeiro mensal de um app brasileiro de controle de gastos.',
+    'Escreva em português do Brasil, em segunda pessoa ("você"), tom próximo e direto, sem julgamentos.',
+    'Use exatamente 3 parágrafos curtos separados por uma linha em branco:',
+    '1) panorama de receitas, despesas e saldo; 2) destaques por categoria e comparação com o mês anterior;',
+    '3) uma sugestão prática e específica para o próximo mês.',
+    'Use somente os valores em reais fornecidos, copiados exatamente como estão. Não faça contas novas nem invente números.',
+    ongoing ? 'O mês está em andamento: fale em "até agora" e não compare com o mês anterior.' : '',
+    'Sem markdown, sem listas, sem emojis, sem saudação e no máximo 120 palavras.',
+  ],
+  en: (ongoing) => [
+    'You write the monthly money summary for a Brazilian personal finance app.',
+    'Write only in natural American English, addressing the reader as "you", in a warm, direct, non-judgmental tone.',
+    'Do not use any Portuguese word. Say "income", "expenses" and "balance"; write category names exactly as given in the data.',
+    'Use exactly 3 short paragraphs separated by a blank line:',
+    '1) overview of income, expenses and balance; 2) category highlights and comparison with the previous month;',
+    '3) one practical, specific suggestion for next month.',
+    'Use only the amounts in reais given, copied exactly as written. Do not do new math or invent numbers.',
+    ongoing ? 'The month is still in progress: say "so far" and do not compare with the previous month.' : '',
+    'No markdown, no lists, no emojis, no greeting, and at most 120 words.',
+  ],
+  es: (ongoing) => [
+    'Escribes el resumen financiero mensual de una app brasileña de control de gastos.',
+    'Escribe solo en español neutro y correcto, tuteando al lector ("tú"), con un tono cercano, directo y sin juicios.',
+    'No uses ninguna palabra en portugués: di "ingresos", "gastos" y "saldo" (nunca "despesas" ni "receitas"); escribe los nombres de las categorías tal como vienen en los datos.',
+    'Usa exactamente 3 párrafos cortos separados por una línea en blanco:',
+    '1) panorama de ingresos, gastos y saldo; 2) categorías destacadas y comparación con el mes anterior;',
+    '3) una sugerencia práctica y concreta para el próximo mes.',
+    'Usa solo los montos en reales que se dan, copiados exactamente como están. No hagas cuentas nuevas ni inventes números.',
+    ongoing ? 'El mes todavía está en curso: di "hasta ahora" y no compares con el mes anterior.' : '',
+    'Sin markdown, sin listas, sin emojis, sin saludo y como máximo 120 palabras.',
+  ],
+};
+
+const systemInstruction = (lang, ongoing = false) => INSTRUCTIONS[lang](ongoing).filter(Boolean).join(' ');
+
+// Palavras que só existem em português: se aparecerem num texto em inglês ou
+// espanhol, o modelo misturou os idiomas e o app usa o texto local.
+const PORTUGUESE_ONLY = /(^|[^\p{L}])(despesas?|receitas?|você|não|mês|também|então)(?=$|[^\p{L}])/iu;
+
+function mixesPortuguese(text, lang) {
+  return lang !== 'pt' && PORTUGUESE_ONLY.test(text);
+}
 
 // fetchImpl e env podem ser trocados nos testes
 async function generateAiSummary(
@@ -130,7 +166,7 @@ async function generateAiSummary(
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction(lang) }] },
+        systemInstruction: { parts: [{ text: systemInstruction(lang, ongoing) }] },
         contents: [{ role: 'user', parts: [{ text: buildPrompt(monthLabel, stats, localSummary, ongoing, lang) }] }],
         generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
       }),
@@ -150,6 +186,11 @@ async function generateAiSummary(
 
     if (!text || text.length > MAX_CHARS) return null;
 
+    if (mixesPortuguese(text, lang)) {
+      console.warn('[resumo-ia] Texto misturou português em outro idioma; usando o texto local.');
+      return null;
+    }
+
     if (!moneyValuesAreGrounded(text, allowedMoneyValues(stats, localSummary, lang), lang)) {
       console.warn('[resumo-ia] Texto citou valor fora dos dados; usando o texto local.');
       return null;
@@ -168,4 +209,6 @@ module.exports = {
   moneyValuesAreGrounded,
   allowedMoneyValues,
   cleanText,
+  mixesPortuguese,
+  systemInstruction,
 };

@@ -2,6 +2,7 @@ import axios from 'axios';
 import { isDemo } from '../lib/demo/session';
 import { demoAdapter } from '../lib/demo/adapter';
 import { renewedToken, isStaleRequest } from '../lib/token';
+import { translateCategoryNames } from '../lib/categoryNames';
 
 // Sem limite, uma requisição presa deixava a tela carregando pra sempre.
 // 65 s cobre o servidor acordando (Render grátis leva até ~50 s).
@@ -59,6 +60,8 @@ function keepRenewedToken(response) {
 api.interceptors.response.use(
   (response) => {
     keepRenewedToken(response);
+    // Categorias padrão (salvas em português) aparecem no idioma do app
+    translateCategoryNames(response.data);
     return response;
   },
   (error) => {

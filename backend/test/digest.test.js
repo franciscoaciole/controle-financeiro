@@ -72,6 +72,20 @@ test('resumo semanal: nomes vindos do usuário são escapados no HTML', () => {
   assert.equal(escapeHtml(`"a" & 'b'`), '&quot;a&quot; &amp; &#39;b&#39;');
 });
 
+test('resumo semanal: categorias padrão saem no idioma; as criadas pela pessoa ficam como estão', () => {
+  const data = { ...base, week: { ...base.week, topCategories: [{ name: 'Pet', amount: 500 }, ...base.week.topCategories] } };
+  const es = plain(buildDigest({ ...data, lang: 'es' }).text);
+  assert.match(es, /Comida: R\$ 400,00/);
+  assert.match(es, /Ocio: pasó R\$ 30,00 del límite/);
+  assert.doesNotMatch(es, /Alimentação|Lazer/);
+  const en = plain(buildDigest({ ...data, lang: 'en' }).text);
+  assert.match(en, /Food: R\$400\.00/);
+  assert.match(en, /Transportation/);
+  const pt = plain(buildDigest(data).text);
+  assert.match(pt, /Alimentação: R\$ 400,00/);
+  assert.match(pt, /Pet: R\$ 500,00/);
+});
+
 test('mailer: sem RESEND_API_KEY o envio é simulado e não chama a rede', async () => {
   let called = false;
   const original = console.log;

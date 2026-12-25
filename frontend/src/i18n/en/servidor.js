@@ -161,7 +161,7 @@ export default {
   // Voz
   'Formato de áudio não suportado.': 'Audio format not supported.',
   'Não chegou áudio.': 'No audio received.',
-  'A voz grátis acabou por agora. Use o teclado e tente mais tarde.': 'Free voice is used up for now. Use the keyboard and try later.',
+  'A voz grátis acabou por agora. Use o teclado e tente mais tarde.': "The free voice limit is used up for now. Use the keyboard and try again later.",
   'Demorou demais para entender. Tente de novo ou use o teclado.': 'It took too long to understand. Try again or use the keyboard.',
   'A voz está indisponível agora. Use o teclado.': 'Voice is unavailable right now. Use the keyboard.',
 };

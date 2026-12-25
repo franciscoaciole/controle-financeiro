@@ -139,8 +139,8 @@ export default {
   'Não encontrei um microfone neste aparelho.': "Couldn't find a microphone on this device.",
   'A voz precisa de internet. Tente de novo ou use os botões.': 'Voice needs internet. Try again or use the buttons.',
   'Não deu para entender agora. Tente de novo ou use os botões.': "Couldn't understand right now. Try again or use the buttons.",
-  'A voz grátis acabou por agora. Use os botões e tente mais tarde.': 'Free voice is used up for now. Use the buttons and try later.',
-  'Muitas falas seguidas. Use os botões e tente daqui a pouco.': 'Too many in a row. Use the buttons and try again shortly.',
+  'A voz grátis acabou por agora. Use os botões e tente mais tarde.': "The free voice limit is used up for now. Use the buttons and try again later.",
+  'Muitas falas seguidas. Use os botões e tente daqui a pouco.': "Too many voice entries in a row. Use the buttons and try again shortly.",
   'Não deu para ouvir agora. Use os botões.': "Couldn't listen right now. Use the buttons.",
   'Entendendo o que você disse…': 'Understanding what you said…',
 
