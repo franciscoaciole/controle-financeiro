@@ -302,7 +302,7 @@ function Layout({ children }) {
         {/* Topo fixo: barra do celular + aviso da demo (os dois ficam à vista ao rolar) */}
         <div className="sticky top-0 z-40">
         <header
-          className="md:hidden flex items-center justify-between px-4 pb-3 bg-bg/90 backdrop-blur-xl border-b border-panel-border"
+          className="md:hidden relative z-10 flex items-center justify-between px-4 pb-3 bg-bg/90 backdrop-blur-xl border-b border-panel-border"
           style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))' }}
         >
           <Link
