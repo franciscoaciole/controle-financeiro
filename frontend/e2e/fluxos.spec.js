@@ -333,6 +333,8 @@ DATA:OFXSGML
     await page.getByRole('radio', { name: 'Dia 5', exact: true }).click();
     await expect(page.getByText(/Seu próximo pagamento:/)).toBeVisible();
     await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    // Espera o app confirmar que salvou antes de conferir no servidor
+    await expect(page.getByText('Pronto: todo dia 5.')).toBeVisible();
     const profile = await (await page.request.get(`${API}/account/profile`, auth)).json();
     expect(profile.nickname).toBe('Teste');
     expect(profile.pay).toMatchObject({ mode: 'FIXED', day1: 5 });
