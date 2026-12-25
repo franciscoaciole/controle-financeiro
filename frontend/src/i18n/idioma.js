@@ -86,7 +86,7 @@ export async function setLang(lang, { save = true } = {}) {
 /** Antes de desenhar o app: escolha guardada ou idioma do navegador */
 export async function startLang() {
   if (typeof window === 'undefined') return;
-  let saved = null;
+  let saved;
   try {
     saved = localStorage.getItem(STORAGE_KEY);
   } catch {
