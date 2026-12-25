@@ -12,6 +12,35 @@ const CATEGORY_KEYWORDS = {
   'Lazer': ['viagem', 'passeio', 'bar', 'balada', 'parque', 'cinema', 'show', 'jogo', 'game'],
 };
 
+// Palavras do dia a dia em inglês e espanhol (a voz e os comprovantes chegam nesses idiomas)
+const OTHER_LANGUAGE_KEYWORDS = {
+  'Salário': ['salary', 'paycheck', 'payroll', 'wage', 'salario', 'sueldo', 'nomina', 'nómina'],
+  'Alimentação': ['groceries', 'grocery', 'supermarket', 'market', 'restaurant', 'bakery', 'lunch', 'dinner', 'breakfast', 'food', 'snack', 'coffee', 'pizza', 'super', 'restaurante', 'panaderia', 'panadería', 'almuerzo', 'cena', 'desayuno', 'comida', 'cafe', 'café'],
+  'Transporte': ['gasoline', 'fuel', 'bus', 'subway', 'metro', 'parking', 'taxi', 'train', 'gasolina', 'combustible', 'autobus', 'autobús', 'colectivo', 'estacionamiento', 'aparcamiento', 'tren'],
+  'Moradia': ['rent', 'electricity', 'power bill', 'water bill', 'internet', 'condo fee', 'alquiler', 'renta', 'luz', 'electricidad', 'agua', 'expensas', 'comunidad'],
+  'Saúde': ['pharmacy', 'drugstore', 'medicine', 'doctor', 'dentist', 'gym', 'health insurance', 'farmacia', 'medicina', 'medicamento', 'medico', 'médico', 'dentista', 'gimnasio', 'seguro medico'],
+  'Assinaturas': ['subscription', 'suscripcion', 'suscripción'],
+  'Lazer': ['trip', 'travel', 'movies', 'cinema', 'concert', 'party', 'bar', 'park', 'viaje', 'paseo', 'cine', 'concierto', 'fiesta', 'parque'],
+};
+
+// Nome da categoria nos três idiomas: quem usa o app em inglês ou espanhol pode ter
+// "Food" ou "Comida" no lugar de "Alimentação"
+const CATEGORY_ALIASES = {
+  'Salário': ['salary', 'salario'],
+  'Alimentação': ['food', 'groceries', 'comida', 'alimentacion'],
+  'Transporte': ['transportation', 'transport'],
+  'Moradia': ['housing', 'home', 'rent', 'vivienda', 'hogar'],
+  'Saúde': ['health', 'salud'],
+  'Assinaturas': ['subscriptions', 'suscripciones'],
+  'Entretenimento': ['entertainment', 'entretenimiento'],
+  'Lazer': ['leisure', 'fun', 'ocio'],
+};
+
+function sameCategory(cat, categoryName) {
+  const name = normalize(cat.name);
+  return name === normalize(categoryName) || (CATEGORY_ALIASES[categoryName] || []).includes(name);
+}
+
 export function normalize(text) {
   return text
     .toLowerCase()
@@ -26,11 +55,15 @@ export function suggestCategory(description, categories) {
   for (const [categoryName, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
     const matched = keywords.some((kw) => normalizedDesc.includes(normalize(kw)));
     if (matched) {
-      const found = categories.find(
-        (cat) => normalize(cat.name) === normalize(categoryName)
-      );
+      const found = categories.find((cat) => sameCategory(cat, categoryName));
       if (found) return found.id;
     }
+  }
+  // Inglês e espanhol: só palavra inteira ("rent" não casa com "diferente")
+  for (const [categoryName, keywords] of Object.entries(OTHER_LANGUAGE_KEYWORDS)) {
+    if (!keywords.some((kw) => hasWord(normalizedDesc, kw))) continue;
+    const found = categories.find((cat) => sameCategory(cat, categoryName));
+    if (found) return found.id;
   }
   return null;
 }
@@ -55,11 +88,11 @@ export function suggestCategoryForKind(description, categories, kind) {
   if (!description || description.trim().length < 3) return null;
   const text = normalize(description);
 
-  for (const map of [CATEGORY_KEYWORDS, STATEMENT_KEYWORDS]) {
+  for (const map of [CATEGORY_KEYWORDS, STATEMENT_KEYWORDS, OTHER_LANGUAGE_KEYWORDS]) {
     for (const [categoryName, keywords] of Object.entries(map)) {
       if (!keywords.some((kw) => hasWord(text, kw))) continue;
       const found = categories.find(
-        (cat) => normalize(cat.name) === normalize(categoryName) && (!kind || cat.type === kind)
+        (cat) => sameCategory(cat, categoryName) && (!kind || cat.type === kind)
       );
       if (found) return found.id;
     }

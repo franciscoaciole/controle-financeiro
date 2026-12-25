@@ -27,7 +27,7 @@ export default {
   'Preparando o leitor (só na primeira vez)…': 'Getting the reader ready (first time only)…',
   'Lendo o comprovante no seu celular…': 'Reading the receipt on your phone…',
   Ouvindo: 'Listening',
-  'Fale algo como “gastei 25 no mercado”': 'Say it in Portuguese, like “gastei 25 no mercado”',
+  'Fale algo como “gastei 25 no mercado”': 'Say something like “spent 25 at the market”',
   'Entendi {descricao}. Falta só o valor: toque nos números.': 'Got {descricao}. Just the amount left: tap the numbers.',
   Atalhos: 'Shortcuts',
   Comprovante: 'Receipt',
@@ -59,7 +59,7 @@ export default {
   'Você disse': 'You said',
   Descrição: 'Description',
   Adicionar: 'Add',
-  'Fale algo como “mercado do mês”': 'Say it in Portuguese, like “mercado do mês”',
+  'Fale algo como “mercado do mês”': 'Say something like “monthly groceries”',
   Corrigir: 'Fix',
   'Salvando…': 'Saving…',
   'Salvar gasto': 'Save expense',
@@ -97,8 +97,8 @@ export default {
 
   // Leitura da frase e do comprovante
   'Data inválida.': 'Invalid date.',
-  'Inclua o valor, ex.: uber 25,90 ontem': 'Include the amount, e.g. uber 25,90 ontem',
-  'Inclua uma descrição, ex.: uber 25,90': 'Include a description, e.g. uber 25,90',
+  'Inclua o valor, ex.: uber 25,90 ontem': 'Include the amount, e.g. uber 25.90 yesterday',
+  'Inclua uma descrição, ex.: uber 25,90': 'Include a description, e.g. uber 25.90',
   'A descrição pode ter até {max} caracteres (está com {n}).': 'The description can have up to {max} characters (it has {n}).',
   'Não ouvi nada. Tente de novo.': "I didn't hear anything. Try again.",
   'Entendi “{descricao}”. Falta só o valor: toque nos números.': 'Got “{descricao}”. Just the amount left: tap the numbers.',
@@ -147,8 +147,11 @@ export default {
   // Aviso da voz
   'Antes de usar a voz': 'Before using voice',
   'Sua fala é gravada por alguns segundos e vai para o Google Gemini virar texto. O Finan+ não guarda o áudio. No plano grátis do Gemini, o Google pode usar o áudio para melhorar os produtos dele. Evite falar dados pessoais, só o gasto.':
-    "Your voice is recorded for a few seconds and sent to Google Gemini to become text. Finan+ doesn't keep the audio. On Gemini's free plan, Google may use the audio to improve its products. Avoid saying personal details, just the expense. For now, voice only understands Portuguese.",
+    "Your voice is recorded for a few seconds and sent to Google Gemini to become text. Finan+ doesn't keep the audio. On Gemini's free plan, Google may use the audio to improve its products. Avoid saying personal details, just the expense.",
   'Política de privacidade': 'Privacy policy',
   'Entendi, usar a voz': 'Got it, use voice',
   'Agora não, uso os botões': "Not now, I'll use the buttons",
+  // Descrição montada a partir do comprovante
+  'Pix de {nome}': 'Pix from {nome}',
+  'Pix para {nome}': 'Pix to {nome}',
 };

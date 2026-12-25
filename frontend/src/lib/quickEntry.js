@@ -14,7 +14,8 @@ const DAY_RE = /\bdia\s+(\d{1,2})\b/i;
 const RELATIVE_RE = /\b(anteontem|ontem|hoje)\b/i;
 
 const LEADING_VERBS_RE = /^(gastei|paguei|comprei|recebi|ganhei)\s+/i;
-const LEADING_PREPOSITION_RE = /^(de|do|da|no|na|em|com|pro|pra|para)\s+/i;
+// Inglês e espanhol também ("at the market", "en el súper"): a voz chega nesses idiomas
+const LEADING_PREPOSITION_RE = /^(?:(?:de|do|da|no|na|em|com|pro|pra|para|at|on|for|in|from|to|en|del|con|por)\s+)?(?:(?:the|a|an|el|la|los|las|un|una)\s+)?/i;
 
 // "1.250,50" -> 1250.5 | "25,90" -> 25.9 | "25.90" -> 25.9 | "1.250" -> 1250
 function parseAmount(raw) {

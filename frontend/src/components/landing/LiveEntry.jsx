@@ -5,11 +5,23 @@ import { buildDemoData } from '../../lib/demo/seed';
 import { formatCurrency } from '../../lib/format';
 import { formatISODate } from '../../lib/dates';
 import { prefersReducedMotion } from './useReveal';
-import { t, locale } from '../../i18n/idioma';
+import { t, locale, getLang } from '../../i18n/idioma';
+import { toPortugueseSpeech } from '../../lib/speechLanguages';
 
-// As frases ficam em português em todo idioma: são a entrada do leitor de frases,
-// que entende português (igual à voz do app, que escuta em pt-BR).
-const EXAMPLES = ['gastei 87,50 no mercado', 'uber 23 ontem', 'farmácia 32,90 dia 3', 'netflix 44,90', 'gasolina 150'];
+// Frases de exemplo no idioma do app: o leitor entende português, inglês e espanhol
+// (as outras línguas passam pelo mesmo caminho da voz, em speechLanguages)
+const EXAMPLES_BY_LANG = {
+  pt: ['gastei 87,50 no mercado', 'uber 23 ontem', 'farmácia 32,90 dia 3', 'netflix 44,90', 'gasolina 150'],
+  en: ['spent 87.50 at the market', 'uber 23 yesterday', 'pharmacy 32.90 on the 3rd', 'netflix 44.90', 'gasoline 150'],
+  es: ['gasté 87,50 en el súper', 'uber 23 ayer', 'farmacia 32,90 el día 3', 'netflix 44,90', 'gasolina 150'],
+};
+// Função, não constante: o idioma é escolhido depois que o módulo carrega
+const examples = () => EXAMPLES_BY_LANG[getLang()] || EXAMPLES_BY_LANG.pt;
+
+function parseSaid(text, categories, now) {
+  const lang = getLang();
+  return parseQuickEntry(lang === 'pt' ? text : toPortugueseSpeech(text, lang), categories, now);
+}
 
 // Número que "corre" até o valor novo (some com a preferência de pouca animação)
 function useAnimatedNumber(target) {
@@ -43,7 +55,7 @@ function useAnimatedNumber(target) {
 
 // Frase que se "fala" sozinha enquanto ninguém tocou num exemplo
 function useTypewriter(active) {
-  const [text, setText] = useState(EXAMPLES[0]);
+  const [text, setText] = useState(examples()[0]);
 
   useEffect(() => {
     if (!active || prefersReducedMotion()) return undefined;
@@ -52,7 +64,7 @@ function useTypewriter(active) {
     let deleting = false;
     let timer;
     function tick() {
-      const word = EXAMPLES[example];
+      const word = examples()[example];
       if (!deleting) {
         index += 1;
         setText(word.slice(0, index));
@@ -66,7 +78,7 @@ function useTypewriter(active) {
         setText(word.slice(0, index));
         if (index === 0) {
           deleting = false;
-          example = (example + 1) % EXAMPLES.length;
+          example = (example + 1) % examples().length;
         }
       }
       timer = setTimeout(tick, deleting ? 35 : 75);
@@ -117,7 +129,7 @@ function LiveEntry() {
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
   const byId = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories]);
-  const parsed = spoken ? parseQuickEntry(spoken, categories, now) : null;
+  const parsed = spoken ? parseSaid(spoken, categories, now) : null;
   const preview = parsed?.ok ? parsed.entry : null;
 
   const totals = useMemo(() => {
@@ -146,7 +158,7 @@ function LiveEntry() {
   const topExpense = totals.bars[0]?.[0];
 
   function add(text) {
-    const result = parseQuickEntry(text, categories, now);
+    const result = parseSaid(text, categories, now);
     if (!result.ok) {
       const text = result.message || t('Tente algo como "gastei 87,50 no mercado".');
       setError(text);
@@ -225,7 +237,7 @@ function LiveEntry() {
 
           <p className="mt-3 text-[11px] text-muted">{t('Toque numa frase, como se falasse:')}</p>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t('Frases de exemplo para lançar')}>
-            {EXAMPLES.slice(0, 4).map((ex) => (
+            {examples().slice(0, 4).map((ex) => (
               <button
                 key={ex}
                 type="button"

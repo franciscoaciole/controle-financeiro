@@ -27,7 +27,7 @@ export default {
   'Preparando o leitor (só na primeira vez)…': 'Preparando el lector (solo la primera vez)…',
   'Lendo o comprovante no seu celular…': 'Leyendo el comprobante en tu celular…',
   Ouvindo: 'Escuchando',
-  'Fale algo como “gastei 25 no mercado”': 'Dilo en portugués, como “gastei 25 no mercado”',
+  'Fale algo como “gastei 25 no mercado”': 'Di algo como “gasté 25 en el súper”',
   'Entendi {descricao}. Falta só o valor: toque nos números.': 'Entendí {descricao}. Solo falta el monto: toca los números.',
   Atalhos: 'Atajos',
   Comprovante: 'Comprobante',
@@ -59,7 +59,7 @@ export default {
   'Você disse': 'Dijiste',
   Descrição: 'Descripción',
   Adicionar: 'Añadir',
-  'Fale algo como “mercado do mês”': 'Dilo en portugués, como “mercado do mês”',
+  'Fale algo como “mercado do mês”': 'Di algo como “compra del mes”',
   Corrigir: 'Corregir',
   'Salvando…': 'Guardando…',
   'Salvar gasto': 'Guardar gasto',
@@ -97,7 +97,7 @@ export default {
 
   // Lectura de la frase y del comprobante
   'Data inválida.': 'Fecha no válida.',
-  'Inclua o valor, ex.: uber 25,90 ontem': 'Incluye el monto, ej.: uber 25,90 ontem',
+  'Inclua o valor, ex.: uber 25,90 ontem': 'Incluye el monto, ej.: uber 25,90 ayer',
   'Inclua uma descrição, ex.: uber 25,90': 'Incluye una descripción, ej.: uber 25,90',
   'A descrição pode ter até {max} caracteres (está com {n}).': 'La descripción puede tener hasta {max} caracteres (tiene {n}).',
   'Não ouvi nada. Tente de novo.': 'No oí nada. Inténtalo de nuevo.',
@@ -147,8 +147,11 @@ export default {
   // Aviso de la voz
   'Antes de usar a voz': 'Antes de usar la voz',
   'Sua fala é gravada por alguns segundos e vai para o Google Gemini virar texto. O Finan+ não guarda o áudio. No plano grátis do Gemini, o Google pode usar o áudio para melhorar os produtos dele. Evite falar dados pessoais, só o gasto.':
-    'Tu voz se graba unos segundos y va a Google Gemini para convertirse en texto. Finan+ no guarda el audio. En el plan gratis de Gemini, Google puede usar el audio para mejorar sus productos. Evita decir datos personales, solo el gasto. Por ahora, la voz solo entiende portugués.',
+    'Tu voz se graba unos segundos y va a Google Gemini para convertirse en texto. Finan+ no guarda el audio. En el plan gratis de Gemini, Google puede usar el audio para mejorar sus productos. Evita decir datos personales, solo el gasto.',
   'Política de privacidade': 'Política de privacidad',
   'Entendi, usar a voz': 'Entendido, usar la voz',
   'Agora não, uso os botões': 'Ahora no, uso los botones',
+  // Descrição montada a partir do comprovante
+  'Pix de {nome}': 'Pix de {nome}',
+  'Pix para {nome}': 'Pix a {nome}',
 };

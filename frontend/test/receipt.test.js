@@ -121,3 +121,51 @@ test('o teto exato ainda vale', () => {
   const r = entryFromReceiptText('Pix enviado\nValor\nR$ 99.999.999,99', categories, now);
   assert.equal(r.entry.amount, 99999999.99);
 });
+
+// Comprovantes em inglês e espanhol
+import { entryFromReceiptText as fromText } from '../src/lib/receipt.js';
+const hoje = new Date(2026, 11, 20, 12);
+const cats = [
+  { id: 'food', name: 'Food', type: 'EXPENSE' },
+  { id: 'sal', name: 'Salario', type: 'INCOME' },
+];
+
+test('comprovante em inglês: valor com ponto, mês/dia e destinatário', () => {
+  const r = fromText('Transfer sent\nAmount\n$1,234.56\nTo\nJohn Smith\nDate\n12/18/2026', cats, hoje);
+  assert.equal(r.ok, true);
+  assert.equal(r.entry.amount, 1234.56);
+  assert.equal(r.entry.type, 'EXPENSE');
+  assert.equal(r.entry.date, '2026-12-18');
+  assert.equal(r.entry.description, 'John Smith');
+});
+
+test('notificação em inglês: compra aprovada numa loja', () => {
+  const r = fromText('Purchase of R$ 42.30 approved at SUPERMARKET XYZ on Dec 17, 2026', cats, hoje);
+  assert.equal(r.entry.amount, 42.3);
+  assert.equal(r.entry.date, '2026-12-17');
+  assert.equal(r.entry.description, 'SUPERMARKET XYZ');
+  assert.equal(r.entry.categoryId, 'food');
+});
+
+test('comprovante em espanhol: recibido, valor depois do símbolo e fecha por extenso', () => {
+  const r = fromText('Transferencia recibida\nMonto\n1.500,00 R$\nRemitente\nEmpresa ABC\n15 de diciembre de 2026', cats, hoje);
+  assert.equal(r.entry.amount, 1500);
+  assert.equal(r.entry.type, 'INCOME');
+  assert.equal(r.entry.date, '2026-12-15');
+  assert.equal(r.entry.description, 'Empresa ABC');
+});
+
+test('saldo e comissão em inglês e espanhol não viram o valor', () => {
+  assert.equal(fromText('Balance $ 900.00\nAmount $ 25.00', cats, hoje).entry.amount, 25);
+  assert.equal(fromText('Comisión R$ 2,00\nImporte R$ 80,00', cats, hoje).entry.amount, 80);
+});
+
+test('o comprovante de exemplo é lido nos três idiomas', async () => {
+  const { sampleReceiptText } = await import('../src/lib/receiptReader.js');
+  for (const lang of ['pt', 'en', 'es']) {
+    const r = fromText(sampleReceiptText(hoje, lang), cats, hoje);
+    assert.equal(r.entry.amount, 38.5, lang);
+    assert.equal(r.entry.date, '2026-12-20', lang);
+    assert.equal(r.unsure.description, false, lang);
+  }
+});

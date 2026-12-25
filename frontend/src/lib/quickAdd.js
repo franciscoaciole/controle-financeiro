@@ -2,8 +2,9 @@
 // mais usados e a leitura da frase falada. Funções puras, testadas à parte.
 import { parseQuickEntry } from './quickEntry.js';
 import { spokenToDigits } from './spokenNumbers.js';
+import { toPortugueseSpeech } from './speechLanguages.js';
 import { normalize, suggestCategory } from './categorySuggestion.js';
-import { t } from '../i18n/idioma.js';
+import { t, getLang } from '../i18n/idioma.js';
 
 export const MAX_INTEGER_DIGITS = 7; // até R$ 9.999.999
 export const DEFAULT_AMOUNTS = [10, 20, 50, 100];
@@ -117,8 +118,10 @@ export function findSameEntry(entry, transactions = []) {
 
 // O reconhecimento de voz escreve do jeito que ouviu: "vinte e cinco conto",
 // "25 reais e 90 centavos", "R$ 25,90". Tudo vira algarismo + "reais".
-export function normalizeSpeech(text) {
-  return spokenToDigits((text || '').toLowerCase())
+// Em inglês ou espanhol, a frase passa antes para o formato português (speechLanguages)
+export function normalizeSpeech(text, lang = getLang()) {
+  const said = lang === 'pt' ? (text || '').toLowerCase() : toPortugueseSpeech(text, lang);
+  return spokenToDigits(said)
     .replace(/(\d+)\s*(?:reais|real)\s*e\s*(\d{1,2})\s*centavos?/g, (_, r, c) => `${r},${c.padStart(2, '0')} reais`)
     .replace(/\s+/g, ' ')
     .trim();
@@ -126,7 +129,7 @@ export function normalizeSpeech(text) {
 
 // "Uma pizza" -> "Pizza": o artigo não ajuda a reconhecer o gasto depois
 function dropArticle(description) {
-  const rest = (description || '').replace(/^(um|uma|uns|umas|o|a|os|as)\s+/i, '');
+  const rest = (description || '').replace(/^(um|uma|uns|umas|o|a|os|as|an|the|un|una|unos|unas|el|la|los|las)\s+/i, '');
   return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : description;
 }
 
@@ -175,8 +178,8 @@ export function matchKnownDescription(description, transactions = []) {
 // só tiver o valor ("gastei 30"), a categoria é escolhida depois nos botões.
 // Sem valor ("almoço no ifood"), devolve o que entendeu em `partial` para o app
 // pedir só o valor, sem fazer a pessoa falar tudo de novo.
-export function entryFromSpeech(text, categories = [], now = new Date(), transactions = []) {
-  const normalized = normalizeSpeech(text);
+export function entryFromSpeech(text, categories = [], now = new Date(), transactions = [], lang = getLang()) {
+  const normalized = normalizeSpeech(text, lang);
   if (!normalized) return { ok: false, message: t('Não ouvi nada. Tente de novo.') };
 
   let result = parseQuickEntry(normalized, categories, now);

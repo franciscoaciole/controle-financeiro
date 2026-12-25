@@ -3,14 +3,35 @@
 // Os arquivos do leitor (motor + português) ficam no próprio site, em /ocr/,
 // e só são baixados na primeira leitura; depois ficam guardados no aparelho.
 import { toISODate } from './dates.js';
-import { t } from '../i18n/idioma.js';
+import { t, getLang } from '../i18n/idioma.js';
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB
 const READ_TIMEOUT_MS = 60_000;
 const OCR_BASE = '/ocr';
 
-export function sampleReceiptText(now = new Date()) {
+// Comprovante de exemplo no idioma do app (o leitor entende os três)
+export function sampleReceiptText(now = new Date(), lang = getLang()) {
   const [y, m, d] = toISODate(now).split('-');
+  if (lang === 'en') {
+    return `Pix receipt
+Transfer sent
+Amount
+R$ 38.50
+Date
+${m}/${d}/${y}
+To
+Sunrise Bakery`;
+  }
+  if (lang === 'es') {
+    return `Comprobante de Pix
+Transferencia enviada
+Monto
+R$ 38,50
+Fecha
+${d}/${m}/${y}
+Para
+Panadería El Sol`;
+  }
   return `Comprovante de Pix
 Pix enviado
 Valor

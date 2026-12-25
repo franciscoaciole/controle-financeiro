@@ -79,7 +79,8 @@ function setAudioSessionType(type) {
 
 export function createSpeechSession(Recognition, { onInterim, onEnd, timeouts = SPEECH_TIMEOUTS }) {
   const recognition = new Recognition();
-  recognition.lang = 'pt-BR';
+  // Reconhece no idioma do app: a frase passa depois para o formato português (speechLanguages)
+  recognition.lang = { pt: 'pt-BR', en: 'en-US', es: 'es-ES' }[getLang()] || 'pt-BR';
   recognition.interimResults = true;
   recognition.continuous = false;
   recognition.maxAlternatives = 1;
