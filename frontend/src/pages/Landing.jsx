@@ -54,7 +54,7 @@ const STACK = [
   ['Front', 'React 19 · Vite · Tailwind 4 · Recharts'],
   ['Back', 'Node · Express 5 · Prisma 7 · JWT'],
   [msg('Dados'), 'PostgreSQL (Neon)'],
-  [msg('IA'), 'Google Gemini, via REST'],
+  [msg('IA'), msg('Google Gemini, via REST')],
   ['Deploy', 'Firebase · Render · GitHub Actions'],
   [msg('Testes'), msg('node:test no front e no back · Playwright no celular')],
 ];

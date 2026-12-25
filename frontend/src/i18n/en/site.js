@@ -18,6 +18,7 @@ export default {
   'Atalhos N, B e H, leitor de tela e layout pensado para o celular.': 'N, B and H shortcuts, screen reader support and a layout designed for phones.',
   'Dados': 'Data',
   'IA': 'AI',
+  'Google Gemini, via REST': 'Google Gemini, via REST',
   'Testes': 'Tests',
   'node:test no front e no back · Playwright no celular': 'node:test on front and back · Playwright on mobile',
   'Finan+ · Finanças pessoais em uma frase': 'Finan+ · Personal finance in one sentence',
