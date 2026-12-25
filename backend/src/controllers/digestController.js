@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const prisma = require('../lib/prisma');
 const { isEmailConfigured } = require('../lib/mailer');
 const { todayInAppZone } = require('../lib/dates');
+const { LANGS } = require('../lib/i18n');
 const { composeDigest, runWeeklyDigest, verifyUnsubscribeToken } = require('../services/weeklyDigest');
 
 // GET /digest/settings
@@ -38,14 +39,16 @@ async function updateSettings(req, res) {
   }
 }
 
-// GET /digest/preview  o e-mail desta semana, sem enviar
+// GET /digest/preview?lang=en  o e-mail desta semana, sem enviar
+// (lang: idioma do app na hora; sem ele, vale o idioma guardado na conta)
 async function preview(req, res) {
   try {
     const user = await prisma.user.findUnique({
       where: { id: req.userId },
-      select: { id: true, name: true },
+      select: { id: true, name: true, language: true },
     });
     if (!user) return res.status(404).json({ error: 'Usuário não encontrado.' });
+    if (LANGS.includes(req.query?.lang)) user.language = req.query.lang;
     // sections: a tela desenha a prévia com os próprios componentes (sem injetar HTML)
     const { subject, html, text, sections } = await composeDigest(user, todayInAppZone());
     return res.status(200).json({ subject, html, text, sections, greeting: text.split('\n')[0] });

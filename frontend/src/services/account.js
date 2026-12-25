@@ -48,3 +48,13 @@ export async function checkShortcutKey(key) {
     return false;
   }
 }
+
+// Idioma do app: o resumo do mês e o semanal por e-mail saem nele.
+// Falhar aqui não atrapalha nada (tenta de novo na próxima abertura).
+export async function saveLanguage(language) {
+  try {
+    await api.put('/account/language', { language });
+  } catch {
+    // sem conexão ou servidor acordando: fica para a próxima
+  }
+}

@@ -42,7 +42,7 @@ require.cache[pwnedPath] = {
   exports: { isPwnedPassword: async () => pwned, PWNED_MESSAGE: 'senha vazada' },
 };
 
-const { changePassword, deleteAccount, logoutAll } = require('../src/controllers/accountController');
+const { changePassword, deleteAccount, logoutAll, updateLanguage } = require('../src/controllers/accountController');
 
 function fakeRes() {
   return {
@@ -123,4 +123,18 @@ test('deleteAccount removes data before categories and the user last', async () 
   assert.ok(ops.indexOf('transaction.deleteMany') < ops.indexOf('category.deleteMany'));
   assert.ok(ops.indexOf('bill.deleteMany') < ops.indexOf('category.deleteMany'));
   assert.equal(ops.at(-1), 'user.delete');
+});
+
+test('updateLanguage guarda pt, en ou es e recusa o resto', async () => {
+  reset();
+  const ok = fakeRes();
+  await updateLanguage({ userId: 'u1', body: { language: 'es' } }, ok);
+  assert.equal(ok.statusCode, 200);
+  assert.deepEqual(updated, { language: 'es' });
+
+  reset();
+  const bad = fakeRes();
+  await updateLanguage({ userId: 'u1', body: { language: 'fr' } }, bad);
+  assert.equal(bad.statusCode, 400);
+  assert.equal(updated, null);
 });

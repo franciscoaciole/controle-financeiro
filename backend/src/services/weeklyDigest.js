@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const prisma = require('../lib/prisma');
 const { buildDigest } = require('../lib/digest');
+const { normalizeLang } = require('../lib/i18n');
 const { sendEmail, isEmailConfigured } = require('../lib/mailer');
 const { parseMonth } = require('../lib/monthSummary');
 const { todayInAppZone, addDays, dayKey, monthKeyOf } = require('../lib/dates');
@@ -93,13 +94,15 @@ async function composeDigest(user, today) {
   const base = appUrl();
   return buildDigest({
     name: user.name,
+    lang: user.language,
     weekStart,
     weekEnd,
     week,
     budget,
     bills,
-    appUrl: `${base}/dashboard`,
-    unsubscribeUrl: `${base}/digest/unsubscribe?token=${encodeURIComponent(createUnsubscribeToken(user.id))}`,
+    // ?lang=: o link abre o app no idioma do e-mail, mesmo num navegador sem a escolha guardada
+    appUrl: `${base}/dashboard?lang=${normalizeLang(user.language)}`,
+    unsubscribeUrl: `${base}/digest/unsubscribe?token=${encodeURIComponent(createUnsubscribeToken(user.id))}&lang=${normalizeLang(user.language)}`,
   });
 }
 
@@ -111,7 +114,7 @@ async function runWeeklyDigest({ now = new Date(), send = sendEmail } = {}) {
 
   const users = await prisma.user.findMany({
     where: { weeklyDigest: true, digestLogs: { none: { weekKey } } },
-    select: { id: true, name: true, email: true },
+    select: { id: true, name: true, email: true, language: true },
     orderBy: { createdAt: 'asc' },
     take: BATCH_SIZE,
   });

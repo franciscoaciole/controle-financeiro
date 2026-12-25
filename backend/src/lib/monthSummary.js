@@ -2,6 +2,7 @@
 // por isso dá para testar tudo com node --test.
 // O texto é montado aqui mesmo, a partir dos totais: sem IA, sem custo e sem
 // enviar dados para fora do servidor.
+const { makeT, moneyFor, localeOf, normalizeLang } = require('./i18n');
 
 const MONTH_REGEX = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
@@ -83,19 +84,22 @@ function buildMonthStats(monthTransactions, previousTransactions) {
 }
 
 // ---- Texto do resumo ----
+// Frases inteiras por caso e no idioma da pessoa (lib/i18n): a ordem das
+// palavras muda entre idiomas. O mesmo texto da demo (frontend/src/lib/demo/monthSummary.js).
 
 // O Intl já põe um espaço não separável entre "R$" e o número:
 // ele é mantido de propósito, para o valor nunca quebrar em duas linhas.
-const money = (n) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
-const pct = (n) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
-
-function monthName(monthKey) {
-  const [year, month] = monthKey.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('pt-BR', {
-    month: 'long',
-    timeZone: 'UTC',
-  });
+function textTools(lang) {
+  const tag = localeOf(lang);
+  return {
+    t: makeT(lang),
+    money: moneyFor(lang),
+    pct: (n) => `${n.toLocaleString(normalizeLang(lang) === 'en' ? 'en-US' : 'pt-BR', { maximumFractionDigits: 1 })}%`,
+    monthName: (monthKey) => {
+      const [year, month] = monthKey.split('-').map(Number);
+      return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(tag, { month: 'long', timeZone: 'UTC' });
+    },
+  };
 }
 
 function previousMonthKey(monthKey) {
@@ -116,60 +120,76 @@ function biggestIncrease(stats) {
 }
 
 // ongoing = o mês ainda não terminou (mês atual): o texto fala em "até agora"
-function overviewParagraph(monthKey, stats, ongoing) {
+function overviewParagraph(monthKey, stats, ongoing, L) {
+  const { t, money, pct, monthName } = L;
   const parts = [];
   const name = monthName(monthKey);
-  const opening = ongoing ? `Até agora, em ${name}, você` : `Em ${name} você`;
+  const v = { mes: name, receita: money(stats.income), despesa: money(stats.expense) };
 
+  // Frase inteira por caso: a ordem das palavras muda entre idiomas
   if (stats.income > 0 && stats.expense > 0) {
-    parts.push(`${opening} recebeu ${money(stats.income)} e gastou ${money(stats.expense)}.`);
+    parts.push(
+      ongoing
+        ? t('Até agora, em {mes}, você recebeu {receita} e gastou {despesa}.', v)
+        : t('Em {mes} você recebeu {receita} e gastou {despesa}.', v),
+    );
   } else if (stats.income > 0) {
-    parts.push(`${opening} recebeu ${money(stats.income)} e não registrou despesas.`);
+    parts.push(
+      ongoing
+        ? t('Até agora, em {mes}, você recebeu {receita} e não registrou despesas.', v)
+        : t('Em {mes} você recebeu {receita} e não registrou despesas.', v),
+    );
   } else {
-    parts.push(`${opening} gastou ${money(stats.expense)} e não registrou receitas.`);
+    parts.push(
+      ongoing
+        ? t('Até agora, em {mes}, você gastou {despesa} e não registrou receitas.', v)
+        : t('Em {mes} você gastou {despesa} e não registrou receitas.', v),
+    );
   }
 
   if (stats.income > 0 && stats.balance >= 0) {
     parts.push(
       ongoing
-        ? `Por enquanto sobram ${money(stats.balance)}, ou ${pct(stats.savingsRate)} da renda.`
-        : `Sobraram ${money(stats.balance)}, ou ${pct(stats.savingsRate)} da renda.`,
+        ? t('Por enquanto sobram {valor}, ou {pct} da renda.', { valor: money(stats.balance), pct: pct(stats.savingsRate) })
+        : t('Sobraram {valor}, ou {pct} da renda.', { valor: money(stats.balance), pct: pct(stats.savingsRate) }),
     );
   } else if (stats.income > 0) {
     parts.push(
       ongoing
-        ? `Por enquanto as despesas passam as receitas em ${money(-stats.balance)}.`
-        : `As despesas passaram as receitas em ${money(-stats.balance)}.`,
+        ? t('Por enquanto as despesas passam as receitas em {valor}.', { valor: money(-stats.balance) })
+        : t('As despesas passaram as receitas em {valor}.', { valor: money(-stats.balance) }),
     );
   }
 
   return parts.join(' ');
 }
 
-function highlightsParagraph(monthKey, stats, ongoing) {
+function highlightsParagraph(monthKey, stats, ongoing, L) {
+  const { t, money, pct, monthName } = L;
   const top = stats.expensesByCategory[0];
   if (!top) {
     return ongoing
-      ? 'Ainda não há despesas registradas neste mês.'
-      : 'Não houve despesas no mês, então não há destaques de gastos.';
+      ? t('Ainda não há despesas registradas neste mês.')
+      : t('Não houve despesas no mês, então não há destaques de gastos.');
   }
 
+  const topVars = { categoria: top.name, valor: money(top.total), pct: pct(top.share) };
   const parts = [
     ongoing
-      ? `O maior gasto até agora é ${top.name}, com ${money(top.total)} (${pct(top.share)} das despesas).`
-      : `O maior gasto foi ${top.name}, com ${money(top.total)} (${pct(top.share)} das despesas).`,
+      ? t('O maior gasto até agora é {categoria}, com {valor} ({pct} das despesas).', topVars)
+      : t('O maior gasto foi {categoria}, com {valor} ({pct} das despesas).', topVars),
   ];
 
   // Comparar alguns dias com um mês inteiro daria quedas enganosas
   // (ex.: "caíram 97%"); a comparação só aparece com o mês fechado.
   if (ongoing) {
-    parts.push('A comparação com o mês anterior aparece quando o mês terminar.');
+    parts.push(t('A comparação com o mês anterior aparece quando o mês terminar.'));
     return parts.join(' ');
   }
 
   const prev = stats.previousMonth;
   if (!prev.hasData) {
-    parts.push('Não há transações no mês anterior para comparar.');
+    parts.push(t('Não há transações no mês anterior para comparar.'));
     return parts.join(' ');
   }
 
@@ -177,65 +197,75 @@ function highlightsParagraph(monthKey, stats, ongoing) {
   if (prev.expense > 0) {
     const change = round2(((stats.expense - prev.expense) / prev.expense) * 100);
     if (change > 0) {
-      parts.push(`No total, as despesas subiram ${pct(change)} em relação a ${prevName}.`);
+      parts.push(t('No total, as despesas subiram {pct} em relação a {mes}.', { pct: pct(change), mes: prevName }));
     } else if (change < 0) {
-      parts.push(`No total, as despesas caíram ${pct(-change)} em relação a ${prevName}.`);
+      parts.push(t('No total, as despesas caíram {pct} em relação a {mes}.', { pct: pct(-change), mes: prevName }));
     } else {
-      parts.push(`No total, as despesas ficaram iguais às de ${prevName}.`);
+      parts.push(t('No total, as despesas ficaram iguais às de {mes}.', { mes: prevName }));
     }
   }
 
   const increase = biggestIncrease(stats);
   if (increase) {
     parts.push(
-      `O maior aumento foi em ${increase.name}: de ${money(increase.previousTotal)} para ${money(increase.total)}.`,
+      t('O maior aumento foi em {categoria}: de {antes} para {agora}.', {
+        categoria: increase.name,
+        antes: money(increase.previousTotal),
+        agora: money(increase.total),
+      }),
     );
   }
 
   return parts.join(' ');
 }
 
-function suggestionParagraph(stats, ongoing) {
+function suggestionParagraph(stats, ongoing, L) {
+  const { t } = L;
   const top = stats.expensesByCategory[0];
   const increase = ongoing ? null : biggestIncrease(stats);
-  const when = ongoing ? 'Até o fim do mês' : 'Para o próximo mês';
-
   if (!top) {
-    return `${when}, continue registrando receitas e despesas para acompanhar a evolução.`;
+    return ongoing
+      ? t('Até o fim do mês, continue registrando receitas e despesas para acompanhar a evolução.')
+      : t('Para o próximo mês, continue registrando receitas e despesas para acompanhar a evolução.');
   }
   // Sem receita lançada não dá para dizer que o mês "fechou no vermelho":
   // o mais provável é a renda só não ter sido registrada.
   if (stats.income === 0) {
-    return `${when}, registre também suas receitas para ver quanto sobra depois dos gastos.`;
+    return ongoing
+      ? t('Até o fim do mês, registre também suas receitas para ver quanto sobra depois dos gastos.')
+      : t('Para o próximo mês, registre também suas receitas para ver quanto sobra depois dos gastos.');
   }
   if (stats.balance < 0) {
-    return `${when}, vale rever os gastos com ${top.name}, a categoria que mais pesou, para fechar no azul.`;
+    return ongoing
+      ? t('Até o fim do mês, vale rever os gastos com {categoria}, a categoria que mais pesou, para fechar no azul.', { categoria: top.name })
+      : t('Para o próximo mês, vale rever os gastos com {categoria}, a categoria que mais pesou, para fechar no azul.', { categoria: top.name });
   }
   if (increase && increase.changePct >= 20) {
-    return `Para o próximo mês, vale acompanhar ${increase.name}, que teve o maior aumento.`;
+    return t('Para o próximo mês, vale acompanhar {categoria}, que teve o maior aumento.', { categoria: increase.name });
   }
   if (stats.savingsRate !== null && stats.savingsRate < 10) {
     return ongoing
-      ? 'Até o fim do mês, tente separar uma parte da renda antes dos próximos gastos.'
-      : 'Para o próximo mês, tente separar uma parte da renda logo que ela entrar, antes dos gastos.';
+      ? t('Até o fim do mês, tente separar uma parte da renda antes dos próximos gastos.')
+      : t('Para o próximo mês, tente separar uma parte da renda logo que ela entrar, antes dos gastos.');
   }
   if (top.share >= 50) {
     return ongoing
-      ? `${when}, vale acompanhar ${top.name}, que já concentra mais da metade dos gastos.`
-      : `${top.name} concentrou mais da metade dos gastos. Um teto para essa categoria pode ajudar no próximo mês.`;
+      ? t('Até o fim do mês, vale acompanhar {categoria}, que já concentra mais da metade dos gastos.', { categoria: top.name })
+      : t('{categoria} concentrou mais da metade dos gastos. Um teto para essa categoria pode ajudar no próximo mês.', { categoria: top.name });
   }
   return ongoing
-    ? 'Até o fim do mês, mantenha o ritmo e continue registrando seus gastos.'
-    : 'Bom mês: mantenha o ritmo e continue registrando seus gastos para comparar no próximo mês.';
+    ? t('Até o fim do mês, mantenha o ritmo e continue registrando seus gastos.')
+    : t('Bom mês: mantenha o ritmo e continue registrando seus gastos para comparar no próximo mês.');
 }
 
 // 3 parágrafos separados por linha em branco: panorama, destaques e sugestão.
-// ongoing: true quando o mês ainda está em andamento (mês atual).
-function buildSummaryText(monthKey, stats, { ongoing = false } = {}) {
+// ongoing: true quando o mês ainda está em andamento (mês atual). lang: pt, en ou es.
+function buildSummaryText(monthKey, stats, { ongoing = false, lang = 'pt' } = {}) {
+  const L = textTools(lang);
   return [
-    overviewParagraph(monthKey, stats, ongoing),
-    highlightsParagraph(monthKey, stats, ongoing),
-    suggestionParagraph(stats, ongoing),
+    overviewParagraph(monthKey, stats, ongoing, L),
+    highlightsParagraph(monthKey, stats, ongoing, L),
+    suggestionParagraph(stats, ongoing, L),
   ].join('\n\n');
 }
 

@@ -4,8 +4,10 @@ const assert = require('node:assert/strict');
 let rows = [];
 let lastWhere = null;
 let failNext = false;
+let userLanguage = 'pt';
 
 const fakePrisma = {
+  user: { findUnique: async () => ({ language: userLanguage }) },
   transaction: {
     findMany: async ({ where }) => {
       lastWhere = where;
@@ -107,4 +109,24 @@ test('erro no banco vira 500 com mensagem genérica', async () => {
   const res = await call({ month: '2026-10' });
   assert.equal(res.statusCode, 500);
   assert.equal(res.body.error, 'Erro ao gerar o resumo do mês.');
+});
+
+test('resumo no idioma pedido pelo app, ou no guardado na conta', async () => {
+  rows = [tx(3000, 'INCOME', '2026-10-05'), tx(400, 'EXPENSE', '2026-10-12'), tx(300, 'EXPENSE', '2026-09-12')];
+  aiResult = null;
+
+  const en = await call({ month: '2026-10', lang: 'en' });
+  assert.match(en.body.summary.replace(/\u00a0/g, ' '), /In October you received R\$3,000\.00 and spent R\$400\.00\./);
+  assert.equal(aiInput.lang, 'en');
+  assert.equal(aiInput.monthLabel, 'October 2026');
+
+  userLanguage = 'es';
+  const es = await call({ month: '2026-10' });
+  assert.match(es.body.summary.replace(/\u00a0/g, ' '), /En octubre recibiste R\$ 3\.000,00 y gastaste R\$ 400,00\./);
+  assert.equal(aiInput.lang, 'es');
+
+  userLanguage = 'xx';
+  const pt = await call({ month: '2026-10' });
+  assert.match(pt.body.summary, /Em outubro você recebeu/);
+  userLanguage = 'pt';
 });

@@ -15,9 +15,9 @@ import { getCategories } from '../services/categories';
 import { openQuickAdd, onOpenQuickAdd, notifyDataChanged } from '../lib/quickAddEvents';
 import { takeSharedReceipt, canAutoSaveShared, cleanSharedText, sharedTextFromUrl, receiptFromTransfer, transferHasReceipt } from '../lib/sharedReceipt';
 import { shortcutKeyFromUrl, isStandalone } from '../lib/shortcutKey';
-import { checkShortcutKey } from '../services/account';
+import { checkShortcutKey, saveLanguage } from '../services/account';
 import { showToast, getErrorMessage } from '../lib/toast';
-import { t } from '../i18n/idioma';
+import { t, getLang } from '../i18n/idioma';
 import LanguageSwitch from './LanguageSwitch';
 
 // Botão do olho: esconde ou mostra todos os valores em reais
@@ -183,6 +183,12 @@ function Layout({ children }) {
   useEffect(() => {
     document.title = pageLabel ? `${pageLabel} · Finan+` : 'Finan+';
   }, [pageLabel]);
+
+  // Conta guarda o idioma do app (o Layout é refeito a cada troca de idioma):
+  // assim o e-mail semanal, que sai sem o app aberto, vem no idioma certo
+  useEffect(() => {
+    if (user && !user.demo) saveLanguage(getLang());
+  }, [user]);
 
   const { profile } = useProfile();
   const shownName = displayName(profile, user) || user?.name || '';

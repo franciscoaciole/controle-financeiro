@@ -92,11 +92,13 @@ export async function startLang() {
   } catch {
     saved = null;
   }
+  // Link do e-mail semanal traz ?lang=: vale como escolha (o e-mail estava nesse idioma)
+  const fromLink = new URLSearchParams(window.location.search).get('lang');
   // Testes automáticos e buscadores ficam no português, como no portfólio
   const languages = navigator.webdriver ? [] : navigator.languages || [navigator.language];
-  const start = pickStartLang(saved, languages);
+  const start = isLang(fromLink) ? fromLink : pickStartLang(saved, languages);
   try {
-    await setLang(start, { save: false });
+    await setLang(start, { save: isLang(fromLink) });
   } catch {
     // dicionário não carregou (sem internet): segue no português
     current = 'pt';

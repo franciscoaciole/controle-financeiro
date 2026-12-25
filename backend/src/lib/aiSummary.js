@@ -12,13 +12,24 @@ const DEFAULT_MODEL = 'gemini-flash-lite-latest';
 const TIMEOUT_MS = 8000;
 const MAX_CHARS = 1500;
 
-const money = (n) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const { normalizeLang, moneyFor } = require('./i18n');
 
 // Normaliza espaços (o Intl usa espaço não separável depois de "R$")
 const normalizeSpaces = (text) => text.replace(/[\u00a0\u202f]/g, ' ');
 
-// Todos os valores em reais que o modelo pode citar, já formatados
-function allowedMoneyValues(stats, localSummary) {
+// "R$ 1.234,56" (português e espanhol) ou "R$1,234.56" (inglês) -> centavos
+function centsOf(raw, lang) {
+  const digits = raw.replace(/R\$\s?/, '').replace(/[.,]$/, '');
+  const [thousands, decimal] = normalizeLang(lang) === 'en' ? [',', '.'] : ['.', ','];
+  const [whole, fraction = ''] = digits.split(decimal);
+  const n = Number(`${whole.split(thousands).join('')}.${fraction.padEnd(2, '0').slice(0, 2)}`);
+  return Number.isFinite(n) ? Math.round(n * 100) : NaN;
+}
+
+const MONEY_RE = /R\$ ?\d[\d.,]*/g;
+
+// Todos os valores em reais que o modelo pode citar, em centavos
+function allowedMoneyValues(stats, localSummary, lang = 'pt') {
   const values = [
     stats.income,
     stats.expense,
@@ -30,21 +41,19 @@ function allowedMoneyValues(stats, localSummary) {
   for (const c of stats.expensesByCategory) {
     values.push(c.total, c.previousTotal);
   }
-  const allowed = new Set(values.map((n) => normalizeSpaces(money(n))));
+  const allowed = new Set(values.map((n) => Math.round(n * 100)));
   // Valores que já aparecem no texto local também são confiáveis
-  for (const m of normalizeSpaces(localSummary).match(/R\$ ?[\d.]+,\d{2}/g) || []) {
-    allowed.add(m.replace(/R\$ ?/, 'R$ '));
+  for (const m of normalizeSpaces(localSummary).match(MONEY_RE) || []) {
+    allowed.add(centsOf(m, lang));
   }
   return allowed;
 }
 
-// true se todo "R$ x,yz" do texto estiver na lista permitida
-function moneyValuesAreGrounded(text, allowed) {
-  const found = normalizeSpaces(text).match(/R\$ ?[\d.]+(,\d{2})?/g) || [];
-  return found.every((m) => {
-    const value = m.replace(/R\$ ?/, 'R$ ');
-    return allowed.has(value.includes(',') ? value : `${value},00`);
-  });
+// true se todo "R$ x" do texto estiver na lista permitida (comparado em centavos,
+// para valer em qualquer idioma: "R$ 3.000" e "R$3,000.00" são o mesmo valor)
+function moneyValuesAreGrounded(text, allowed, lang = 'pt') {
+  const found = normalizeSpaces(text).match(MONEY_RE) || [];
+  return found.every((m) => allowed.has(centsOf(m, lang)));
 }
 
 // Tira marcações de markdown e espaços extras que o modelo às vezes devolve
@@ -55,7 +64,8 @@ function cleanText(text) {
     .trim();
 }
 
-function buildPrompt(monthLabel, stats, localSummary, ongoing) {
+function buildPrompt(monthLabel, stats, localSummary, ongoing, lang) {
+  const money = moneyFor(lang);
   const facts = {
     mes: monthLabel,
     mesEmAndamento: ongoing,
@@ -84,22 +94,31 @@ function buildPrompt(monthLabel, stats, localSummary, ongoing) {
   ].join('\n');
 }
 
-const SYSTEM_INSTRUCTION = [
+// Idioma em que a pessoa usa o app; a instrução fica em português para todos
+const LANGUAGE_LINE = {
+  pt: 'Escreva em português do Brasil, em segunda pessoa ("você"), tom próximo e direto, sem julgamentos.',
+  en: 'Escreva em inglês dos Estados Unidos, em segunda pessoa ("you"), tom próximo e direto, sem julgamentos.',
+  es: 'Escreva em espanhol neutro, em segunda pessoa com "tú", tom próximo e direto, sem julgamentos.',
+};
+const ONGOING_WORDS = { pt: '"até agora"', en: '"so far"', es: '"hasta ahora"' };
+
+const systemInstruction = (lang) => [
   'Você escreve o resumo financeiro mensal de um app brasileiro de controle de gastos.',
-  'Escreva em português do Brasil, em segunda pessoa ("você"), tom próximo e direto, sem julgamentos.',
+  LANGUAGE_LINE[lang],
   'Use exatamente 3 parágrafos curtos separados por uma linha em branco:',
   '1) panorama de receitas, despesas e saldo; 2) destaques por categoria e comparação com o mês anterior;',
   '3) uma sugestão prática e específica para o próximo mês.',
   'Use somente os valores em reais fornecidos, copiados exatamente como estão. Não faça contas novas nem invente números.',
-  'Se o mês estiver em andamento, fale em "até agora" e não compare com o mês anterior.',
+  `Se o mês estiver em andamento, fale em ${ONGOING_WORDS[lang]} e não compare com o mês anterior.`,
   'Sem markdown, sem listas, sem emojis, sem saudação e no máximo 120 palavras.',
 ].join(' ');
 
 // fetchImpl e env podem ser trocados nos testes
 async function generateAiSummary(
-  { monthLabel, stats, localSummary, ongoing },
+  { monthLabel, stats, localSummary, ongoing, lang: rawLang },
   { fetchImpl = globalThis.fetch, env = process.env } = {},
 ) {
+  const lang = normalizeLang(rawLang);
   const apiKey = env.GEMINI_API_KEY;
   if (!apiKey || typeof fetchImpl !== 'function') return null;
 
@@ -111,8 +130,8 @@ async function generateAiSummary(
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
-        contents: [{ role: 'user', parts: [{ text: buildPrompt(monthLabel, stats, localSummary, ongoing) }] }],
+        systemInstruction: { parts: [{ text: systemInstruction(lang) }] },
+        contents: [{ role: 'user', parts: [{ text: buildPrompt(monthLabel, stats, localSummary, ongoing, lang) }] }],
         generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -131,7 +150,7 @@ async function generateAiSummary(
 
     if (!text || text.length > MAX_CHARS) return null;
 
-    if (!moneyValuesAreGrounded(text, allowedMoneyValues(stats, localSummary))) {
+    if (!moneyValuesAreGrounded(text, allowedMoneyValues(stats, localSummary, lang), lang)) {
       console.warn('[resumo-ia] Texto citou valor fora dos dados; usando o texto local.');
       return null;
     }

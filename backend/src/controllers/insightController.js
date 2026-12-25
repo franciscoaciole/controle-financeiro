@@ -6,21 +6,23 @@ const {
 } = require('../lib/monthSummary');
 const { generateAiSummary } = require('../lib/aiSummary');
 const { todayInAppZone, monthKeyOf } = require('../lib/dates');
+const { normalizeLang, localeOf } = require('../lib/i18n');
 
 // Mês de hoje no fuso do app (o mesmo usado no resto do back)
 const thisMonthKey = () => monthKeyOf(todayInAppZone());
 
-// "2026-10" -> "outubro de 2026"
-function monthLabel(monthKey) {
+// "2026-10" -> "outubro de 2026" (ou "October 2026", "octubre de 2026")
+function monthLabel(monthKey, lang) {
   const [year, month] = monthKey.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('pt-BR', {
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(localeOf(lang), {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
   });
 }
 
-// POST /insights/month  { "month": "2026-10" }  (sem month = mês atual)
+// POST /insights/month  { "month": "2026-10", "lang": "en" }  (sem month = mês atual)
+// lang: idioma do app na hora; sem ele, vale o idioma guardado na conta
 async function monthInsight(req, res) {
   const userId = req.userId;
   const monthKey = req.body?.month ?? thisMonthKey();
@@ -48,17 +50,25 @@ async function monthInsight(req, res) {
       return res.status(422).json({ error: 'Não há transações nesse mês para resumir.' });
     }
 
+    let lang = req.body?.lang;
+    if (!lang) {
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { language: true } });
+      lang = user?.language;
+    }
+    lang = normalizeLang(lang);
+
     const stats = buildMonthStats(current, previous);
     // Mês atual (ou futuro) ainda não fechou: o texto fala em "até agora"
     const ongoing = monthKey >= thisMonthKey();
-    const localSummary = buildSummaryText(monthKey, stats, { ongoing });
+    const localSummary = buildSummaryText(monthKey, stats, { ongoing, lang });
 
     // A IA só redige a partir dos totais; se falhar, o texto local é a resposta
     const ai = await generateAiSummary({
-      monthLabel: monthLabel(monthKey),
+      monthLabel: monthLabel(monthKey, lang),
       stats,
       localSummary,
       ongoing,
+      lang,
     });
 
     return res.status(200).json({

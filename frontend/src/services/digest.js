@@ -1,4 +1,5 @@
 import api from './api';
+import { getLang } from '../i18n/idioma';
 
 export async function getDigestSettings() {
   const response = await api.get('/digest/settings');
@@ -11,7 +12,7 @@ export async function saveDigestSettings(weeklyDigest) {
 }
 
 export async function getDigestPreview() {
-  const response = await api.get('/digest/preview');
+  const response = await api.get('/digest/preview', { params: { lang: getLang() } });
   return response.data;
 }
 

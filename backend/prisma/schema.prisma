@@ -27,6 +27,8 @@ model User {
   payDay1         Int?
   payDay2         Int?
   payShiftWeekend Boolean  @default(true)
+  // Idioma do app (pt, en ou es): o resumo do mês e o semanal saem nele (ver lib/i18n.js)
+  language        String   @default("pt")
 
   categories   Category[]
   transactions Transaction[]

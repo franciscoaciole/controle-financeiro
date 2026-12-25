@@ -72,3 +72,20 @@ test('checagem de valores aceita formatos com e sem espaço e sem centavos', () 
 test('remove markdown do texto do modelo', () => {
   assert.equal(cleanText('## Resumo\n**Você** gastou.\n\n\n\nFim.'), 'Resumo\nVocê gastou.\n\nFim.');
 });
+
+test('em inglês: pede o texto em inglês e confere valores escritos do jeito americano', async () => {
+  const allowedEn = allowedMoneyValues(stats, buildSummaryText('2026-10', stats, { lang: 'en' }), 'en');
+  assert.equal(moneyValuesAreGrounded('You spent R$400.00 and received R$3,000', allowedEn, 'en'), true);
+  assert.equal(moneyValuesAreGrounded('You spent R$401.00', allowedEn, 'en'), false);
+
+  let sent = null;
+  const fetchImpl = async (url, options) => {
+    sent = JSON.parse(options.body);
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'You spent R$400.00 in October.' }] } }] }) };
+  };
+  const localEn = buildSummaryText('2026-10', stats, { lang: 'en' });
+  const result = await generateAiSummary({ ...input, localSummary: localEn, monthLabel: 'October 2026', lang: 'en' }, { env, fetchImpl });
+  assert.equal(result.text, 'You spent R$400.00 in October.');
+  assert.match(sent.systemInstruction.parts[0].text, /inglês dos Estados Unidos/);
+  assert.match(sent.contents[0].parts[0].text, /R\$3,000\.00/);
+});

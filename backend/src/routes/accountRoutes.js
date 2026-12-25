@@ -7,6 +7,7 @@ const {
   getShortcutKey,
   rotateShortcutKey,
   checkShortcutKey,
+  updateLanguage,
 } = require('../controllers/accountController');
 const { getProfile, updateProfile, getAvatar, putAvatar, deleteAvatar } = require('../controllers/profileController');
 const { MAX_AVATAR_BYTES } = require('../lib/profile');
@@ -67,6 +68,7 @@ router.delete('/avatar', deleteAvatar);
 router.put('/password', passwordLimiter, changePassword);
 router.delete('/', passwordLimiter, deleteAccount);
 router.post('/logout-all', logoutAll);
+router.put('/language', updateLanguage);
 router.get('/shortcut-key', getShortcutKey);
 router.post('/shortcut-key', rotateShortcutKey);
 router.post('/shortcut-key/check', shortcutCheckLimiter, checkShortcutKey);

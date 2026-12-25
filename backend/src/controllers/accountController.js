@@ -5,6 +5,7 @@ const { MIN_PASSWORD, MAX_PASSWORD } = require('../lib/validators');
 const { passwordFitsBcrypt, PASSWORD_BYTES_MESSAGE } = require('../../../shared/contracts.mjs');
 const { signSession } = require('../lib/session');
 const { isPwnedPassword, PWNED_MESSAGE } = require('../lib/pwned');
+const { LANGS } = require('../lib/i18n');
 
 // Senha errada responde 403, não 401: 401 faria o app achar que a sessão expirou
 // Confere a senha atual antes de qualquer mudança sensível na conta:
@@ -168,7 +169,24 @@ async function checkShortcutKey(req, res) {
   }
 }
 
+// PUT /account/language { language: 'pt' | 'en' | 'es' }
+// O app avisa o idioma escolhido: o resumo do mês e o semanal por e-mail saem nele
+async function updateLanguage(req, res) {
+  const language = req.body?.language;
+  if (!LANGS.includes(language)) {
+    return res.status(400).json({ error: 'Idioma inválido. Use pt, en ou es.' });
+  }
+  try {
+    await prisma.user.update({ where: { id: req.userId }, data: { language }, select: { id: true } });
+    return res.status(200).json({ language });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: 'Erro ao salvar o idioma.' });
+  }
+}
+
 module.exports = {
+  updateLanguage,
   changePassword,
   deleteAccount,
   logoutAll,

@@ -1,12 +1,12 @@
 // Monta o texto do resumo semanal. Função pura: recebe os números já
 // calculados e devolve assunto, texto puro e HTML. Fácil de testar e de
 // mostrar como prévia na tela, sem mandar e-mail nenhum.
+// O texto sai no idioma da pessoa (data.lang: pt, en ou es; ver lib/i18n.js).
+// A demo do app tem uma cópia deste texto: frontend/src/lib/demo/digest.js.
 
-const money = (n) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const shortDate = (key) => `${key.slice(8, 10)}/${key.slice(5, 7)}`;
+const { makeT, moneyFor, normalizeLang, localeOf } = require('./i18n');
+
 const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-
 const MAX_ITEMS = 3;
 
 // Nome de categoria e descrição de conta vêm do usuário: no HTML
@@ -20,35 +20,66 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+// Ferramentas de texto no idioma pedido
+function textTools(lang) {
+  const t = makeT(lang);
+  const money = moneyFor(lang);
+  // Dia/mês em português e espanhol; mês/dia em inglês (EUA)
+  const shortDate = (key) =>
+    normalizeLang(lang) === 'en' ? `${key.slice(5, 7)}/${key.slice(8, 10)}` : `${key.slice(8, 10)}/${key.slice(5, 7)}`;
+  return { t, money, shortDate };
+}
+
 function firstName(name) {
   return String(name || '').trim().split(/\s+/)[0] || '';
 }
 
-function weekLine(week) {
-  if (week.count === 0) return 'Nenhum lançamento nos últimos 7 dias.';
-  let line = `Você gastou ${money(week.expense)} em ${plural(week.count, 'lançamento', 'lançamentos')}`;
-  if (week.previousExpense > 0) {
-    const diff = week.expense - week.previousExpense;
-    if (Math.abs(diff) >= 0.01) {
-      line += `, ${money(Math.abs(diff))} ${diff < 0 ? 'a menos' : 'a mais'} que na semana anterior`;
+function weekLine(week, { t, money }) {
+  if (week.count === 0) return t('Nenhum lançamento nos últimos 7 dias.');
+  const v = { valor: money(week.expense), n: week.count };
+  const diff = week.previousExpense > 0 ? week.expense - week.previousExpense : 0;
+  let line;
+  // Frase inteira por caso: a ordem das palavras muda entre idiomas
+  if (Math.abs(diff) >= 0.01) {
+    const vd = { ...v, diferenca: money(Math.abs(diff)) };
+    if (diff < 0) {
+      line =
+        week.count === 1
+          ? t('Você gastou {valor} em {n} lançamento, {diferenca} a menos que na semana anterior.', vd)
+          : t('Você gastou {valor} em {n} lançamentos, {diferenca} a menos que na semana anterior.', vd);
+    } else {
+      line =
+        week.count === 1
+          ? t('Você gastou {valor} em {n} lançamento, {diferenca} a mais que na semana anterior.', vd)
+          : t('Você gastou {valor} em {n} lançamentos, {diferenca} a mais que na semana anterior.', vd);
     }
+  } else {
+    line =
+      week.count === 1
+        ? t('Você gastou {valor} em {n} lançamento.', v)
+        : t('Você gastou {valor} em {n} lançamentos.', v);
   }
-  line += '.';
-  if (week.income > 0) line += ` Entraram ${money(week.income)}.`;
+  if (week.income > 0) line += ` ${t('Entraram {valor}.', { valor: money(week.income) })}`;
   return line;
 }
 
-function budgetLine(item) {
-  if (item.status === 'over') return `${item.categoryName}: passou ${money(-item.remaining)} do limite`;
-  return `${item.categoryName}: faltam ${money(item.remaining)} (${Math.round(item.percent)}% usado)`;
+function budgetLine(item, { t, money }) {
+  if (item.status === 'over') {
+    return t('{categoria}: passou {valor} do limite', { categoria: item.categoryName, valor: money(-item.remaining) });
+  }
+  return t('{categoria}: faltam {valor} ({pct}% usado)', {
+    categoria: item.categoryName,
+    valor: money(item.remaining),
+    pct: Math.round(item.percent),
+  });
 }
 
-function billLine(item) {
+function billLine(item, { t, money, shortDate }) {
   const weekday = WEEKDAYS[new Date(`${item.dueDate}T00:00:00Z`).getUTCDay()];
   let when;
-  if (item.status === 'overdue') when = `venceu dia ${shortDate(item.dueDate)}`;
-  else if (item.daysUntil === 0) when = 'vence hoje';
-  else when = `vence ${weekday} (${shortDate(item.dueDate)})`;
+  if (item.status === 'overdue') when = t('venceu dia {data}', { data: shortDate(item.dueDate) });
+  else if (item.daysUntil === 0) when = t('vence hoje');
+  else when = t('vence {dia} ({data})', { dia: t(weekday), data: shortDate(item.dueDate) });
   return `${item.description}, ${money(item.amount)}, ${when}`;
 }
 
@@ -61,12 +92,15 @@ function billLine(item) {
 // }
 function buildDigest(data) {
   const { week, budget, bills } = data;
+  const lang = normalizeLang(data.lang);
+  const L = textTools(lang);
+  const { t, money, shortDate } = L;
   const sections = [];
 
   sections.push({
-    title: `Últimos 7 dias (${shortDate(data.weekStart)} a ${shortDate(data.weekEnd)})`,
+    title: t('Últimos 7 dias ({inicio} a {fim})', { inicio: shortDate(data.weekStart), fim: shortDate(data.weekEnd) }),
     lines: [
-      weekLine(week),
+      weekLine(week, L),
       ...week.topCategories.slice(0, MAX_ITEMS).map((c) => `${c.name}: ${money(c.amount)}`),
     ],
   });
@@ -74,11 +108,11 @@ function buildDigest(data) {
   if (budget && budget.items.length > 0) {
     const tight = budget.items.filter((i) => i.status !== 'ok').slice(0, MAX_ITEMS);
     sections.push({
-      title: 'Orçamento do mês',
+      title: t('Orçamento do mês'),
       lines:
         tight.length > 0
-          ? tight.map(budgetLine)
-          : [`Todas as categorias dentro do limite. Sobram ${money(budget.totals.remaining)} no mês.`],
+          ? tight.map((i) => budgetLine(i, L))
+          : [t('Todas as categorias dentro do limite. Sobram {valor} no mês.', { valor: money(budget.totals.remaining) })],
     });
   }
 
@@ -87,34 +121,48 @@ function buildDigest(data) {
   );
   if (bills && bills.items.length > 0) {
     sections.push({
-      title: 'Contas desta semana',
-      lines: due.length > 0 ? due.map(billLine) : ['Nenhuma conta fixa vence nos próximos 7 dias.'],
+      title: t('Contas desta semana'),
+      lines: due.length > 0 ? due.map((i) => billLine(i, L)) : [t('Nenhuma conta fixa vence nos próximos 7 dias.')],
     });
   }
 
-  let subject = `Sua semana no Finan+: ${money(week.expense)} em gastos`;
-  if (due.length > 0) subject += ` e ${plural(due.length, 'conta', 'contas')} para pagar`;
+  const spent = money(week.expense);
+  let subject;
+  if (due.length === 0) subject = t('Sua semana no Finan+: {valor} em gastos', { valor: spent });
+  else if (due.length === 1) {
+    subject = t('Sua semana no Finan+: {valor} em gastos e {n} conta para pagar', { valor: spent, n: due.length });
+  } else {
+    subject = t('Sua semana no Finan+: {valor} em gastos e {n} contas para pagar', { valor: spent, n: due.length });
+  }
 
-  const greeting = firstName(data.name) ? `Oi, ${firstName(data.name)}.` : 'Oi.';
-  const footer = 'Você recebe este resumo porque ligou o resumo semanal no Finan+.';
+  const greeting = firstName(data.name) ? t('Oi, {nome}.', { nome: firstName(data.name) }) : t('Oi.');
+  const footer = t('Você recebe este resumo porque ligou o resumo semanal no Finan+.');
 
   const text = [
     greeting,
     '',
     ...sections.flatMap((s) => [s.title, ...s.lines.map((l) => `- ${l}`), '']),
-    `Abrir o Finan+: ${data.appUrl}`,
+    t('Abrir o Finan+: {link}', { link: data.appUrl }),
     '',
     footer,
-    `Parar de receber: ${data.unsubscribeUrl}`,
+    t('Parar de receber: {link}', { link: data.unsubscribeUrl }),
   ].join('\n');
 
-  const html = renderHtml({ greeting, sections, footer, appUrl: data.appUrl, unsubscribeUrl: data.unsubscribeUrl });
+  const html = renderHtml({
+    lang,
+    t,
+    greeting,
+    sections,
+    footer,
+    appUrl: data.appUrl,
+    unsubscribeUrl: data.unsubscribeUrl,
+  });
 
   return { subject, text, html, sections };
 }
 
 // HTML de e-mail: tabela e estilo inline, porque muitos clientes ignoram <style>
-function renderHtml({ greeting, sections, footer, appUrl, unsubscribeUrl }) {
+function renderHtml({ lang, t, greeting, sections, footer, appUrl, unsubscribeUrl }) {
   const body = sections
     .map(
       (s) => `
@@ -129,7 +177,7 @@ function renderHtml({ greeting, sections, footer, appUrl, unsubscribeUrl }) {
     .join('');
 
   return `<!doctype html>
-<html lang="pt-BR"><body style="margin:0;background:#F1F0EC;font-family:Arial,Helvetica,sans-serif;">
+<html lang="${localeOf(lang)}"><body style="margin:0;background:#F1F0EC;font-family:Arial,Helvetica,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F1F0EC;padding:24px 12px;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:14px;padding:28px;">
@@ -137,10 +185,10 @@ function renderHtml({ greeting, sections, footer, appUrl, unsubscribeUrl }) {
   <tr><td style="padding-top:14px;font-size:15px;color:#16161A;">${escapeHtml(greeting)}</td></tr>
   ${body}
   <tr><td style="padding-top:24px;">
-    <a href="${escapeHtml(appUrl)}" style="display:inline-block;background:#08080C;color:#F5F5F4;text-decoration:none;font-size:14px;font-weight:600;padding:11px 18px;border-radius:10px;">Abrir o Finan+</a>
+    <a href="${escapeHtml(appUrl)}" style="display:inline-block;background:#08080C;color:#F5F5F4;text-decoration:none;font-size:14px;font-weight:600;padding:11px 18px;border-radius:10px;">${escapeHtml(t('Abrir o Finan+'))}</a>
   </td></tr>
   <tr><td style="padding-top:24px;font-size:12px;line-height:1.5;color:#87868F;">
-    ${escapeHtml(footer)} <a href="${escapeHtml(unsubscribeUrl)}" style="color:#87868F;">Parar de receber</a>
+    ${escapeHtml(footer)} <a href="${escapeHtml(unsubscribeUrl)}" style="color:#87868F;">${escapeHtml(t('Parar de receber'))}</a>
   </td></tr>
 </table>
 </td></tr>
