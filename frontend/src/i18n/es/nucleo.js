@@ -1,0 +1,22 @@
+// Moldura do app: menu, avisos, ventanas y pantallas de carga
+export default {
+  'Excluir': 'Eliminar',
+  'A leitura é feita aqui no aparelho': 'La lectura se hace aquí, en tu dispositivo',
+  'Criar minha conta': 'Crear mi cuenta',
+  'Demo': 'Demo',
+  'Demonstração com dados fictícios. Nada aqui é salvo.': 'Demostración con datos de ejemplo. Nada aquí se guarda.',
+  'Finan+, ir para Hoje': 'Finan+, ir a Hoy',
+  'Modo demonstração': 'Modo demostración',
+  'Mostrar valores': 'Mostrar montos',
+  'Não foi possível abrir o registro.': 'No se pudo abrir el registro.',
+  'Registrar gasto ou receita': 'Registrar gasto o ingreso',
+  'Registrar': 'Registrar',
+  'Solte o print ou PDF pra registrar': 'Suelta la captura o el PDF para registrarlo',
+  'Voltar ao site do Finan+': 'Volver al sitio de Finan+',
+  'Voltar ao site': 'Volver al sitio',
+  'Fechar': 'Cerrar',
+  'Fechar aviso': 'Cerrar aviso',
+  'Carregando as categorias': 'Cargando las categorías',
+  'Carregando as transações': 'Cargando los movimientos',
+  'Carregando o painel': 'Cargando el panel',
+};

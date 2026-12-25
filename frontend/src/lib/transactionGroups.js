@@ -1,6 +1,7 @@
 import { normalize } from './categorySuggestion.js';
 import { monthKeyOf } from './months.js';
 import { toISODate } from './dates.js';
+import { t, locale } from '../i18n/idioma.js';
 
 // "2026-11-05T00:00:00.000Z" -> "2026-11-05" (dia de calendário, em UTC)
 export function dayKeyOf(dateValue) {
@@ -60,13 +61,13 @@ export function dayLabel(key, now = new Date()) {
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
   const yesterday = toISODate(yesterdayDate);
 
-  if (key === today) return 'Hoje';
-  if (key === yesterday) return 'Ontem';
+  if (key === today) return t('Hoje');
+  if (key === yesterday) return t('Ontem');
 
   const [y, m, d] = key.split('-').map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
   const sameYear = y === now.getFullYear();
-  return date.toLocaleDateString('pt-BR', {
+  return date.toLocaleDateString(locale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

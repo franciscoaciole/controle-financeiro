@@ -2,19 +2,20 @@
 // recorte quadrado do centro, 256 px, WebP (ou JPEG no Safari antigo), até ~60 KB.
 // Redesenhar no canvas também joga fora os metadados da foto (GPS, modelo do celular).
 import { getErrorMessage } from './toast.js';
+import { msg, t } from '../i18n/idioma.js';
 
 export const AVATAR_SIZE = 256;
 
 // Erro da própria foto (não do servidor): a mensagem já é a que a pessoa vê
 export class AvatarError extends Error {}
-export const PHOTO_FALLBACK = 'Não deu para usar essa foto. Tente outra.';
+export const PHOTO_FALLBACK = msg('Não deu para usar essa foto. Tente outra.');
 
 // Só erro de rede/servidor fala de conexão. Foto que o aparelho não abre (arquivo
 // quebrado, formato estranho) não pode virar "Sem conexão com o servidor".
 export function avatarErrorMessage(error) {
   if (error instanceof AvatarError) return error.message;
-  if (error?.isAxiosError) return getErrorMessage(error, PHOTO_FALLBACK);
-  return PHOTO_FALLBACK;
+  if (error?.isAxiosError) return getErrorMessage(error, t(PHOTO_FALLBACK));
+  return t(PHOTO_FALLBACK);
 }
 export const AVATAR_MAX_BYTES = 60 * 1024;
 
@@ -28,7 +29,7 @@ const toBlob = (canvas, type, quality) =>
   new Promise((resolve) => canvas.toBlob((b) => resolve(b), type, quality));
 
 export async function compressAvatar(file) {
-  if (!file || !/^image\//.test(file.type)) throw new AvatarError('Escolha uma foto.');
+  if (!file || !/^image\//.test(file.type)) throw new AvatarError(t('Escolha uma foto.'));
   // imageOrientation: a foto deitada do celular sai em pé
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const { sx, sy, side } = centerSquare(bitmap.width, bitmap.height);
@@ -46,5 +47,5 @@ export async function compressAvatar(file) {
     if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', quality);
     if (blob && blob.size <= AVATAR_MAX_BYTES) return blob;
   }
-  throw new AvatarError('Não deu para reduzir essa foto. Tente outra.');
+  throw new AvatarError(t('Não deu para reduzir essa foto. Tente outra.'));
 }

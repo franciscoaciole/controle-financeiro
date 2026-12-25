@@ -3,6 +3,7 @@ import { Delete } from 'lucide-react';
 import { pressKey, amountSizeClass } from '../../lib/quickAdd';
 import { formatCurrency } from '../../lib/format';
 import { tap, displayAmount } from '../../lib/tapInputs';
+import { t } from '../../i18n/idioma';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
 
@@ -10,7 +11,8 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
 // ("25,9") enquanto a pessoa toca. Sem teclado do celular: nada cobre a tela
 // e não tem como digitar letra num campo de dinheiro.
 // quick: valores prontos (um toque preenche). onEnter: tecla Enter do computador.
-function AmountPad({ value, onChange, quick = [], onQuick, label = 'Valor', size = 'large', listenKeys = true, onEnter }) {
+function AmountPad({ value, onChange, quick = [], onQuick, label: labelProp, size = 'large', listenKeys = true, onEnter }) {
+  const label = labelProp ?? t('Valor');
   // Teclado físico também funciona (computador), menos quando a pessoa está num campo de texto
   useEffect(() => {
     if (!listenKeys) return undefined;
@@ -72,22 +74,22 @@ function AmountPad({ value, onChange, quick = [], onQuick, label = 'Valor', size
                 tap();
                 (onQuick || ((x) => onChange(String(x).replace('.', ','))))(v);
               }}
-              aria-label={`Usar ${formatCurrency(v)}`}
+              aria-label={t('Usar {valor}', { valor: formatCurrency(v) })}
               className="min-h-11 rounded-[10px] border border-panel-border text-[14px] num transition active:bg-white/[0.05] hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             >
-              {formatCurrency(v).replace(/^R\$\s*/, '').replace(',00', '')}
+              {formatCurrency(v).replace(/\s*R\$\s*/, '').replace(/[.,]00$/, '')}
             </button>
           ))}
         </div>
       )}
 
-      <div className="grid grid-cols-3 border-b border-panel-border" role="group" aria-label={`Teclado do ${label.toLowerCase()}`}>
+      <div className="grid grid-cols-3 border-b border-panel-border" role="group" aria-label={t('Teclado do {campo}', { campo: label.toLowerCase() })}>
         {KEYS.map((key) => (
           <button
             key={key}
             type="button"
             onClick={() => press(key)}
-            aria-label={key === 'back' ? 'Apagar último número' : key === ',' ? 'Vírgula' : key}
+            aria-label={key === 'back' ? t('Apagar último número') : key === ',' ? t('Vírgula') : key}
             className={`${big ? 'h-[58px]' : 'h-[52px]'} border-t border-panel-border text-[22px] num flex items-center justify-center transition active:bg-white/[0.06] select-none focus-visible:outline-none focus-visible:bg-white/[0.06]`}
           >
             {key === 'back' ? <Delete size={22} aria-hidden="true" /> : key}

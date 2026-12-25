@@ -1,11 +1,14 @@
 // Textos e cores do orçamento por categoria. O cálculo (gasto, status,
 // projeção) vem pronto do servidor; aqui só se decide como mostrar.
 import { formatCurrency } from './format.js';
+import { t, msg, locale } from '../i18n/idioma.js';
+
+// label e lead marcados com msg: a tela traduz com t(...)
 
 export const STATUS_STYLE = {
-  ok: { bar: 'bg-muted', text: 'text-muted', label: 'Dentro do limite' },
-  warning: { bar: 'bg-warn', text: 'text-warn', label: 'Perto do limite' },
-  over: { bar: 'bg-neg', text: 'text-neg', label: 'Acima do limite' },
+  ok: { bar: 'bg-muted', text: 'text-muted', label: msg('Dentro do limite') },
+  warning: { bar: 'bg-warn', text: 'text-warn', label: msg('Perto do limite') },
+  over: { bar: 'bg-neg', text: 'text-neg', label: msg('Acima do limite') },
 };
 
 // A barra nunca passa de 100% da largura, mesmo com o limite estourado
@@ -16,24 +19,24 @@ export function barWidth(percent) {
 
 // "Faltam R$ 120,00" / "Limite atingido" / "Passou R$ 50,00"
 export function budgetMessage(item) {
-  if (item.remaining > 0) return `Faltam ${formatCurrency(item.remaining)}`;
-  if (item.remaining === 0) return 'Limite atingido';
-  return `Passou ${formatCurrency(-item.remaining)}`;
+  if (item.remaining > 0) return t('Faltam {valor}', { valor: formatCurrency(item.remaining) });
+  if (item.remaining === 0) return t('Limite atingido');
+  return t('Passou {valor}', { valor: formatCurrency(-item.remaining) });
 }
 
 // Aviso extra no mês em andamento, quando o ritmo de gasto vai estourar o limite
 export function projectionMessage(item) {
   if (!item.projectedOver) return null;
-  return `No ritmo atual, fecha o mês em ${formatCurrency(item.projected)}`;
+  return t('No ritmo atual, fecha o mês em {valor}', { valor: formatCurrency(item.projected) });
 }
 
 // Risco de cada categoria, do pior para o melhor. A cor só aparece na exceção:
 // passou (vermelho), vai passar ou está perto (âmbar), tranquilo (neutro).
 export const RISK = {
-  over: { order: 0, tone: 'neg', bar: 'bg-neg', text: 'text-neg', dash: 'text-neg', label: 'Passou do limite' },
-  soon: { order: 1, tone: 'warn', bar: 'bg-warn', text: 'text-warn', dash: 'text-warn', label: 'Vai passar do limite no ritmo atual' },
-  tight: { order: 2, tone: 'warn', bar: 'bg-warn', text: 'text-warn', dash: 'text-warn', label: 'Perto do limite' },
-  calm: { order: 3, tone: 'calm', bar: 'bg-muted', text: 'text-muted', dash: 'text-text/40', label: 'Dentro do limite' },
+  over: { order: 0, tone: 'neg', bar: 'bg-neg', text: 'text-neg', dash: 'text-neg', label: msg('Passou do limite') },
+  soon: { order: 1, tone: 'warn', bar: 'bg-warn', text: 'text-warn', dash: 'text-warn', label: msg('Vai passar do limite no ritmo atual') },
+  tight: { order: 2, tone: 'warn', bar: 'bg-warn', text: 'text-warn', dash: 'text-warn', label: msg('Perto do limite') },
+  calm: { order: 3, tone: 'calm', bar: 'bg-muted', text: 'text-muted', dash: 'text-text/40', label: msg('Dentro do limite') },
 };
 
 export function budgetRisk(item) {
@@ -47,10 +50,10 @@ export function budgetRisk(item) {
 // Um aviso só por categoria, o que mais importa agora
 export function budgetNote(item) {
   const risk = budgetRisk(item);
-  if (risk === 'over') return { risk, lead: 'Passou', amount: -item.remaining };
-  if (risk === 'soon') return { risk, lead: 'Vai passar', amount: Math.max(0, item.projected - item.limit) };
-  if (item.remaining === 0) return { risk, lead: 'Limite atingido', amount: null };
-  return { risk, lead: 'Faltam', amount: item.remaining };
+  if (risk === 'over') return { risk, lead: msg('Passou'), amount: -item.remaining };
+  if (risk === 'soon') return { risk, lead: msg('Vai passar'), amount: Math.max(0, item.projected - item.limit) };
+  if (item.remaining === 0) return { risk, lead: msg('Limite atingido'), amount: null };
+  return { risk, lead: msg('Faltam'), amount: item.remaining };
 }
 
 // Até onde o mês fecha, em % do limite (para o trecho tracejado da barra)
@@ -87,6 +90,6 @@ export function mergeBudgets(categories, report) {
       }
       if (a.budget) return -1;
       if (b.budget) return 1;
-      return a.category.name.localeCompare(b.category.name, 'pt-BR');
+      return a.category.name.localeCompare(b.category.name, locale());
     });
 }

@@ -56,6 +56,24 @@ const icons = {
   Investimentos: TrendingUp,
   Reembolso: HandCoins,
   'Aluguel recebido': Building2,
+  // Nomes da demonstração em inglês e espanhol (os dados de exemplo saem no idioma do app)
+  Salary: Wallet,
+  Salario: Wallet,
+  Food: Utensils,
+  Comida: Utensils,
+  Transportation: Car,
+  Housing: Home,
+  Vivienda: Home,
+  Health: HeartPulse,
+  Salud: HeartPulse,
+  Subscriptions: Repeat,
+  Suscripciones: Repeat,
+  Leisure: Smile,
+  Ocio: Smile,
+  Groceries: ShoppingCart,
+  Supermercado: ShoppingCart,
+  Trip: Plane,
+  Viaje: Plane,
 };
 
 // Nome sem ícone próprio: receita ganha moedas, despesa ganha o carrinho

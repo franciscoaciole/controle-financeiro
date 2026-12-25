@@ -1,5 +1,7 @@
 // Mini "central de avisos": qualquer tela chama showToast(...)
 // e o componente Toaster, montado uma vez no app, desenha o aviso.
+import { t } from '../i18n/idioma.js';
+
 const listeners = new Set();
 let nextId = 1;
 
@@ -33,12 +35,15 @@ export function subscribe(listener) {
 }
 
 // Transforma o erro do axios em uma frase que a pessoa entende
-export function getErrorMessage(error, fallback = 'Algo deu errado. Tente novamente.') {
+export function getErrorMessage(error, fallback) {
   if (!error?.response) {
     if (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT') {
-      return 'O servidor demorou demais pra responder. Tente de novo em instantes.';
+      return t('O servidor demorou demais pra responder. Tente de novo em instantes.');
     }
-    return 'Sem conexão com o servidor. Verifique sua internet e tente de novo.';
+    return t('Sem conexão com o servidor. Verifique sua internet e tente de novo.');
   }
-  return error.response.data?.error || fallback;
+  // O servidor responde em português: as frases fixas dele estão em i18n/*/servidor.js
+  const serverMessage = error.response.data?.error;
+  if (serverMessage) return t(serverMessage);
+  return fallback === undefined ? t('Algo deu errado. Tente novamente.') : t(fallback);
 }

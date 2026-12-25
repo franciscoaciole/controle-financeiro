@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { t } from '../i18n/idioma';
 
 const inputClass =
   'w-full bg-panel-strong border border-panel-border rounded-[10px] pl-4 pr-12 py-3 text-base sm:text-[13px] text-text placeholder:text-muted outline-none transition focus:border-accent/60';
@@ -11,7 +12,7 @@ const inputClass =
 //   o iPhone colocava a primeira letra em maiúscula e a senha salva saía diferente.
 // - aside: espaço à direita do rótulo (ex.: link "Esqueci a senha").
 function PasswordField({
-  label = 'Senha',
+  label = t('Senha'),
   aside,
   value,
   onChange,
@@ -48,10 +49,10 @@ function PasswordField({
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? 'Esconder senha' : 'Mostrar senha'}
+          aria-label={visible ? t('Esconder senha') : t('Mostrar senha')}
           aria-pressed={visible}
           aria-controls={inputId}
-          title={visible ? 'Esconder senha' : 'Mostrar senha'}
+          title={visible ? t('Esconder senha') : t('Mostrar senha')}
           className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-[10px] text-muted transition hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
           {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}

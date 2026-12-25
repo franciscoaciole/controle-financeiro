@@ -1,3 +1,5 @@
+import { t } from '../i18n/idioma.js';
+
 // Gera o CSV no próprio navegador: nada sai do aparelho além do download.
 // Separador ";" e BOM para o Excel em português abrir com acentos e colunas certas.
 function cell(value) {
@@ -15,17 +17,17 @@ export function textCell(value) {
 }
 
 export function transactionsToCsv(transactions) {
-  const header = ['Data', 'Descrição', 'Categoria', 'Tipo', 'Valor'];
+  const header = [t('Data'), t('Descrição'), t('Categoria'), t('Tipo'), t('Valor')];
   const rows = [...transactions]
     .sort((a, b) => new Date(b.date) - new Date(a.date))
-    .map((t) => {
-      const income = t.category?.type === 'INCOME';
-      const amount = Math.abs(Number(t.amount)).toFixed(2).replace('.', ',');
+    .map((tx) => {
+      const income = tx.category?.type === 'INCOME';
+      const amount = Math.abs(Number(tx.amount)).toFixed(2).replace('.', ',');
       return [
-        String(t.date).slice(0, 10),
-        textCell(t.description),
-        textCell(t.category?.name ?? ''),
-        income ? 'Entrada' : 'Saída',
+        String(tx.date).slice(0, 10),
+        textCell(tx.description),
+        textCell(tx.category?.name ?? ''),
+        income ? t('Entrada') : t('Saída'),
         income ? amount : `-${amount}`,
       ];
     });

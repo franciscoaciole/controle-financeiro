@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { t } from '../i18n/idioma';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -92,7 +93,7 @@ function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar"
+            aria-label={t('Fechar')}
             className="text-muted hover:text-text transition p-[13px] -m-[13px] rounded-full"
           >
             <X size={18} />

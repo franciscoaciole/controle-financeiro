@@ -1,17 +1,19 @@
+import { msg } from '../i18n/idioma.js';
+
 // Passo a passo para baixar o extrato em cada banco.
 // official: true só quando os passos vêm de uma página do próprio banco (fonte abaixo).
 // Nos outros, o passo é geral: os nomes dos menus mudam de banco para banco.
 
 const GENERAL_WEB = [
-  'Entre no internet banking pelo computador. No app, nem todo banco deixa exportar.',
-  'Abra o extrato da conta (ou a fatura do cartão) e escolha o período.',
-  'Procure “Salvar”, “Exportar” ou “Baixar” e escolha OFX ou CSV.',
+  msg('Entre no internet banking pelo computador. No app, nem todo banco deixa exportar.'),
+  msg('Abra o extrato da conta (ou a fatura do cartão) e escolha o período.'),
+  msg('Procure “Salvar”, “Exportar” ou “Baixar” e escolha OFX ou CSV.'),
 ];
 
 export const FORMAT_TIPS = [
-  { format: 'OFX', text: 'Melhor opção. Vem com um código por lançamento, o que evita importar repetido. Às vezes aparece como “Money”.' },
-  { format: 'CSV', text: 'Também funciona. É uma planilha simples com data, descrição e valor.' },
-  { format: 'PDF', text: 'Não dá pra importar. Se o banco só oferecer PDF, tente pelo computador.' },
+  { format: 'OFX', text: msg('Melhor opção. Vem com um código por lançamento, o que evita importar repetido. Às vezes aparece como “Money”.') },
+  { format: 'CSV', text: msg('Também funciona. É uma planilha simples com data, descrição e valor.') },
+  { format: 'PDF', text: msg('Não dá pra importar. Se o banco só oferecer PDF, tente pelo computador.') },
 ];
 
 export const BANK_GUIDES = [
@@ -22,11 +24,11 @@ export const BANK_GUIDES = [
     official: true,
     source: 'blog.nubank.com.br/extrato-bancario',
     app: [
-      'Na tela inicial do app, toque no saldo da conta.',
-      'Toque em “Pedir extrato”.',
-      'Escolha o mês. O extrato chega no seu e-mail.',
+      msg('Na tela inicial do app, toque no saldo da conta.'),
+      msg('Toque em “Pedir extrato”.'),
+      msg('Escolha o mês. O extrato chega no seu e-mail.'),
     ],
-    note: 'Se o e-mail trouxer o arquivo em OFX ou CSV, use esse. A fatura do cartão em CSV também funciona aqui.',
+    note: msg('Se o e-mail trouxer o arquivo em OFX ou CSV, use esse. A fatura do cartão em CSV também funciona aqui.'),
   },
   {
     id: 'itau',
@@ -35,16 +37,16 @@ export const BANK_GUIDES = [
     official: true,
     source: 'itau.com.br (Atendimento: como consultar o extrato)',
     app: [
-      'Na tela inicial, toque em “Acessar extrato”.',
-      'Toque no ícone de seta para baixo.',
-      'Escolha o período e toque em “Gerar extrato”.',
+      msg('Na tela inicial, toque em “Acessar extrato”.'),
+      msg('Toque no ícone de seta para baixo.'),
+      msg('Escolha o período e toque em “Gerar extrato”.'),
     ],
     web: [
-      'Entre em “Saldo e extrato da conta” e depois em “Ver extrato”.',
-      'Toque em “Salvar como” e escolha o formato (prefira OFX).',
-      'Toque em “Salvar”.',
+      msg('Entre em “Saldo e extrato da conta” e depois em “Ver extrato”.'),
+      msg('Toque em “Salvar como” e escolha o formato (prefira OFX).'),
+      msg('Toque em “Salvar”.'),
     ],
-    note: 'No app dá pra pegar até 90 dias e os semestres do ano. Períodos mais antigos, só pelo computador.',
+    note: msg('No app dá pra pegar até 90 dias e os semestres do ano. Períodos mais antigos, só pelo computador.'),
   },
   {
     id: 'inter',
@@ -53,11 +55,11 @@ export const BANK_GUIDES = [
     official: true,
     source: 'blog.inter.co/super-extrato-inter',
     web: [
-      'No internet banking, entre em “Conta Digital” e depois em “Extrato”.',
-      'Escolha o período.',
-      'Exporte em OFX ou CSV.',
+      msg('No internet banking, entre em “Conta Digital” e depois em “Extrato”.'),
+      msg('Escolha o período.'),
+      msg('Exporte em OFX ou CSV.'),
     ],
-    note: 'Pelo app, o Inter exporta só em PDF. Use o computador para pegar OFX ou CSV.',
+    note: msg('Pelo app, o Inter exporta só em PDF. Use o computador para pegar OFX ou CSV.'),
   },
   { id: 'bradesco', name: 'Bradesco', initials: 'Br', official: false, web: GENERAL_WEB },
   { id: 'bb', name: 'Banco do Brasil', initials: 'BB', official: false, web: GENERAL_WEB },
@@ -69,7 +71,7 @@ export const BANK_GUIDES = [
     initials: 'C6',
     official: false,
     web: GENERAL_WEB,
-    note: 'Na conta, o C6 pode oferecer só PDF. A fatura do cartão em CSV funciona aqui.',
+    note: msg('Na conta, o C6 pode oferecer só PDF. A fatura do cartão em CSV funciona aqui.'),
   },
   {
     id: 'mercadopago',
@@ -77,12 +79,12 @@ export const BANK_GUIDES = [
     initials: 'MP',
     official: false,
     web: [
-      'Entre no Mercado Pago pelo computador.',
-      'Procure o relatório “Extrato de conta” e escolha o período.',
-      'Baixe em CSV.',
+      msg('Entre no Mercado Pago pelo computador.'),
+      msg('Procure o relatório “Extrato de conta” e escolha o período.'),
+      msg('Baixe em CSV.'),
     ],
   },
-  { id: 'outro', name: 'Outro banco', initials: '+', official: false, web: GENERAL_WEB },
+  { id: 'outro', name: msg('Outro banco'), initials: '+', official: false, web: GENERAL_WEB },
 ];
 
 export function getBankGuide(id) {

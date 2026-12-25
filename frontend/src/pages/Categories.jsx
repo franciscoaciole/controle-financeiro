@@ -11,6 +11,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import { CategoriesSkeleton } from '../components/Skeleton';
 import { showToast, getErrorMessage } from '../lib/toast';
 import { CategoryIcon } from '../lib/categoryIcons';
+import { t } from '../i18n/idioma';
 
 function Categories() {
   const [categories, setCategories] = useState([]);
@@ -32,7 +33,7 @@ function Categories() {
       } catch (error) {
         console.error('Erro ao carregar categorias.');
         if (!ignore) {
-          showToast(getErrorMessage(error, 'Não foi possível carregar as categorias.'));
+          showToast(getErrorMessage(error, t('Não foi possível carregar as categorias.')));
         }
       } finally {
         if (!ignore) setLoading(false);
@@ -64,13 +65,13 @@ function Categories() {
       }
       setModalOpen(false);
       showToast(
-        editingCategory ? 'Categoria atualizada.' : 'Categoria criada.',
+        editingCategory ? t('Categoria atualizada.') : t('Categoria criada.'),
         'success'
       );
       reload();
     } catch (error) {
       console.error('Erro ao salvar categoria.');
-      showToast(getErrorMessage(error, 'Não foi possível salvar a categoria.'));
+      showToast(getErrorMessage(error, t('Não foi possível salvar a categoria.')));
     }
   }
 
@@ -78,11 +79,11 @@ function Categories() {
     try {
       await deleteCategory(deleting.id);
       setDeleting(null);
-      showToast('Categoria excluída.', 'success');
+      showToast(t('Categoria excluída.'), 'success');
       reload();
     } catch (error) {
       console.error('Erro ao excluir categoria.');
-      showToast(getErrorMessage(error, 'Não foi possível excluir a categoria.'));
+      showToast(getErrorMessage(error, t('Não foi possível excluir a categoria.')));
     }
   }
 
@@ -95,10 +96,10 @@ function Categories() {
       <div className="flex justify-between items-start mb-8">
         <div>
           <h1 className="font-display text-[22px] font-semibold tracking-tight">
-            Categorias
+            {t('Categorias')}
           </h1>
           <p className="text-muted text-[12.5px] mt-1">
-            Organize suas receitas e despesas
+            {t('Organize suas receitas e despesas')}
           </p>
         </div>
         <button
@@ -106,12 +107,12 @@ function Categories() {
           className="flex items-center gap-2 bg-accent text-bg px-4 py-2.5 rounded-[10px] text-[12.5px] font-semibold"
         >
           <Plus size={15} />
-          Nova categoria
+          {t('Nova categoria')}
         </button>
       </div>
 
       {categories.length === 0 ? (
-        <p className="text-muted text-sm">Nenhuma categoria ainda.</p>
+        <p className="text-muted text-sm">{t('Nenhuma categoria ainda.')}</p>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {categories.map((cat) => (
@@ -134,14 +135,14 @@ function Categories() {
                 <div className="flex -mr-2 -mt-2">
                   <button
                     onClick={() => openEditModal(cat)}
-                    aria-label={`Editar ${cat.name}`}
+                    aria-label={t('Editar {nome}', { nome: cat.name })}
                     className="h-10 w-10 flex items-center justify-center rounded-[10px] text-muted hover:text-text active:bg-panel-strong"
                   >
                     <Pencil size={15} aria-hidden="true" />
                   </button>
                   <button
                     onClick={() => setDeleting(cat)}
-                    aria-label={`Excluir ${cat.name}`}
+                    aria-label={t('Excluir {nome}', { nome: cat.name })}
                     className="h-10 w-10 flex items-center justify-center rounded-[10px] text-muted hover:text-neg active:bg-panel-strong"
                   >
                     <Trash2 size={15} aria-hidden="true" />
@@ -152,7 +153,7 @@ function Categories() {
               <div>
                 <p className="text-[13px] font-medium">{cat.name}</p>
                 <p className="text-[10.5px] text-muted mt-0.5">
-                  {cat.type === 'INCOME' ? 'Receita' : 'Despesa'}
+                  {cat.type === 'INCOME' ? t('Receita') : t('Despesa')}
                 </p>
               </div>
             </div>
@@ -162,8 +163,8 @@ function Categories() {
 
       <ConfirmDialog
         isOpen={Boolean(deleting)}
-        title="Excluir categoria"
-        message={`A categoria “${deleting?.name}” será excluída. Categorias com transações não podem ser excluídas.`}
+        title={t('Excluir categoria')}
+        message={t('A categoria “{nome}” será excluída. Categorias com transações não podem ser excluídas.', { nome: deleting?.name })}
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />

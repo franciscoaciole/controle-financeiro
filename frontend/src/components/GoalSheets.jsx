@@ -10,8 +10,9 @@ import { formatCurrency } from '../lib/format';
 import { todayLocal } from '../lib/dates';
 import { tap } from '../lib/tapInputs';
 import { showToast, getErrorMessage } from '../lib/toast';
+import { t, msg } from '../i18n/idioma';
 
-const STEP_TITLES = ['O que você quer juntar?', 'Quanto você quer juntar?', 'Cor e prazo'];
+const STEP_TITLES = [msg('O que você quer juntar?'), msg('Quanto você quer juntar?'), msg('Cor e prazo')];
 
 const chip = (active) =>
   `min-h-11 rounded-full border px-4 text-[13px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
@@ -39,7 +40,7 @@ export function GoalCreateSheet({ onClose, onCreated }) {
     // "Outra meta" pede o nome; as outras já vêm com nome pronto (dá pra trocar depois)
     if (p.icon === 'outra') setName('');
     else {
-      setName(p.name);
+      setName(t(p.name));
       setStep(1);
     }
   }
@@ -49,22 +50,22 @@ export function GoalCreateSheet({ onClose, onCreated }) {
     try {
       const goal = await createGoal({ name, icon: preset.icon, color, target, deadline });
       tap();
-      showToast(`Meta "${goal.name}" criada.`, 'success');
+      showToast(t('Meta "{nome}" criada.', { nome: goal.name }), 'success');
       onCreated?.(goal);
       onClose();
     } catch (error) {
       setSaving(false);
-      showToast(getErrorMessage(error, 'Não deu para criar a meta.'));
+      showToast(getErrorMessage(error, t('Não deu para criar a meta.')));
     }
   }
 
   return (
-    <Modal title={STEP_TITLES[step]} onClose={onClose} variant="sheet" className="max-w-md p-5 md:p-6">
-      <p className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted -mt-4 mb-4">Passo {step + 1} de 3</p>
+    <Modal title={t(STEP_TITLES[step])} onClose={onClose} variant="sheet" className="max-w-md p-5 md:p-6">
+      <p className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted -mt-4 mb-4">{t('Passo {n} de 3', { n: step + 1 })}</p>
 
       {step === 0 && (
         <div>
-          <div role="radiogroup" aria-label="Tipo de meta" className="grid grid-cols-4 gap-2">
+          <div role="radiogroup" aria-label={t('Tipo de meta')} className="grid grid-cols-4 gap-2">
             {GOAL_PRESETS.map((p) => {
               const active = preset?.icon === p.icon;
               return (
@@ -79,22 +80,22 @@ export function GoalCreateSheet({ onClose, onCreated }) {
                   }`}
                 >
                   <p.Icon size={20} aria-hidden="true" />
-                  {p.name}
+                  {t(p.name)}
                 </button>
               );
             })}
           </div>
           {preset?.icon === 'outra' && (
             <div className="mt-4">
-              <p className="text-[13px] text-muted mb-2">Qual o nome da meta?</p>
-              <SpokenText label="Nome da meta" value={name} onChange={setName} maxLength={40} speakHint="Fale o nome da meta" />
+              <p className="text-[13px] text-muted mb-2">{t('Qual o nome da meta?')}</p>
+              <SpokenText label={t('Nome da meta')} value={name} onChange={setName} maxLength={40} speakHint={t('Fale o nome da meta')} />
               <button
                 type="button"
                 disabled={!name}
                 onClick={() => setStep(1)}
                 className="mt-4 h-12 w-full rounded-[12px] bg-lime text-bg text-[14px] font-semibold disabled:opacity-40"
               >
-                Continuar
+                {t('Continuar')}
               </button>
             </div>
           )}
@@ -106,13 +107,13 @@ export function GoalCreateSheet({ onClose, onCreated }) {
           <AmountPad
             value={amountText}
             onChange={setAmountText}
-            label="Quanto juntar"
+            label={t('Quanto juntar')}
             quick={[500, 1000, 3000, 5000]}
             onEnter={() => target > 0 && setStep(2)}
           />
           <div className="flex gap-2 mt-3">
             <button type="button" onClick={() => setStep(0)} className="h-12 px-4 rounded-[12px] border border-panel-border text-[13px]">
-              Voltar
+              {t('Voltar')}
             </button>
             <button
               type="button"
@@ -120,7 +121,7 @@ export function GoalCreateSheet({ onClose, onCreated }) {
               onClick={() => setStep(2)}
               className="h-12 flex-1 rounded-[12px] bg-lime text-bg text-[14px] font-semibold disabled:opacity-40"
             >
-              Continuar
+              {t('Continuar')}
             </button>
           </div>
         </div>
@@ -128,33 +129,33 @@ export function GoalCreateSheet({ onClose, onCreated }) {
 
       {step === 2 && (
         <div>
-          <p className="text-[13px] text-muted mb-2" id="goal-color">Cor</p>
+          <p className="text-[13px] text-muted mb-2" id="goal-color">{t('Cor')}</p>
           <ColorPicker value={color} onChange={setColor} labelledBy="goal-color" />
 
-          <p className="text-[13px] text-muted mt-5 mb-2" id="goal-deadline">Prazo</p>
+          <p className="text-[13px] text-muted mt-5 mb-2" id="goal-deadline">{t('Prazo')}</p>
           <div role="radiogroup" aria-labelledby="goal-deadline" className="flex flex-wrap gap-2">
             {DEADLINE_OPTIONS.map((m) => (
               <button key={m} type="button" role="radio" aria-checked={months === m} onClick={() => { tap(); setMonths(m); }} className={chip(months === m)}>
-                {m === 0 ? 'Sem prazo' : `${m} meses`}
+                {m === 0 ? t('Sem prazo') : t('{n} meses', { n: m })}
               </button>
             ))}
           </div>
           {/* O prazo vira um número que a pessoa consegue seguir */}
           <p className="text-[13px] mt-3 min-h-[20px] money" aria-live="polite">
-            {plan.perMonth ? `Dá ${formatCurrency(plan.perMonth)} por mês pra chegar lá.` : ''}
+            {plan.perMonth ? t('Dá {valor} por mês pra chegar lá.', { valor: formatCurrency(plan.perMonth) }) : ''}
           </p>
 
           <div className="mt-4 rounded-[12px] border border-panel-border p-4 flex items-center gap-3">
             <GoalBadge icon={preset?.icon} color={color} />
             <div className="min-w-0">
               <p className="text-[14px] font-medium truncate">{name}</p>
-              <p className="text-[12.5px] text-muted money">Juntar {formatCurrency(target)}</p>
+              <p className="text-[12.5px] text-muted money">{t('Juntar {valor}', { valor: formatCurrency(target) })}</p>
             </div>
           </div>
 
           <div className="flex gap-2 mt-4">
             <button type="button" onClick={() => setStep(1)} className="h-12 px-4 rounded-[12px] border border-panel-border text-[13px]">
-              Voltar
+              {t('Voltar')}
             </button>
             <button
               type="button"
@@ -163,7 +164,7 @@ export function GoalCreateSheet({ onClose, onCreated }) {
               className="h-12 flex-1 rounded-[12px] bg-lime text-bg text-[14px] font-semibold disabled:opacity-60 inline-flex items-center justify-center gap-2"
             >
               <Check size={17} aria-hidden="true" />
-              {saving ? 'Criando…' : 'Criar meta'}
+              {saving ? t('Criando…') : t('Criar meta')}
             </button>
           </div>
         </div>
@@ -181,7 +182,7 @@ export function ColorPicker({ value, onChange, labelledBy }) {
           type="button"
           role="radio"
           aria-checked={value === c.key}
-          aria-label={c.label}
+          aria-label={t(c.label)}
           onClick={() => {
             tap();
             onChange(c.key);
@@ -228,16 +229,17 @@ export function GoalDepositSheet({ goal, leftToday = 0, onClose, onSaved }) {
       const signed = withdraw ? -amount : amount;
       const dep = await addDeposit(goal.id, signed, todayLocal());
       tap();
-      showToast(withdraw ? `Tirou ${formatCurrency(amount)} de ${goal.name}.` : `Guardou ${formatCurrency(amount)} em ${goal.name}.`, 'success', {
+      const valor = formatCurrency(amount);
+      showToast(withdraw ? t('Tirou {valor} de {nome}.', { valor, nome: goal.name }) : t('Guardou {valor} em {nome}.', { valor, nome: goal.name }), 'success', {
         actions: [
           {
-            label: 'Desfazer',
+            label: t('Desfazer'),
             onClick: async () => {
               try {
                 await removeDeposit(goal.id, dep.id);
                 onSaved?.();
               } catch (error) {
-                showToast(getErrorMessage(error, 'Não foi possível desfazer.'));
+                showToast(getErrorMessage(error, t('Não foi possível desfazer.')));
               }
             },
           },
@@ -248,16 +250,16 @@ export function GoalDepositSheet({ goal, leftToday = 0, onClose, onSaved }) {
       onClose();
     } catch (error) {
       setSaving(false);
-      showToast(getErrorMessage(error, 'Não deu para guardar agora.'));
+      showToast(getErrorMessage(error, t('Não deu para guardar agora.')));
     }
   }
 
   return (
     <Modal title={goal.name} onClose={onClose} variant="sheet" className="max-w-md p-5 md:p-6">
-      <div role="radiogroup" aria-label="Guardar ou tirar" className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-panel-strong mb-4">
+      <div role="radiogroup" aria-label={t('Guardar ou tirar')} className="grid grid-cols-2 gap-1 p-1 rounded-[12px] bg-panel-strong mb-4">
         {[
-          ['in', 'Guardar'],
-          ['out', 'Tirar'],
+          ['in', t('Guardar')],
+          ['out', t('Tirar')],
         ].map(([key, text]) => (
           <button
             key={key}
@@ -285,14 +287,18 @@ export function GoalDepositSheet({ goal, leftToday = 0, onClose, onSaved }) {
           }}
           className={`${chip(false)} mb-3 money`}
         >
-          Sobra de hoje: {formatCurrency(leftover)}
+          {t('Sobra de hoje: {valor}', { valor: formatCurrency(leftover) })}
         </button>
       )}
 
-      <AmountPad value={amountText} onChange={setAmountText} quick={quick} label={withdraw ? 'Quanto tirar' : 'Quanto guardar'} onEnter={() => amount > 0 && !tooMuch && save()} />
+      <AmountPad value={amountText} onChange={setAmountText} quick={quick} label={withdraw ? t('Quanto tirar') : t('Quanto guardar')} onEnter={() => amount > 0 && !tooMuch && save()} />
 
       <p className="text-[12.5px] text-muted mt-1 min-h-[18px] money" aria-live="polite">
-        {tooMuch ? `Você tem ${formatCurrency(saved)} guardado.` : withdraw ? '' : 'Sai do "pode gastar hoje", mas não conta como gasto.'}
+        {tooMuch
+          ? t('Você tem {valor} guardado.', { valor: formatCurrency(saved) })
+          : withdraw
+            ? ''
+            : t('Sai do "pode gastar hoje", mas não conta como gasto.')}
       </p>
 
       <button
@@ -301,7 +307,15 @@ export function GoalDepositSheet({ goal, leftToday = 0, onClose, onSaved }) {
         onClick={save}
         className="mt-3 h-12 w-full rounded-[12px] bg-lime text-bg text-[14px] font-semibold disabled:opacity-40"
       >
-        {saving ? 'Salvando…' : withdraw ? `Tirar ${amount > 0 ? formatCurrency(amount) : ''}` : `Guardar ${amount > 0 ? formatCurrency(amount) : ''}`}
+        {saving
+          ? t('Salvando…')
+          : withdraw
+            ? amount > 0
+              ? t('Tirar {valor}', { valor: formatCurrency(amount) })
+              : t('Tirar')
+            : amount > 0
+              ? t('Guardar {valor}', { valor: formatCurrency(amount) })
+              : t('Guardar')}
       </button>
     </Modal>
   );

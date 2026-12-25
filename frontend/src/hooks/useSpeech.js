@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isDemo } from '../lib/demo/session.js';
 import { canRecordVoice, createRecorderSession } from '../lib/voiceRecorder.js';
 import { requestVoiceConsent, voiceNoticeAccepted } from '../lib/voiceNotice.js';
+import { getLang, t } from '../i18n/idioma.js';
 
 // Voz pelo próprio navegador (Web Speech API): grátis e sem servidor.
 // Chrome, Edge e Safari têm; Firefox não, e aí o botão do microfone some.
@@ -33,30 +34,30 @@ export const SPEECH_TIMEOUTS = {
 export function speechErrorMessage(code, apple = isAppleMobile()) {
   if (apple) {
     if (code === 'service-not-allowed') {
-      return 'A voz do iPhone está desligada. Ligue o Ditado em Ajustes > Geral > Teclado. Até lá, use o teclado aqui.';
+      return t('A voz do iPhone está desligada. Ligue o Ditado em Ajustes > Geral > Teclado. Até lá, use o teclado aqui.');
     }
     if (code === 'not-allowed') {
-      return 'Microfone bloqueado. No Safari: aA > Ajustes do Site > Microfone > Permitir. No app instalado: Ajustes > Apps > Safari > Microfone. Até lá, use o teclado aqui.';
+      return t('Microfone bloqueado. No Safari: aA > Ajustes do Site > Microfone > Permitir. No app instalado: Ajustes > Apps > Safari > Microfone. Até lá, use o teclado aqui.');
     }
     if (code === 'no-speech') {
-      return 'Não entendi a gravação. Fale perto do celular, com o valor, e toque em Parar quando terminar.';
+      return t('Não entendi a gravação. Fale perto do celular, com o valor, e toque em Parar quando terminar.');
     }
     if (code === 'no-sound') {
-      return 'O iPhone não mandou o som. Toque no microfone de novo. Se travar outra vez, ligue o Ditado em Ajustes > Geral > Teclado.';
+      return t('O iPhone não mandou o som. Toque no microfone de novo. Se travar outra vez, ligue o Ditado em Ajustes > Geral > Teclado.');
     }
   }
   const messages = {
-    'not-allowed': 'Libere o microfone nas permissões do navegador para usar a voz.',
-    'service-not-allowed': 'Libere o microfone nas permissões do navegador para usar a voz.',
-    'no-speech': 'Não ouvi nada. Toque no microfone e fale de novo.',
-    'no-sound': 'Não chegou som do microfone. Toque nele de novo ou use o teclado.',
-    'audio-capture': 'Não encontrei um microfone neste aparelho.',
-    network: 'A voz precisa de internet. Tente de novo ou use os botões.',
-    transcribe: 'Não deu para entender agora. Tente de novo ou use os botões.',
-    quota: 'A voz grátis acabou por agora. Use os botões e tente mais tarde.',
-    limit: 'Muitas falas seguidas. Use os botões e tente daqui a pouco.',
+    'not-allowed': t('Libere o microfone nas permissões do navegador para usar a voz.'),
+    'service-not-allowed': t('Libere o microfone nas permissões do navegador para usar a voz.'),
+    'no-speech': t('Não ouvi nada. Toque no microfone e fale de novo.'),
+    'no-sound': t('Não chegou som do microfone. Toque nele de novo ou use o teclado.'),
+    'audio-capture': t('Não encontrei um microfone neste aparelho.'),
+    network: t('A voz precisa de internet. Tente de novo ou use os botões.'),
+    transcribe: t('Não deu para entender agora. Tente de novo ou use os botões.'),
+    quota: t('A voz grátis acabou por agora. Use os botões e tente mais tarde.'),
+    limit: t('Muitas falas seguidas. Use os botões e tente daqui a pouco.'),
   };
-  return messages[code] || 'Não deu para ouvir agora. Use os botões.';
+  return messages[code] || t('Não deu para ouvir agora. Use os botões.');
 }
 
 // Uma sessão de escuta, sem React, para dar para testar.
@@ -231,7 +232,8 @@ export function useSpeech(onResult) {
       setListening(false);
       setInterim('');
       if (result.silent) return;
-      if (result.code) return setError(result.message || speechErrorMessage(result.code));
+      // A mensagem do servidor vem em português: nos outros idiomas vale a do código
+      if (result.code) return setError((getLang() === 'pt' && result.message) || speechErrorMessage(result.code));
       const message = onResultRef.current?.(result.text);
       if (typeof message === 'string') setError(message);
       return undefined;
@@ -265,7 +267,7 @@ export function useSpeech(onResult) {
       {
         onPhase: (phase) => {
           phaseRef.current = phase;
-          setInterim(phase === 'transcribing' ? 'Entendendo o que você disse…' : '');
+          setInterim(phase === 'transcribing' ? t('Entendendo o que você disse…') : '');
         },
         onEnd: handleEnd(holder),
       },

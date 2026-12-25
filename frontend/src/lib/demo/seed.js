@@ -1,53 +1,56 @@
 // Dados fictícios da demo: 4 meses de uma vida financeira plausível,
 // sempre contados a partir de "hoje" para a demo nunca parecer velha.
 // Gerador com semente fixa: a mesma data gera sempre os mesmos dados (testável).
+// Os textos ficam em português nas listas (servem de chave) e saem no idioma
+// atual na hora de montar os dados, quando a demo começa.
+import { t, msg } from '../../i18n/idioma.js';
 
 const CATEGORIES = [
-  { name: 'Salário', type: 'INCOME' },
-  { name: 'Freelas', type: 'INCOME' },
-  { name: 'Alimentação', type: 'EXPENSE' },
-  { name: 'Transporte', type: 'EXPENSE' },
-  { name: 'Moradia', type: 'EXPENSE' },
-  { name: 'Saúde', type: 'EXPENSE' },
-  { name: 'Assinaturas', type: 'EXPENSE' },
-  { name: 'Lazer', type: 'EXPENSE' },
+  { name: msg('Salário'), type: 'INCOME' },
+  { name: msg('Freelas'), type: 'INCOME' },
+  { name: msg('Alimentação'), type: 'EXPENSE' },
+  { name: msg('Transporte'), type: 'EXPENSE' },
+  { name: msg('Moradia'), type: 'EXPENSE' },
+  { name: msg('Saúde'), type: 'EXPENSE' },
+  { name: msg('Assinaturas'), type: 'EXPENSE' },
+  { name: msg('Lazer'), type: 'EXPENSE' },
 ];
 
 // Lançamentos que se repetem todo mês: [dia, descrição, categoria, valor base, variação]
 const MONTHLY = [
-  [5, 'Salário', 'Salário', 4200, 0],
-  [8, 'Aluguel', 'Moradia', 1150, 0],
-  [10, 'Conta de luz', 'Moradia', 142, 40],
-  [12, 'Internet fibra', 'Moradia', 99.9, 0],
-  [15, 'Spotify', 'Assinaturas', 21.9, 0],
-  [15, 'Netflix', 'Assinaturas', 44.9, 0],
-  [20, 'Plano de saúde', 'Saúde', 189, 0],
+  [5, msg('Salário'), msg('Salário'), 4200, 0],
+  [8, msg('Aluguel'), msg('Moradia'), 1150, 0],
+  [10, msg('Conta de luz'), msg('Moradia'), 142, 40],
+  [12, msg('Internet fibra'), msg('Moradia'), 99.9, 0],
+  [15, 'Spotify', msg('Assinaturas'), 21.9, 0],
+  [15, 'Netflix', msg('Assinaturas'), 44.9, 0],
+  [20, msg('Plano de saúde'), msg('Saúde'), 189, 0],
 ];
 
 // Lançamentos do dia a dia: [descrição, categoria, mínimo, máximo, vezes por mês]
 const DAILY = [
-  ['Mercado', 'Alimentação', 60, 260, 4],
-  ['iFood', 'Alimentação', 32, 78, 4],
-  ['Padaria', 'Alimentação', 9, 28, 5],
-  ['Uber', 'Transporte', 12, 38, 6],
-  ['Gasolina', 'Transporte', 120, 210, 2],
-  ['Farmácia', 'Saúde', 18, 90, 1],
-  ['Cinema', 'Lazer', 28, 60, 1],
-  ['Bar com amigos', 'Lazer', 45, 140, 2],
+  [msg('Mercado'), msg('Alimentação'), 60, 260, 4],
+  ['iFood', msg('Alimentação'), 32, 78, 4],
+  [msg('Padaria'), msg('Alimentação'), 9, 28, 5],
+  ['Uber', msg('Transporte'), 12, 38, 6],
+  [msg('Gasolina'), msg('Transporte'), 120, 210, 2],
+  [msg('Farmácia'), msg('Saúde'), 18, 90, 1],
+  [msg('Cinema'), msg('Lazer'), 28, 60, 1],
+  [msg('Bar com amigos'), msg('Lazer'), 45, 140, 2],
 ];
 
 // Limite mensal por categoria: [categoria, valor]
 const BUDGETS = [
-  ['Alimentação', 1000],
-  ['Transporte', 420],
-  ['Assinaturas', 100],
-  ['Lazer', 250],
+  [msg('Alimentação'), 1000],
+  [msg('Transporte'), 420],
+  [msg('Assinaturas'), 100],
+  [msg('Lazer'), 250],
 ];
 
 // Contas fixas cadastradas: as despesas de MONTHLY (o salário fica de fora)
-const BILLS = ['Aluguel', 'Conta de luz', 'Internet fibra', 'Spotify', 'Netflix', 'Plano de saúde'];
+const BILLS = [msg('Aluguel'), msg('Conta de luz'), msg('Internet fibra'), 'Spotify', 'Netflix', msg('Plano de saúde')];
 
-const FREELAS = ['Freela: landing page', 'Freela: ajuste em site', 'Freela: planilha automatizada'];
+const FREELAS = [msg('Freela: landing page'), msg('Freela: ajuste em site'), msg('Freela: planilha automatizada')];
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -69,12 +72,13 @@ export function buildDemoData(now = new Date()) {
 
   const categories = CATEGORIES.map((c, i) => ({
     id: `demo-cat-${i + 1}`,
-    name: c.name,
+    name: t(c.name),
     type: c.type,
     createdAt,
     userId: 'demo',
   }));
-  const byName = Object.fromEntries(categories.map((c) => [c.name, c]));
+  // Chave em português (o nome das listas acima), valor já no idioma atual
+  const byName = Object.fromEntries(CATEGORIES.map((c, i) => [c.name, categories[i]]));
 
   const transactions = [];
   let next = 1;
@@ -82,7 +86,7 @@ export function buildDemoData(now = new Date()) {
     const id = `demo-tx-${next++}`;
     transactions.push({
       id,
-      description,
+      description: t(description),
       amount: (Math.round(amount * 100) / 100).toFixed(2),
       date: `${isoDay(y, m, d)}T00:00:00.000Z`,
       createdAt,
@@ -142,7 +146,7 @@ export function buildDemoData(now = new Date()) {
     const id = `demo-bill-${i + 1}`;
     bills.push({
       id,
-      description,
+      description: t(description),
       amount: base.toFixed(2),
       dueDay,
       active: true,

@@ -1,6 +1,7 @@
 // Como mostrar o vencimento das contas fixas. O servidor já manda
 // a data do próximo vencimento, os dias que faltam e o status.
 import { formatShortDate } from './format.js';
+import { t } from '../i18n/idioma.js';
 
 export const BILL_TONE = {
   overdue: 'text-neg bg-neg/10 border-neg/30',
@@ -10,17 +11,15 @@ export const BILL_TONE = {
   paused: 'text-muted-2 bg-panel-strong border-panel-border',
 };
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-
 // "Venceu há 2 dias" / "Vence hoje" / "Vence amanhã" / "Vence em 4 dias" / "Vence 05 de jan."
 export function dueLabel(item) {
-  if (item.status === 'paused') return 'Pausada';
+  if (item.status === 'paused') return t('Pausada');
   const d = item.daysUntil;
-  if (d < 0) return `Venceu há ${plural(-d, 'dia', 'dias')}`;
-  if (d === 0) return 'Vence hoje';
-  if (d === 1) return 'Vence amanhã';
-  if (d <= 7) return `Vence em ${d} dias`;
-  return `Vence ${formatShortDate(`${item.dueDate}T00:00:00Z`)}`;
+  if (d < 0) return d === -1 ? t('Venceu há 1 dia') : t('Venceu há {n} dias', { n: -d });
+  if (d === 0) return t('Vence hoje');
+  if (d === 1) return t('Vence amanhã');
+  if (d <= 7) return t('Vence em {n} dias', { n: d });
+  return t('Vence {data}', { data: formatShortDate(`${item.dueDate}T00:00:00Z`) });
 }
 
 // Contas que pedem atenção agora: atrasadas, de hoje e dos próximos 7 dias

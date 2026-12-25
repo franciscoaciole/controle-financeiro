@@ -1,9 +1,10 @@
 import { ChevronDown } from 'lucide-react';
 import { useId } from 'react';
+import { t } from '../../i18n/idioma';
 
 // Linha de formulário que mostra o que está escolhido e abre a escolha no lugar
 // (como os ajustes do celular). Uma aberta por vez: a tela fica curta e o foco num assunto só.
-function EditRow({ label, value, placeholder = 'Escolher', open, onToggle, missing = false, children }) {
+function EditRow({ label, value, placeholder = t('Escolher'), open, onToggle, missing = false, children }) {
   const panelId = useId();
   return (
     <div className="border-b border-panel-border">

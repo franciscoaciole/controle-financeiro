@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getAvatarBlob } from '../services/profile';
 import { initialsOf } from '../lib/greeting';
+import { t } from '../i18n/idioma';
 
 // Uma busca por versão da foto, dividida por todas as telas que mostram o avatar
 let cached = { version: null, promise: null };
@@ -38,7 +39,7 @@ function Avatar({ name, version, size = 40, decorative = true, className = '' })
     return (
       <img
         src={url}
-        alt={decorative ? '' : `Foto de ${name}`}
+        alt={decorative ? '' : t('Foto de {nome}', { nome: name })}
         style={style}
         className={`rounded-full object-cover border border-panel-border shrink-0 ${className}`}
       />
@@ -48,7 +49,7 @@ function Avatar({ name, version, size = 40, decorative = true, className = '' })
     <span
       role={decorative ? undefined : 'img'}
       aria-hidden={decorative ? 'true' : undefined}
-      aria-label={decorative ? undefined : `Avatar de ${name}`}
+      aria-label={decorative ? undefined : t('Avatar de {nome}', { nome: name })}
       style={{ ...style, fontSize: Math.round(size * 0.38) }}
       className={`rounded-full bg-lime/12 text-lime border border-lime/25 font-display font-semibold tracking-tight flex items-center justify-center shrink-0 select-none ${className}`}
     >

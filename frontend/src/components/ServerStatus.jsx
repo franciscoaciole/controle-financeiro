@@ -1,15 +1,16 @@
 import { useServerStatus } from '../hooks/useServerStatus';
+import { msg, t } from '../i18n/idioma';
 
 const COPY = {
-  checking: { dot: 'bg-muted', text: 'Conectando ao servidor…' },
+  checking: { dot: 'bg-muted', text: msg('Conectando ao servidor…') },
   waking: {
     dot: 'bg-amber-300 animate-pulse',
-    text: 'O servidor gratuito está acordando. Pode levar até 1 minuto na primeira vez.',
+    text: msg('O servidor gratuito está acordando. Pode levar até 1 minuto na primeira vez.'),
   },
-  ready: { dot: 'bg-pos', text: 'Servidor pronto.' },
+  ready: { dot: 'bg-pos', text: msg('Servidor pronto.') },
   offline: {
     dot: 'bg-neg',
-    text: 'O servidor não respondeu. Tente de novo em instantes ou use a demonstração.',
+    text: msg('O servidor não respondeu. Tente de novo em instantes ou use a demonstração.'),
   },
 };
 
@@ -22,7 +23,7 @@ function ServerStatus({ showDemoHint = false }) {
     return (
       <p role="status" className="flex items-center gap-2 text-[11.5px] text-muted mb-6">
         <span className={`w-1.5 h-1.5 rounded-full ${copy.dot}`} aria-hidden="true" />
-        {copy.text}
+        {t(copy.text)}
       </p>
     );
   }
@@ -34,9 +35,9 @@ function ServerStatus({ showDemoHint = false }) {
     >
       <span className={`mt-[6px] w-1.5 h-1.5 rounded-full shrink-0 ${copy.dot}`} aria-hidden="true" />
       <span>
-        {copy.text}
+        {t(copy.text)}
         {showDemoHint && status !== 'checking' && (
-          <> A demonstração abre na hora, sem depender dele.</>
+          <> {t('A demonstração abre na hora, sem depender dele.')}</>
         )}
       </span>
     </div>

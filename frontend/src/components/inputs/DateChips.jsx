@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { toISODate } from '../../lib/dates';
+import { t, msg, locale } from '../../i18n/idioma';
 
 function daysAgo(n) {
   const d = new Date();
@@ -9,14 +10,14 @@ function daysAgo(n) {
 }
 
 const DATE_OPTIONS = [
-  { label: 'Hoje', offset: 0 },
-  { label: 'Ontem', offset: 1 },
-  { label: 'Anteontem', offset: 2 },
+  { label: msg('Hoje'), offset: 0 },
+  { label: msg('Ontem'), offset: 1 },
+  { label: msg('Anteontem'), offset: 2 },
 ];
 
 // Hoje, Ontem, Anteontem num toque; "Outro dia" abre o calendário do aparelho
 // (é tocar, não digitar). O dia escolhido fora dos três aparece no próprio botão.
-function DateChips({ date, onChange, label = 'Quando' }) {
+function DateChips({ date, onChange, label = t('Quando') }) {
   const pickerRef = useRef(null);
   const today = daysAgo(0);
   const isPreset = DATE_OPTIONS.some(({ offset }) => daysAgo(offset) === date);
@@ -46,14 +47,16 @@ function DateChips({ date, onChange, label = 'Quando' }) {
         const value = daysAgo(offset);
         return (
           <button key={text} type="button" role="radio" aria-checked={date === value} onClick={() => onChange(value)} className={chip(date === value)}>
-            {text}
+            {t(text)}
           </button>
         );
       })}
       <span className="relative inline-flex">
         <button type="button" role="radio" aria-checked={!isPreset} onClick={openPicker} className={`${chip(!isPreset)} inline-flex items-center gap-1.5`}>
           <CalendarDays size={14} aria-hidden="true" />
-          {isPreset ? 'Outro dia' : date.split('-').reverse().slice(0, 2).join('/')}
+          {isPreset
+            ? t('Outro dia')
+            : new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', timeZone: 'UTC' })}
         </button>
         <input
           ref={pickerRef}

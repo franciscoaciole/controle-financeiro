@@ -3,6 +3,7 @@
 import { AxiosError } from 'axios';
 import { handleDemoRequest } from './store.js';
 import { DB_KEY } from './session.js';
+import { t } from '../../i18n/idioma.js';
 
 function loadDb() {
   try {
@@ -45,7 +46,7 @@ export async function demoAdapter(config) {
   if (status >= 200 && status < 300) return response;
 
   throw new AxiosError(
-    data?.error || 'Erro na demonstração',
+    data?.error || t('Erro na demonstração'),
     status >= 500 ? AxiosError.ERR_BAD_RESPONSE : AxiosError.ERR_BAD_REQUEST,
     config,
     {},

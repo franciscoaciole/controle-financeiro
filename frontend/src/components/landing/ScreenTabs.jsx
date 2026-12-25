@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from './useReveal';
+import { t, msg } from '../../i18n/idioma';
 
 const SCREENS = [
   {
@@ -8,8 +9,8 @@ const SCREENS = [
     mobile: '/landing/hoje-mobile.webp',
     w: 1280,
     h: 621,
-    label: 'Hoje',
-    text: 'Quanto dá pra gastar hoje, a próxima conta e os últimos lançamentos.',
+    label: msg('Hoje'),
+    text: msg('Quanto dá pra gastar hoje, a próxima conta e os últimos lançamentos.'),
   },
   {
     id: 'extrato',
@@ -17,8 +18,8 @@ const SCREENS = [
     mobile: '/landing/extrato-mobile.webp',
     w: 1280,
     h: 621,
-    label: 'Extrato',
-    text: 'Tudo o que entrou e saiu, com busca, filtro por mês e importação de extrato OFX ou CSV.',
+    label: msg('Extrato'),
+    text: msg('Tudo o que entrou e saiu, com busca, filtro por mês e importação de extrato OFX ou CSV.'),
   },
   {
     id: 'mes',
@@ -26,8 +27,8 @@ const SCREENS = [
     mobile: '/landing/mes-mobile.webp',
     w: 1280,
     h: 621,
-    label: 'Mês',
-    text: 'Orçamento por categoria, contas fixas e análise do mês, cada um na sua aba.',
+    label: msg('Mês'),
+    text: msg('Orçamento por categoria, contas fixas e análise do mês, cada um na sua aba.'),
   },
 ];
 
@@ -63,7 +64,7 @@ function ScreenTabs() {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div role="tablist" aria-label="Telas do Finan+" className="grid grid-cols-3 gap-2" onKeyDown={onKeyDown}>
+      <div role="tablist" aria-label={t('Telas do Finan+')} className="grid grid-cols-3 gap-2" onKeyDown={onKeyDown}>
         {SCREENS.map((s, i) => {
           const on = i === active;
           return (
@@ -85,9 +86,9 @@ function ScreenTabs() {
                 0{i + 1}
               </span>
               <span className={`block font-display text-[15px] md:text-[17px] font-semibold tracking-tight mt-0.5 ${on ? 'text-text' : 'text-muted'}`}>
-                {s.label}
+                {t(s.label)}
               </span>
-              <span className="hidden md:block text-[12px] text-muted leading-snug mt-1">{s.text}</span>
+              <span className="hidden md:block text-[12px] text-muted leading-snug mt-1">{t(s.text)}</span>
               {on && auto && (
                 <span
                   key={`${active}-${paused}`}
@@ -101,7 +102,7 @@ function ScreenTabs() {
         })}
       </div>
 
-      <p className="md:hidden text-[13px] text-muted mt-3 min-h-[2.6em]">{SCREENS[active].text}</p>
+      <p className="md:hidden text-[13px] text-muted mt-3 min-h-[2.6em]">{t(SCREENS[active].text)}</p>
 
       <div className="relative mt-4 mx-auto max-w-[300px] md:max-w-none rounded-[28px] md:rounded-[22px] border border-white/10 bg-[#101015] p-2 md:p-3 shadow-[0_30px_90px_-40px_rgba(0,0,0,0.95)]">
         <div className="relative aspect-[500/900] md:aspect-[1280/621] overflow-hidden rounded-[20px] md:rounded-[14px] bg-[#0b0b10]">
@@ -119,7 +120,7 @@ function ScreenTabs() {
               height={s.h}
               loading={i === 0 ? 'eager' : 'lazy'}
               decoding="async"
-              alt={`Tela de ${s.label} do Finan+`}
+              alt={t('Tela de {tela} do Finan+', { tela: t(s.label) })}
               className={`absolute inset-0 w-full h-full ${s.fit || 'object-cover object-top'} transition duration-500 ${
                 i === active ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.02] pointer-events-none'
               }`}

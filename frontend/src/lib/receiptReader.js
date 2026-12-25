@@ -3,6 +3,7 @@
 // Os arquivos do leitor (motor + português) ficam no próprio site, em /ocr/,
 // e só são baixados na primeira leitura; depois ficam guardados no aparelho.
 import { toISODate } from './dates.js';
+import { t } from '../i18n/idioma.js';
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB
 const READ_TIMEOUT_MS = 60_000;
@@ -23,9 +24,9 @@ CNPJ 12.345.678/0001-90`;
 
 export function checkReceiptImage(file) {
   if (!file || !/^image\//.test(file.type)) {
-    throw new Error('Escolha uma imagem (print ou foto do comprovante).');
+    throw new Error(t('Escolha uma imagem (print ou foto do comprovante).'));
   }
-  if (file.size > MAX_IMAGE_BYTES) throw new Error('Imagem grande demais (máximo de 8 MB).');
+  if (file.size > MAX_IMAGE_BYTES) throw new Error(t('Imagem grande demais (máximo de 8 MB).'));
 }
 
 function withTimeout(promise, ms, onTimeout) {
@@ -33,7 +34,8 @@ function withTimeout(promise, ms, onTimeout) {
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => {
       onTimeout?.();
-      reject(new Error('A leitura demorou demais. Tente um print mais nítido ou lance pelos botões.'));
+      // code: quem chama reconhece o erro sem depender do texto (que muda com o idioma)
+      reject(Object.assign(new Error(t('A leitura demorou demais. Tente um print mais nítido ou lance pelos botões.')), { code: 'receipt-timeout' }));
     }, ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
@@ -73,8 +75,10 @@ export async function readReceiptImage(file, { onProgress } = {}) {
       worker?.terminate();
     });
   } catch (error) {
-    if (/demorou demais/.test(error?.message)) throw error;
-    throw new Error('Não deu pra ler esse print. Tente de novo ou lance pelos botões.', { cause: error });
+    if (error?.code === 'receipt-timeout') throw error;
+    throw Object.assign(new Error(t('Não deu pra ler esse print. Tente de novo ou lance pelos botões.'), { cause: error }), {
+      code: 'receipt-read',
+    });
   } finally {
     worker?.terminate();
   }

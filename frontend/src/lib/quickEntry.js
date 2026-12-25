@@ -1,5 +1,6 @@
 import { suggestCategory } from './categorySuggestion.js';
 import { toISODate } from './dates.js';
+import { t } from '../i18n/idioma.js';
 
 // Interpreta uma frase como "uber 25,90 ontem" e devolve os campos de uma transação.
 // Função pura: recebe o texto, as categorias do usuário e (opcional) a data de "hoje".
@@ -51,7 +52,7 @@ function extractDate(text, now) {
     let year = now.getFullYear();
     if (full[3]) year = full[3].length === 2 ? 2000 + Number(full[3]) : Number(full[3]);
     const d = buildDate(year, month, day);
-    if (!d) return { error: 'Data inválida.' };
+    if (!d) return { error: t('Data inválida.') };
     return { date: d, rest: text.replace(FULL_DATE_RE, ' ') };
   }
 
@@ -69,7 +70,7 @@ function extractDate(text, now) {
       }
     }
     const d = buildDate(year, month, day);
-    if (!d) return { error: 'Data inválida.' };
+    if (!d) return { error: t('Data inválida.') };
     return { date: d, rest: text.replace(DAY_RE, ' ') };
   }
 
@@ -107,19 +108,22 @@ export function parseQuickEntry(input, categories = [], now = new Date()) {
 
   const amountResult = extractAmount(dateResult.rest);
   if (!amountResult) {
-    return { ok: false, reason: 'amount', message: 'Inclua o valor, ex.: uber 25,90 ontem' };
+    return { ok: false, reason: 'amount', message: t('Inclua o valor, ex.: uber 25,90 ontem') };
   }
 
   const description = cleanDescription(amountResult.rest);
   if (!description) {
-    return { ok: false, reason: 'description', message: 'Inclua uma descrição, ex.: uber 25,90' };
+    return { ok: false, reason: 'description', message: t('Inclua uma descrição, ex.: uber 25,90') };
   }
   // mesmo limite do servidor: avisa antes de tentar salvar
   if (description.length > MAX_DESCRIPTION) {
     return {
       ok: false,
       reason: 'description',
-      message: `A descrição pode ter até ${MAX_DESCRIPTION} caracteres (está com ${description.length}).`,
+      message: t('A descrição pode ter até {max} caracteres (está com {n}).', {
+        max: MAX_DESCRIPTION,
+        n: description.length,
+      }),
     };
   }
 

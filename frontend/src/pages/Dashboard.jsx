@@ -23,11 +23,12 @@ import { dueLabel, nextBill, pendingBefore } from '../lib/bills';
 import { dayKeyOf, dayLabel } from '../lib/transactionGroups';
 import { openQuickAdd, onDataChanged } from '../lib/quickAddEvents';
 import { showToast, getErrorMessage } from '../lib/toast';
+import { t, locale } from '../i18n/idioma';
 
-// "terça, 16 de dez." -> "terça, 16 de dez"
+// "terça, 16 de dez." -> "terça, 16 de dez" (em inglês "Wednesday, Dec 16")
 function todayLabel() {
   return new Date()
-    .toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' })
+    .toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' })
     .replace(/\.$/, '')
     .replace('-feira', '');
 }
@@ -70,7 +71,7 @@ function Dashboard() {
         if (!alive) return;
         setTransactions([]);
         setLatest([]);
-        showToast(getErrorMessage(error, 'Não foi possível carregar o Hoje.'));
+        showToast(getErrorMessage(error, t('Não foi possível carregar o Hoje.')));
       });
     getBills()
       .then((data) => alive && setBills(data))
@@ -108,7 +109,7 @@ function Dashboard() {
         <div className="min-w-0">
           <p className="text-muted text-[12.5px] first-letter:uppercase">{todayLabel()}</p>
           <h1 className="font-display text-[22px] font-semibold tracking-tight truncate">
-            {name ? `${greetingFor(new Date().getHours())}, ${name}` : 'Hoje'}
+            {name ? `${greetingFor(new Date().getHours())}, ${name}` : t('Hoje')}
           </h1>
         </div>
       </div>
@@ -148,7 +149,7 @@ function Dashboard() {
 
       <section aria-labelledby="latest-title" className="mt-6">
         <h2 id="latest-title" className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted mb-1">
-          Últimos lançamentos
+          {t('Últimos lançamentos')}
         </h2>
 
         {loading ? (
@@ -158,7 +159,7 @@ function Dashboard() {
             ))}
           </div>
         ) : (latest || []).length === 0 ? (
-          <p className="text-muted text-[13px] py-4">Nada registrado ainda. Toque no + para lançar o primeiro gasto.</p>
+          <p className="text-muted text-[13px] py-4">{t('Nada registrado ainda. Toque no + para lançar o primeiro gasto.')}</p>
         ) : (
           <ul>
             {latest.map((t) => {
@@ -184,7 +185,7 @@ function Dashboard() {
           to="/transactions"
           className="min-h-11 inline-flex items-center gap-1 text-[13.5px] text-text hover:text-lime transition"
         >
-          Ver tudo no Extrato <ChevronRight size={15} aria-hidden="true" />
+          {t('Ver tudo no Extrato')} <ChevronRight size={15} aria-hidden="true" />
         </Link>
       </section>
 

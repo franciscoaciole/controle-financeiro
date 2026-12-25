@@ -2,6 +2,8 @@
 // (backend/src/controllers/profileController.js e goalController.js),
 // guardados só nesta aba. Foto não existe na demo: fica nas iniciais.
 
+import { t } from '../../i18n/idioma.js';
+
 const GOAL_ICONS = ['viagem', 'reserva', 'celular', 'carro', 'casa', 'estudos', 'presente', 'outra'];
 const GOAL_COLORS = ['lime', 'pos', 'warn', 'accent'];
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -18,7 +20,7 @@ function seedGoals(now) {
   return [
     {
       id: 'meta-demo',
-      name: 'Viagem',
+      name: t('Viagem'),
       icon: 'viagem',
       color: 'lime',
       target: 3000,
@@ -38,7 +40,7 @@ const goalsOf = (db, now) => db.goals || seedGoals(now);
 
 function profileView(db) {
   const p = profileOf(db);
-  return { name: 'Visitante', nickname: p.nickname, pay: { ...p.pay }, avatarUpdatedAt: null };
+  return { name: t('Visitante'), nickname: p.nickname, pay: { ...p.pay }, avatarUpdatedAt: null };
 }
 
 function goalView(goal, from) {
@@ -69,21 +71,21 @@ function parseGoal(body, partial) {
   const data = {};
   if (!partial || 'name' in body) {
     const name = typeof body.name === 'string' ? body.name.replace(/\s+/g, ' ').trim() : '';
-    if (!name || name.length > 40) return { error: 'Dê um nome pra meta.' };
+    if (!name || name.length > 40) return { error: t('Dê um nome pra meta.') };
     data.name = name;
   }
   if (!partial || 'icon' in body) {
-    if (!GOAL_ICONS.includes(body.icon)) return { error: 'Escolha um ícone da lista.' };
+    if (!GOAL_ICONS.includes(body.icon)) return { error: t('Escolha um ícone da lista.') };
     data.icon = body.icon;
   }
   if (!partial || 'color' in body) {
-    if (!GOAL_COLORS.includes(body.color)) return { error: 'Escolha uma cor da lista.' };
+    if (!GOAL_COLORS.includes(body.color)) return { error: t('Escolha uma cor da lista.') };
     data.color = body.color;
   }
   if (!partial || 'target' in body) {
-    const t = Number(body.target);
-    if (!Number.isFinite(t) || t <= 0) return { error: 'Escolha quanto quer juntar.' };
-    data.target = round2(t);
+    const target = Number(body.target);
+    if (!Number.isFinite(target) || target <= 0) return { error: t('Escolha quanto quer juntar.') };
+    data.target = round2(target);
   }
   if ('deadline' in body) data.deadline = body.deadline ? String(body.deadline).slice(0, 10) : null;
   return { data };
@@ -99,21 +101,21 @@ export function handleProfileRequest(db, { method, path, body, params }, now) {
     const next = { ...profileOf(db), pay: { ...profileOf(db).pay } };
     if ('nickname' in body) {
       const nick = typeof body.nickname === 'string' ? body.nickname.replace(/\s+/g, ' ').trim() : null;
-      if (nick && nick.length > 20) return fail(400, 'O apelido pode ter até 20 letras.');
+      if (nick && nick.length > 20) return fail(400, t('O apelido pode ter até 20 letras.'));
       next.nickname = nick || null;
     }
     if ('pay' in body) {
       const pay = parsePay(body.pay);
-      if (!pay) return fail(400, 'Escolha como você recebe.');
+      if (!pay) return fail(400, t('Escolha como você recebe.'));
       next.pay = pay;
     }
     const db2 = { ...db, profile: next };
     return reply(200, profileView(db2), db2);
   }
   if (path === '/account/avatar') {
-    if (method === 'GET') return fail(404, 'Sem foto.');
+    if (method === 'GET') return fail(404, t('Sem foto.'));
     if (method === 'DELETE') return reply(204, null);
-    return fail(400, 'Na demonstração a foto fica nas iniciais. Crie sua conta pra pôr a sua.');
+    return fail(400, t('Na demonstração a foto fica nas iniciais. Crie sua conta pra pôr a sua.'));
   }
 
   if (!path.startsWith('/goals')) return null;
@@ -124,7 +126,7 @@ export function handleProfileRequest(db, { method, path, body, params }, now) {
     return reply(200, goals.map((g) => goalView(g, params?.from)));
   }
   if (path === '/goals' && method === 'POST') {
-    if (goals.length >= 1) return fail(409, 'Por enquanto é uma meta de cada vez. Termine ou apague a atual.');
+    if (goals.length >= 1) return fail(409, t('Por enquanto é uma meta de cada vez. Termine ou apague a atual.'));
     const parsed = parseGoal(body, false);
     if (parsed.error) return fail(400, parsed.error);
     const goal = { id: `meta-${now.getTime()}`, deadline: null, createdAt: now.toISOString(), deposits: [], ...parsed.data };
@@ -132,9 +134,9 @@ export function handleProfileRequest(db, { method, path, body, params }, now) {
   }
 
   const m = path.match(/^\/goals\/([^/]+)(?:\/deposits(?:\/([^/]+))?)?$/);
-  if (!m) return fail(404, 'Rota não disponível na demonstração.');
+  if (!m) return fail(404, t('Rota não disponível na demonstração.'));
   const goal = goals.find((g) => g.id === m[1]);
-  if (!goal) return fail(404, 'Meta não encontrada.');
+  if (!goal) return fail(404, t('Meta não encontrada.'));
   const isDeposits = path.includes('/deposits');
 
   if (!isDeposits && method === 'PUT') {
@@ -147,21 +149,21 @@ export function handleProfileRequest(db, { method, path, body, params }, now) {
 
   if (isDeposits && !m[2] && method === 'POST') {
     const amount = round2(Number(body.amount));
-    if (!Number.isFinite(amount) || amount === 0) return fail(400, 'Escolha um valor.');
+    if (!Number.isFinite(amount) || amount === 0) return fail(400, t('Escolha um valor.'));
     const saved = goal.deposits.reduce((s, d) => s + d.amount, 0);
-    if (round2(saved + amount) < 0) return fail(400, 'Não dá pra tirar mais do que tem guardado.');
+    if (round2(saved + amount) < 0) return fail(400, t('Não dá pra tirar mais do que tem guardado.'));
     const dep = { id: `d-${now.getTime()}-${goal.deposits.length}`, amount, date: body.date || dayKey(now) };
     const updated = { ...goal, deposits: [...goal.deposits, dep] };
     return reply(201, { ...dep, saved: round2(saved + amount) }, save(goals.map((g) => (g.id === goal.id ? updated : g))));
   }
   if (isDeposits && m[2] && method === 'DELETE') {
     const dep = goal.deposits.find((d) => d.id === m[2]);
-    if (!dep) return fail(404, 'Registro não encontrado.');
+    if (!dep) return fail(404, t('Registro não encontrado.'));
     // Igual ao servidor: desfazer um guardar que já foi tirado deixaria a meta negativa
     const saved = goal.deposits.reduce((s, d) => s + d.amount, 0);
-    if (round2(saved - dep.amount) < 0) return fail(409, 'Esse valor já foi tirado da meta, então não dá pra desfazer.');
+    if (round2(saved - dep.amount) < 0) return fail(409, t('Esse valor já foi tirado da meta, então não dá pra desfazer.'));
     const updated = { ...goal, deposits: goal.deposits.filter((d) => d.id !== m[2]) };
     return reply(204, null, save(goals.map((g) => (g.id === goal.id ? updated : g))));
   }
-  return fail(404, 'Rota não disponível na demonstração.');
+  return fail(404, t('Rota não disponível na demonstração.'));
 }

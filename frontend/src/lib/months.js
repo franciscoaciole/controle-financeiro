@@ -1,3 +1,5 @@
+import { locale } from '../i18n/idioma.js';
+
 // As datas das transações são dia de calendário gravado em UTC,
 // então o mês de uma transação é lido em UTC.
 export function monthKeyOf(dateValue) {
@@ -25,7 +27,7 @@ export function isValidMonthKey(value) {
 // "2026-10" -> "outubro de 2026"
 export function formatMonthKey(key) {
   const [year, month] = key.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('pt-BR', {
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(locale(), {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',

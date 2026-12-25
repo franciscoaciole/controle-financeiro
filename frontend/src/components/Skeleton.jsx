@@ -1,3 +1,5 @@
+import { t } from '../i18n/idioma';
+
 // Bloco cinza que pulsa no lugar do conteúdo enquanto os dados carregam
 export function Skeleton({ className = '' }) {
   return (
@@ -21,7 +23,7 @@ export function Panel({ children, className = '' }) {
 // Esqueleto do Dashboard: mesma grade da tela real, para nada "pular" ao carregar
 export function DashboardSkeleton() {
   return (
-    <div className="flex flex-1 flex-col" role="status" aria-label="Carregando o painel">
+    <div className="flex flex-1 flex-col" role="status" aria-label={t('Carregando o painel')}>
       <div className="mb-6 md:mb-8">
         <Skeleton className="h-6 w-36" />
         <Skeleton className="h-3 w-56 mt-2" />
@@ -73,7 +75,7 @@ export function ListSkeleton({ rows = 6 }) {
 
 export function TransactionsSkeleton() {
   return (
-    <div role="status" aria-label="Carregando as transações">
+    <div role="status" aria-label={t('Carregando as transações')}>
       <div className="mb-6 md:mb-8">
         <Skeleton className="h-6 w-36" />
         <Skeleton className="h-3 w-60 mt-2" />
@@ -91,7 +93,7 @@ export function TransactionsSkeleton() {
 
 export function CategoriesSkeleton() {
   return (
-    <div role="status" aria-label="Carregando as categorias">
+    <div role="status" aria-label={t('Carregando as categorias')}>
       <div className="mb-8">
         <Skeleton className="h-6 w-36" />
         <Skeleton className="h-3 w-52 mt-2" />

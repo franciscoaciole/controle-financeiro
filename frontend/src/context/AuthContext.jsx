@@ -7,6 +7,7 @@ import { AuthContext } from './authContextObject';
 import { isDemo, startDemoSession, endDemoSession, DEMO_USER } from '../lib/demo/session';
 import { tokenExpired } from '../lib/token';
 import { clearCachedProfile } from '../lib/profileStore';
+import { t } from '../i18n/idioma';
 
 function clearSession() {
   try {
@@ -63,7 +64,7 @@ export function AuthProvider({ children }) {
 
       clearSession();
       setUser(null);
-      showToast('Sua sessão expirou. Entre novamente.');
+      showToast(t('Sua sessão expirou. Entre novamente.'));
     });
 
     return () => setUnauthorizedHandler(null);

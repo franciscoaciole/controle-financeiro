@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { formatCurrency } from '../lib/format';
+import { t } from '../i18n/idioma';
 
 // Tons da própria paleta, do mais claro (maior gasto) ao mais escuro, com degraus
 // grandes de luminosidade pra dar pra separar sem trazer cores novas: no Finan+ a cor
@@ -34,7 +35,7 @@ function CategoryDonut({ transactions, periodLabel, monthKey }) {
     const rest = sorted.slice(MAX_SLICES);
     grouped.push({
       id: null,
-      name: 'Outros',
+      name: t('Outros'),
       count: rest.length,
       value: rest.reduce((sum, item) => sum + item.value, 0),
     });
@@ -58,16 +59,20 @@ function CategoryDonut({ transactions, periodLabel, monthKey }) {
   });
 
   const topItem = items[0];
+  // O valor fica num span à parte (some quando a pessoa esconde os valores)
+  const [beforeTotal, afterTotal] = t('{valor} em {periodo}', { periodo: periodLabel }).split('{valor}');
 
   return (
     <div className="bg-panel border border-panel-border rounded-[18px] backdrop-blur-xl p-5 md:p-[22px_24px] flex flex-col min-w-0">
-      <p className="text-[13px] font-semibold mb-0.5">Gastos por categoria</p>
+      <p className="text-[13px] font-semibold mb-0.5">{t('Gastos por categoria')}</p>
       <p className="text-[11px] text-muted mb-[18px]">
-        <span className="money">{formatCurrency(totalExpense)}</span> em {periodLabel}
+        {beforeTotal}
+        <span className="money">{formatCurrency(totalExpense)}</span>
+        {afterTotal}
       </p>
 
       {items.length === 0 ? (
-        <p className="text-muted text-sm">Nenhuma despesa em {periodLabel}.</p>
+        <p className="text-muted text-sm">{t('Nenhuma despesa em {periodo}.', { periodo: periodLabel })}</p>
       ) : (
         <div className="flex items-center gap-4 sm:gap-5 flex-1">
           <div className="relative w-[104px] h-[104px] flex-shrink-0">

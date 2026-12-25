@@ -3,6 +3,7 @@
 import { parseQuickEntry } from './quickEntry.js';
 import { spokenToDigits } from './spokenNumbers.js';
 import { normalize, suggestCategory } from './categorySuggestion.js';
+import { t } from '../i18n/idioma.js';
 
 export const MAX_INTEGER_DIGITS = 7; // até R$ 9.999.999
 export const DEFAULT_AMOUNTS = [10, 20, 50, 100];
@@ -176,7 +177,7 @@ export function matchKnownDescription(description, transactions = []) {
 // pedir só o valor, sem fazer a pessoa falar tudo de novo.
 export function entryFromSpeech(text, categories = [], now = new Date(), transactions = []) {
   const normalized = normalizeSpeech(text);
-  if (!normalized) return { ok: false, message: 'Não ouvi nada. Tente de novo.' };
+  if (!normalized) return { ok: false, message: t('Não ouvi nada. Tente de novo.') };
 
   let result = parseQuickEntry(normalized, categories, now);
   if (!result.ok && result.reason === 'description') {
@@ -196,12 +197,12 @@ export function entryFromSpeech(text, categories = [], now = new Date(), transac
         ok: false,
         missing: 'amount',
         partial: { description, date: rest.entry.date, categoryId, type },
-        message: `Entendi “${description}”. Falta só o valor: toque nos números.`,
+        message: t('Entendi “{descricao}”. Falta só o valor: toque nos números.', { descricao: description }),
       };
     }
   }
   if (!result.ok) {
-    return { ok: false, message: 'Não entendi o valor. Fale o número de novo ou toque nos números.' };
+    return { ok: false, message: t('Não entendi o valor. Fale o número de novo ou toque nos números.') };
   }
 
   // "gastei 30": a palavra que sobrou é só o verbo, não uma descrição

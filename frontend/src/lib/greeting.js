@@ -1,4 +1,5 @@
 // Como o app chama a pessoa: apelido do perfil, senão o primeiro nome do cadastro.
+import { t } from '../i18n/idioma.js';
 
 const capitalize = (w) => (w ? w.charAt(0).toLocaleUpperCase('pt-BR') + w.slice(1) : '');
 const words = (name) => (typeof name === 'string' ? name.trim().split(/\s+/).filter(Boolean) : []);
@@ -6,9 +7,9 @@ const words = (name) => (typeof name === 'string' ? name.trim().split(/\s+/).fil
 const CONNECTORS = new Set(['da', 'das', 'de', 'do', 'dos', 'e']);
 
 export function greetingFor(hour) {
-  if (hour >= 5 && hour < 12) return 'Bom dia';
-  if (hour >= 12 && hour < 18) return 'Boa tarde';
-  return 'Boa noite';
+  if (hour >= 5 && hour < 12) return t('Bom dia');
+  if (hour >= 12 && hour < 18) return t('Boa tarde');
+  return t('Boa noite');
 }
 
 export function displayName(profile, user) {

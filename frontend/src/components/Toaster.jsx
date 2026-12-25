@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, X } from 'lucide-react';
 import { subscribe } from '../lib/toast';
+import { t } from '../i18n/idioma';
 
 // Um aviso pode ter uma ação ("Desfazer") ou várias ("Desfazer" e "Editar")
 function actionsOf(toast) {
@@ -81,7 +82,7 @@ function Toaster() {
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              aria-label="Fechar aviso"
+              aria-label={t('Fechar aviso')}
               className="text-muted hover:text-text transition shrink-0"
             >
               <X size={15} />

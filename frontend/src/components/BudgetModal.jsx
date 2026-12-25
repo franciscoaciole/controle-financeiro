@@ -3,6 +3,7 @@ import Modal from './Modal';
 import AmountPad from './inputs/AmountPad';
 import { amountFromText, textFromAmount } from '../lib/quickAdd';
 import { limitSuggestions } from '../lib/tapInputs';
+import { t } from '../i18n/idioma';
 
 // Define ou muda o limite mensal de uma categoria de despesa
 function BudgetModal({ target, ...props }) {
@@ -34,17 +35,17 @@ function BudgetForm({ target, onClose, onSave, onRemove }) {
 
   return (
     <Modal
-      title={`Limite de ${category.name}`}
+      title={t('Limite de {nome}', { nome: category.name })}
       onClose={onClose}
       variant="sheet"
       className="max-w-md px-5 pt-5 sm:p-6"
       headerClassName="mb-3"
     >
       <p className="text-[12.5px] text-muted mb-4">
-        Quanto você quer gastar por mês. Vale para todos os meses até você mudar.
+        {t('Quanto você quer gastar por mês. Vale para todos os meses até você mudar.')}
       </p>
       <AmountPad
-        label="Limite"
+        label={t('Limite')}
         value={amountText}
         onChange={setAmountText}
         quick={limitSuggestions(budget)}
@@ -59,7 +60,7 @@ function BudgetForm({ target, onClose, onSave, onRemove }) {
             onClick={() => run(() => onRemove(category.id))}
             className="h-14 px-5 rounded-[14px] border border-panel-border text-[13px] font-medium text-muted hover:text-neg transition disabled:opacity-50"
           >
-            Tirar limite
+            {t('Tirar limite')}
           </button>
         )}
         <button
@@ -68,7 +69,7 @@ function BudgetForm({ target, onClose, onSave, onRemove }) {
           disabled={isSubmitting || amount <= 0}
           className="h-14 flex-1 rounded-[14px] bg-lime text-bg text-[14px] font-semibold transition active:scale-[0.98] disabled:opacity-40"
         >
-          {isSubmitting ? 'Salvando…' : 'Salvar limite'}
+          {isSubmitting ? t('Salvando…') : t('Salvar limite')}
         </button>
       </div>
     </Modal>

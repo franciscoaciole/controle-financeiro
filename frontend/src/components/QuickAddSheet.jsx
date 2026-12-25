@@ -27,12 +27,23 @@ import { sampleReceiptText } from '../lib/receiptReader';
 import { readReceiptFile, RECEIPT_ACCEPT } from '../lib/receiptFile';
 import { isDemo } from '../lib/demo/session';
 import { receiptDevice, receiptHint, iosShortcutUrl, cleanSharedText } from '../lib/sharedReceipt';
+import { t } from '../i18n/idioma';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
 
 // Toque curto no celular confirma que a tecla pegou (onde o aparelho deixa)
 function tap() {
   navigator.vibrate?.(8);
+}
+
+// "R$ 10,00" / "10,00 R$" -> "10": só o número, para os atalhos de valor
+function shortAmount(value) {
+  return formatCurrency(value).replace(/\s*R\$\s*/, '').replace(/[.,]00$/, '');
+}
+
+// Só o número, com os centavos, no jeito do idioma ("38,50" / "38.50")
+function plainAmount(value) {
+  return formatCurrency(value).replace(/\s*R\$\s*/, '');
 }
 
 function daysAgo(n) {
@@ -99,22 +110,25 @@ function QuickAddSheet({
       });
       tap();
       const undo = {
-        label: 'Desfazer',
+        label: t('Desfazer'),
         onClick: async () => {
           try {
             await deleteTransaction(created.id);
             onSaved?.();
           } catch (error) {
-            showToast(getErrorMessage(error, 'Não foi possível desfazer.'));
+            showToast(getErrorMessage(error, t('Não foi possível desfazer.')));
           }
         },
       };
       const edit = {
-        label: 'Editar',
+        label: t('Editar'),
         onClick: () => navigate(`/transactions?month=${entry.date.slice(0, 7)}&editar=${created.id}`),
       };
-      const what = `${expense ? 'Gasto' : 'Receita'} de ${formatCurrency(entry.amount)} salvo${expense ? '' : 'a'}`;
-      showToast(fromReceipt ? `${what} em ${chosen.name}.` : `${what}.`, 'success', {
+      const vars = { valor: formatCurrency(entry.amount), categoria: chosen.name };
+      let what;
+      if (expense) what = fromReceipt ? t('Gasto de {valor} salvo em {categoria}.', vars) : t('Gasto de {valor} salvo.', vars);
+      else what = fromReceipt ? t('Receita de {valor} salva em {categoria}.', vars) : t('Receita de {valor} salva.', vars);
+      showToast(what, 'success', {
         actions: created?.id ? (fromReceipt ? [undo, edit] : [undo]) : undefined,
         duration: fromReceipt ? 9000 : 6000,
       });
@@ -123,7 +137,7 @@ function QuickAddSheet({
       return true;
     } catch (error) {
       setSaving(false);
-      showToast(getErrorMessage(error, `Não foi possível salvar ${expense ? 'o gasto' : 'a receita'}.`));
+      showToast(getErrorMessage(error, expense ? t('Não foi possível salvar o gasto.') : t('Não foi possível salvar a receita.')));
       return false;
     }
   }
@@ -165,7 +179,7 @@ function QuickAddSheet({
       });
       applyEntry(result.entry);
     } catch (error) {
-      setReceiptError(error?.message || 'Não foi possível ler o comprovante.');
+      setReceiptError(error?.message || t('Não foi possível ler o comprovante.'));
     } finally {
       setReading(false);
     }
@@ -179,11 +193,11 @@ function QuickAddSheet({
     try {
       text = cleanSharedText(await navigator.clipboard.readText());
     } catch {
-      setReceiptError('O navegador não deixou colar. Toque em Ler comprovante e escolha o print.');
+      setReceiptError(t('O navegador não deixou colar. Toque em Ler comprovante e escolha o print.'));
       return;
     }
     if (!text) {
-      setReceiptError('Não tem texto copiado. Rode o atalho de novo pelo Compartilhar.');
+      setReceiptError(t('Não tem texto copiado. Rode o atalho de novo pelo Compartilhar.'));
       return;
     }
     handleReceipt({ text, auto: Boolean(initialReceipt?.auto) });
@@ -226,7 +240,6 @@ function QuickAddSheet({
 
   const amount = amountFromText(amountText);
   const isExpense = type === 'EXPENSE';
-  const noun = isExpense ? 'gasto' : 'receita';
   const quickAmounts = useMemo(() => frequentAmounts(transactions, type), [transactions, type]);
   const ranked = useMemo(
     () => rankCategories(categories, transactions, type),
@@ -300,17 +313,26 @@ function QuickAddSheet({
     return saveEntry({ type, amount, date, description, categoryId: pickedId });
   }
 
-  const title = step === 'amount' ? (isExpense ? 'Novo gasto' : 'Nova receita') : step === 'category' ? 'Escolha a categoria' : 'Confira antes de salvar';
+  const title =
+    step === 'amount'
+      ? isExpense
+        ? t('Novo gasto')
+        : t('Nova receita')
+      : step === 'category'
+        ? t('Escolha a categoria')
+        : t('Confira antes de salvar');
+  // "Entendi <mercado>. Falta só o valor…": a descrição fica em destaque no meio da frase
+  const [hintBefore, hintAfter = ''] = t('Entendi {descricao}. Falta só o valor: toque nos números.').split('{descricao}');
 
   return (
     <Modal title={title} onClose={onClose} variant="sheet" className="max-w-md px-5 pt-5 sm:p-6" headerClassName="mb-4">
       {step === 'amount' && (
         <div>
           {/* Gasto ou receita: abas de texto, sem pílula, para o creme ficar só no botão principal */}
-          <div role="radiogroup" aria-label="Tipo" className="flex gap-6 mb-5 -mt-1">
+          <div role="radiogroup" aria-label={t('Tipo')} className="flex gap-6 mb-5 -mt-1">
             {[
-              ['EXPENSE', 'Gasto'],
-              ['INCOME', 'Receita'],
+              ['EXPENSE', t('Gasto')],
+              ['INCOME', t('Receita')],
             ].map(([value, label]) => (
               <button
                 key={value}
@@ -339,8 +361,8 @@ function QuickAddSheet({
             >
               <ClipboardPaste size={22} className="shrink-0" aria-hidden="true" />
               <span className="flex-1 min-w-0">
-                <span className="block text-[15px] font-semibold">Colar o comprovante</span>
-                <span className="block text-[12px] opacity-80">O atalho copiou o texto. Toque e depois em Colar.</span>
+                <span className="block text-[15px] font-semibold">{t('Colar o comprovante')}</span>
+                <span className="block text-[12px] opacity-80">{t('O atalho copiou o texto. Toque e depois em Colar.')}</span>
               </span>
             </button>
           )}
@@ -354,7 +376,7 @@ function QuickAddSheet({
               className="-mt-2 mb-4 flex items-center justify-center gap-2 min-h-11 rounded-[12px] text-[13px] font-medium text-lime hover:underline"
             >
               <Plus size={15} aria-hidden="true" />
-              Adicionar atalho ao Compartilhar do iPhone
+              {t('Adicionar atalho ao Compartilhar do iPhone')}
             </a>
           )}
 
@@ -364,14 +386,14 @@ function QuickAddSheet({
               <p className="flex items-center gap-2 text-[15px] text-muted" role="status">
                 <Loader2 size={18} className="animate-spin" aria-hidden="true" />
                 {reading === 'baixando'
-                  ? 'Preparando o leitor (só na primeira vez)…'
-                  : 'Lendo o comprovante no seu celular…'}
+                  ? t('Preparando o leitor (só na primeira vez)…')
+                  : t('Lendo o comprovante no seu celular…')}
               </p>
             ) : speech.listening ? (
               <>
-                <p className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted mb-2">Ouvindo</p>
+                <p className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted mb-2">{t('Ouvindo')}</p>
                 <p className="text-[17px] font-medium min-h-[26px]">
-                  {speech.interim || 'Fale algo como “gastei 25 no mercado”'}
+                  {speech.interim || t('Fale algo como “gastei 25 no mercado”')}
                 </p>
               </>
             ) : (
@@ -393,14 +415,16 @@ function QuickAddSheet({
             )}
             {voiceHint && !speech.listening && !speech.error && (
               <p role="status" className="text-[13px] text-muted mt-3 max-w-[320px]">
-                Entendi <span className="text-text font-medium">{voiceHint}</span>. Falta só o valor: toque nos números.
+                {hintBefore}
+                <span className="text-text font-medium">{voiceHint}</span>
+                {hintAfter}
               </p>
             )}
           </div>
 
           {/* Uma linha só de atalhos: comprovante primeiro, depois os valores mais usados.
               Antes eram um cartão grande, um link e uma grade com título disputando a atenção do teclado. */}
-          <div className="-mx-5 px-5 sm:-mx-6 sm:px-6 mb-4 flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Atalhos">
+          <div className="-mx-5 px-5 sm:-mx-6 sm:px-6 mb-4 flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label={t('Atalhos')}>
             <label
               className={`shrink-0 inline-flex items-center gap-2 min-h-11 rounded-full border border-lime/40 bg-lime/[0.06] pl-3 pr-4 text-[13.5px] font-medium text-text cursor-pointer transition hover:border-lime focus-within:ring-2 focus-within:ring-lime/60 ${
                 reading ? 'opacity-60 pointer-events-none' : ''
@@ -408,13 +432,13 @@ function QuickAddSheet({
               title={receiptDevice() === 'ios' && !iosShortcutUrl() ? receiptHint('other') : receiptHint(receiptDevice())}
             >
               <ScanText size={18} className="text-lime" aria-hidden="true" />
-              Comprovante
+              {t('Comprovante')}
               <input
                 type="file"
                 accept={RECEIPT_ACCEPT}
                 onChange={pickReceiptFile}
                 disabled={Boolean(reading)}
-                aria-label="Ler comprovante (print ou PDF)"
+                aria-label={t('Ler comprovante (print ou PDF)')}
                 className="sr-only"
               />
             </label>
@@ -423,10 +447,10 @@ function QuickAddSheet({
                 type="button"
                 onClick={() => handleReceipt({ text: sampleReceiptText() })}
                 disabled={Boolean(reading)}
-                aria-label="Testar com um comprovante de exemplo"
+                aria-label={t('Testar com um comprovante de exemplo')}
                 className="shrink-0 min-h-11 rounded-full border border-panel-border px-4 text-[13.5px] text-muted transition hover:text-text active:bg-white/[0.05]"
               >
-                Exemplo
+                {t('Exemplo')}
               </button>
             )}
             {quickAmounts.map((value) => (
@@ -434,10 +458,10 @@ function QuickAddSheet({
                 key={value}
                 type="button"
                 onClick={() => pickAmount(value)}
-                aria-label={`Usar ${formatCurrency(value)}`}
+                aria-label={t('Usar {valor}', { valor: formatCurrency(value) })}
                 className="shrink-0 min-h-11 rounded-full border border-panel-border px-4 text-[14px] num transition active:bg-white/[0.05] hover:border-accent/50"
               >
-                {formatCurrency(value).replace(/^R\$\s*/, '').replace(',00', '')}
+                {shortAmount(value)}
               </button>
             ))}
           </div>
@@ -449,7 +473,7 @@ function QuickAddSheet({
                 key={key}
                 type="button"
                 onClick={() => press(key)}
-                aria-label={key === 'back' ? 'Apagar último número' : key === ',' ? 'Vírgula' : key}
+                aria-label={key === 'back' ? t('Apagar último número') : key === ',' ? t('Vírgula') : key}
                 className="h-[58px] border-t border-panel-border text-[24px] num flex items-center justify-center transition active:bg-white/[0.06] select-none"
               >
                 {key === 'back' ? <Delete size={22} aria-hidden="true" /> : key}
@@ -462,7 +486,7 @@ function QuickAddSheet({
               <button
                 type="button"
                 onClick={() => (speech.listening ? speech.stop() : speech.start())}
-                aria-label={speech.listening ? 'Parar de ouvir' : 'Falar o valor'}
+                aria-label={speech.listening ? t('Parar de ouvir') : t('Falar o valor')}
                 aria-pressed={speech.listening}
                 className={`h-14 w-14 shrink-0 rounded-[14px] border-[1.5px] border-accent text-accent flex items-center justify-center transition active:scale-95 ${
                   speech.listening ? 'bg-accent/10 mic-pulse' : ''
@@ -477,7 +501,7 @@ function QuickAddSheet({
               disabled={amount <= 0 || speech.listening}
               className="h-14 flex-1 rounded-[14px] bg-lime text-bg text-[14px] font-semibold transition active:scale-[0.98] disabled:opacity-35 disabled:active:scale-100"
             >
-              Continuar
+              {t('Continuar')}
             </button>
           </div>
 
@@ -493,7 +517,7 @@ function QuickAddSheet({
           >
             <ArrowLeft size={16} aria-hidden="true" />
             <span>
-              <span className="money num text-text font-semibold">{formatCurrency(amount)}</span> · trocar valor
+              <span className="money num text-text font-semibold">{formatCurrency(amount)}</span> · {t('trocar valor')}
             </span>
           </button>
 
@@ -503,7 +527,9 @@ function QuickAddSheet({
 
           {ranked.length === 0 ? (
             <p className="text-[13px] text-muted py-6 text-center">
-              Você ainda não tem categorias de {noun}. Crie uma na página Categorias.
+              {isExpense
+                ? t('Você ainda não tem categorias de gasto. Crie uma na página Categorias.')
+                : t('Você ainda não tem categorias de receita. Crie uma na página Categorias.')}
             </p>
           ) : (
             <div className="grid grid-cols-3 gap-2">
@@ -531,15 +557,15 @@ function QuickAddSheet({
         <div>
           <p className={`money num font-medium tracking-[-0.04em] leading-none mb-5 ${isExpense ? 'text-text' : 'text-pos'}`}>
             <span className="text-[22px] tracking-normal align-top mr-1.5 text-muted">{isExpense ? 'R$' : '+ R$'}</span>
-            <span className={`${amountSizeClass(formatCurrency(amount).replace(/^R\$\s*/, ''))} whitespace-nowrap`}>
-              {formatCurrency(amount).replace(/^R\$\s*/, '')}
+            <span className={`${amountSizeClass(plainAmount(amount))} whitespace-nowrap`}>
+              {plainAmount(amount)}
             </span>
           </p>
 
           {/* Tudo o que vai ser salvo, em linhas, como num extrato */}
           <dl className="border-t border-panel-border mb-5 text-[14px]">
             <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
-              <dt className="text-[13px] text-muted">Categoria</dt>
+              <dt className="text-[13px] text-muted">{t('Categoria')}</dt>
               <dd className="flex items-center gap-2 font-medium min-w-0">
                 <CategoryIcon name={category.name} size={16} aria-hidden="true" />
                 <span className="truncate">{category.name}</span>
@@ -547,7 +573,7 @@ function QuickAddSheet({
             </div>
 
             <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
-              <dt className="text-[13px] text-muted" id="quick-date-label">Quando</dt>
+              <dt className="text-[13px] text-muted" id="quick-date-label">{t('Quando')}</dt>
               <dd>
                 <DateChips date={date} onChange={setDate} />
               </dd>
@@ -555,18 +581,26 @@ function QuickAddSheet({
 
             {receipt && (
               <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
-                <dt className="text-[13px] text-muted shrink-0">Lido</dt>
+                <dt className="text-[13px] text-muted shrink-0">{t('Lido')}</dt>
                 <dd className="text-[12.5px] text-right">
-                  {receipt.source === 'print' ? 'do print' : receipt.source === 'exemplo' ? 'do comprovante de exemplo' : 'do comprovante compartilhado'}
+                  {receipt.source === 'print'
+                    ? t('do print')
+                    : receipt.source === 'exemplo'
+                      ? t('do comprovante de exemplo')
+                      : t('do comprovante compartilhado')}
                   {receipt.duplicate && (
-                    <span className="block text-warn">Parece que esse já foi salvo</span>
+                    <span className="block text-warn">{t('Parece que esse já foi salvo')}</span>
                   )}
                   {!receipt.duplicate && receipt.source === 'texto' && initialReceipt?.keyMissing && (
-                    <span className="block text-muted">Pra salvar direto, ponha sua chave no atalho (Mais)</span>
+                    <span className="block text-muted">{t('Pra salvar direto, ponha sua chave no atalho (Mais)')}</span>
                   )}
                   {!receipt.duplicate && (receipt.unsure.date || receipt.unsure.description) && (
                     <span className="block text-warn">
-                      Confira {receipt.unsure.date && receipt.unsure.description ? 'a data e a descrição' : receipt.unsure.date ? 'a data' : 'a descrição'}
+                      {receipt.unsure.date && receipt.unsure.description
+                        ? t('Confira a data e a descrição')
+                        : receipt.unsure.date
+                          ? t('Confira a data')
+                          : t('Confira a descrição')}
                     </span>
                   )}
                 </dd>
@@ -575,13 +609,13 @@ function QuickAddSheet({
 
             {heard && (
               <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
-                <dt className="text-[13px] text-muted shrink-0">Você disse</dt>
+                <dt className="text-[13px] text-muted shrink-0">{t('Você disse')}</dt>
                 <dd className="text-[13px] text-right truncate">“{heard}”</dd>
               </div>
             )}
 
             <div className="flex items-center justify-between gap-3 min-h-[52px] border-b border-panel-border">
-              <dt className="text-[13px] text-muted shrink-0">Descrição</dt>
+              <dt className="text-[13px] text-muted shrink-0">{t('Descrição')}</dt>
               <dd className="min-w-0 flex justify-end">
                 {showDescription ? (
                   <span className="text-[13.5px] font-medium truncate">{description || category.name}</span>
@@ -592,7 +626,7 @@ function QuickAddSheet({
                     className="min-h-11 inline-flex items-center gap-1 text-[13px] text-muted hover:text-text"
                   >
                     <Plus size={14} aria-hidden="true" />
-                    Adicionar
+                    {t('Adicionar')}
                   </button>
                 )}
               </dd>
@@ -603,11 +637,11 @@ function QuickAddSheet({
           {showDescription && (
             <div className="-mt-2 mb-5">
               <SpokenText
-                label="Descrição"
+                label={t('Descrição')}
                 value={description}
                 onChange={setDescription}
                 suggestions={descriptionSuggestions(transactions, { categoryId, exclude: [category.name] })}
-                speakHint="Fale algo como “mercado do mês”"
+                speakHint={t('Fale algo como “mercado do mês”')}
                 allowClear
               />
             </div>
@@ -619,7 +653,7 @@ function QuickAddSheet({
               onClick={() => setStep('amount')}
               className="h-14 px-5 rounded-[14px] border border-panel-border text-[14px] font-semibold text-text transition hover:border-accent/50"
             >
-              Corrigir
+              {t('Corrigir')}
             </button>
             <button
               type="button"
@@ -628,7 +662,7 @@ function QuickAddSheet({
               className="h-14 rounded-[14px] bg-lime text-bg text-[14px] font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-60"
             >
               <Check size={18} aria-hidden="true" />
-              {saving ? 'Salvando…' : `Salvar ${noun}`}
+              {saving ? t('Salvando…') : isExpense ? t('Salvar gasto') : t('Salvar receita')}
             </button>
           </div>
         </div>

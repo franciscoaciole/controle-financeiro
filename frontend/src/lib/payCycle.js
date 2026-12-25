@@ -9,6 +9,8 @@
 //   BUSINESS no N-ésimo dia útil (day1 = N, ex.: 5º dia útil da CLT)
 // shiftWeekend: pagamento que cai em sábado, domingo ou feriado vem no dia útil antes.
 
+import { t, locale, getLang } from '../i18n/idioma.js';
+
 export const PAY_MODES = ['MONTH', 'FIXED', 'TWICE', 'BUSINESS'];
 
 // Receita que entra até 3 dias antes do pagamento já é do ciclo seguinte:
@@ -135,23 +137,26 @@ export function payCycle(payIn, today) {
   };
 }
 
-// "amanhã" ou "ter, 5 de jan"
+// "amanhã" ou "ter, 5 de jan" (em inglês "Tue, Jan 5", em espanhol "mar, 5 ene")
 export function nextPaydayLabel(cycle, today) {
-  if (daysBetween(today, cycle.end) === 1) return 'amanhã';
+  if (daysBetween(today, cycle.end) === 1) return t('amanhã');
   const d = toDate(cycle.end);
+  if (getLang() !== 'pt') {
+    return d.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  }
   return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} de ${MONTHS[d.getUTCMonth()]}`;
 }
 
 // "dia 5", "dias 5 e 20", "5º dia útil": como a pessoa recebe, em poucas palavras
 export function payModeLabel(payIn) {
   const pay = normalizePay(payIn);
-  if (pay.mode === 'FIXED') return `Todo dia ${pay.day1}`;
+  if (pay.mode === 'FIXED') return t('Todo dia {dia}', { dia: pay.day1 });
   if (pay.mode === 'TWICE') {
     const [a, b] = [pay.day1, pay.day2].sort((x, y) => x - y);
-    return `Dias ${a} e ${b}`;
+    return t('Dias {a} e {b}', { a, b });
   }
-  if (pay.mode === 'BUSINESS') return `${pay.day1}º dia útil`;
-  return 'Varia (conta pelo mês)';
+  if (pay.mode === 'BUSINESS') return t('{n}º dia útil', { n: pay.day1 });
+  return t('Varia (conta pelo mês)');
 }
 
 export { addDays as addDaysToKey };

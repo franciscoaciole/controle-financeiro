@@ -4,6 +4,7 @@ import { useAuth } from '../context/useAuth';
 import AuthLayout from '../components/AuthLayout';
 import PasswordField from '../components/PasswordField';
 import ServerStatus from '../components/ServerStatus';
+import { t } from '../i18n/idioma';
 
 const inputClass =
   'w-full bg-panel-strong border border-panel-border rounded-[10px] px-4 py-3 text-base sm:text-[13px] text-text placeholder:text-muted outline-none transition focus:border-accent/60';
@@ -19,7 +20,7 @@ function getStrength(password) {
 
   // abaixo de 8 o servidor recusa: sempre "Fraca"
   const score = password.length < 8 ? 1 : Math.max(points, 1);
-  return { score, label: ['Fraca', 'Média', 'Forte'][score - 1] };
+  return { score, label: [t('Fraca'), t('Média'), t('Forte')][score - 1] };
 }
 
 const barColors = ['bg-neg', 'bg-accent', 'bg-pos'];
@@ -48,11 +49,11 @@ function Register() {
     } catch (err) {
       const status = err.response?.status;
       if (!err.response) {
-        setError('Sem conexão com o servidor. Tente novamente.');
+        setError(t('Sem conexão com o servidor. Tente novamente.'));
       } else if (status === 400 || status === 429) {
-        setError(err.response.data?.error || 'Não foi possível cadastrar.');
+        setError(t(err.response.data?.error || '') || t('Não foi possível cadastrar.'));
       } else {
-        setError('Erro ao cadastrar. Tente novamente.');
+        setError(t('Erro ao cadastrar. Tente novamente.'));
       }
       setLoading(false);
       return;
@@ -70,13 +71,13 @@ function Register() {
 
   return (
     <AuthLayout
-      title="Crie sua conta"
-      subtitle="Leva menos de um minuto. Suas categorias já vêm prontas."
+      title={t('Crie sua conta')}
+      subtitle={t('Leva menos de um minuto. Suas categorias já vêm prontas.')}
       footer={
         <>
-          Já tem conta?{' '}
+          {t('Já tem conta?')}{' '}
           <Link to="/login" className="text-accent hover:underline underline-offset-4">
-            Entrar
+            {t('Entrar')}
           </Link>
         </>
       }
@@ -85,11 +86,11 @@ function Register() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] text-muted">Nome</span>
+          <span className="text-[11px] text-muted">{t('Nome')}</span>
           <input
             type="text"
             autoComplete="name"
-            placeholder="Como quer ser chamado"
+            placeholder={t('Como quer ser chamado')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             className={inputClass}
@@ -98,14 +99,14 @@ function Register() {
         </label>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-[11px] text-muted">Email</span>
+          <span className="text-[11px] text-muted">{t('Email')}</span>
           <input
             type="email"
             autoComplete="email"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="voce@exemplo.com"
+            placeholder={t('voce@exemplo.com')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className={inputClass}
@@ -117,7 +118,7 @@ function Register() {
           <PasswordField
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Mínimo de 8 caracteres"
+            placeholder={t('Mínimo de 8 caracteres')}
             autoComplete="new-password"
             minLength={8}
             maxLength={72}
@@ -145,7 +146,7 @@ function Register() {
             </div>
           ) : (
             <p className="text-[11px] text-muted px-0.5">
-              Use letras maiúsculas e minúsculas, números ou símbolos.
+              {t('Use letras maiúsculas e minúsculas, números ou símbolos.')}
             </p>
           )}
         </div>
@@ -157,7 +158,7 @@ function Register() {
           disabled={loading}
           className="bg-accent text-bg rounded-[10px] py-3 mt-2 text-[13px] font-semibold transition hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? 'Criando conta...' : 'Criar conta'}
+          {loading ? t('Criando conta...') : t('Criar conta')}
         </button>
       </form>
     </AuthLayout>

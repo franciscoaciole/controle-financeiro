@@ -8,6 +8,7 @@
 import { normalize, suggestCategoryForKind } from './categorySuggestion.js';
 import { toISODate } from './dates.js';
 import { MAX_AMOUNT } from '../../../shared/contracts.mjs';
+import { t } from '../i18n/idioma.js';
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
@@ -130,11 +131,11 @@ export function entryFromReceiptText(text, categories = [], now = new Date()) {
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean);
-  if (lines.length === 0) return { ok: false, message: 'Não achei texto nesse comprovante.' };
+  if (lines.length === 0) return { ok: false, message: t('Não achei texto nesse comprovante.') };
 
   const amount = pickAmount(lines);
   if (!amount) {
-    return { ok: false, message: 'Não achei o valor no comprovante. Tente um print mais nítido ou lance pelos botões.' };
+    return { ok: false, message: t('Não achei o valor no comprovante. Tente um print mais nítido ou lance pelos botões.') };
   }
 
   const flat = normalize(raw);

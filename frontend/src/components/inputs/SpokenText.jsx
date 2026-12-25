@@ -3,6 +3,7 @@ import { Check, Keyboard, Mic, Square, X } from 'lucide-react';
 import { useSpeech, isSpeechSupported } from '../../hooks/useSpeech';
 import { CategoryIcon } from '../../lib/categoryIcons';
 import { spokenText, tap } from '../../lib/tapInputs';
+import { t } from '../../i18n/idioma';
 
 // Texto sem digitar: sugestões em botões (do histórico ou nomes prontos) e a voz.
 // "Digitar" fica escondido como saída de emergência: aparelho sem reconhecimento
@@ -16,9 +17,10 @@ function SpokenText({
   suggestions = [],
   maxLength = 100,
   withIcons = false,
-  speakHint = 'Fale o nome',
+  speakHint: speakHintProp,
   allowClear = false,
 }) {
+  const speakHint = speakHintProp ?? t('Fale o nome');
   const inputId = useId();
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -26,7 +28,7 @@ function SpokenText({
 
   const speech = useSpeech((text) => {
     const clean = spokenText(text, maxLength);
-    if (!clean) return 'Não entendi. Toque no microfone e fale de novo.';
+    if (!clean) return t('Não entendi. Toque no microfone e fale de novo.');
     onChange(clean);
     return undefined;
   });
@@ -104,7 +106,7 @@ function SpokenText({
           <button
             type="button"
             onClick={finishTyping}
-            aria-label="Pronto"
+            aria-label={t('Pronto')}
             className="h-11 w-11 shrink-0 rounded-[10px] bg-lime text-bg flex items-center justify-center"
           >
             <Check size={18} aria-hidden="true" />
@@ -117,13 +119,13 @@ function SpokenText({
               type="button"
               onClick={() => (speech.listening ? speech.stop() : speech.start())}
               aria-pressed={speech.listening}
-              aria-label={speech.listening ? 'Parar de ouvir' : `Falar ${label.toLowerCase()}`}
+              aria-label={speech.listening ? t('Parar de ouvir') : t('Falar {campo}', { campo: label.toLowerCase() })}
               className={`inline-flex items-center gap-2 min-h-11 rounded-[12px] border-[1.5px] border-accent px-4 text-[13px] font-semibold text-accent transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
                 speech.listening ? 'bg-accent/10 mic-pulse' : ''
               }`}
             >
               {speech.listening ? <Square size={14} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
-              {speech.listening ? 'Parar' : 'Falar'}
+              {speech.listening ? t('Parar') : t('Falar')}
             </button>
           )}
           {!speech.listening && (
@@ -136,7 +138,7 @@ function SpokenText({
               className="inline-flex items-center gap-1.5 min-h-11 px-2 text-[12.5px] text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 rounded-[8px]"
             >
               <Keyboard size={14} aria-hidden="true" />
-              {canSpeak ? 'Digitar' : `Digitar ${label.toLowerCase()}`}
+              {canSpeak ? t('Digitar') : t('Digitar {campo}', { campo: label.toLowerCase() })}
             </button>
           )}
           {allowClear && value && !speech.listening && (
@@ -146,7 +148,7 @@ function SpokenText({
               className="ml-auto inline-flex items-center gap-1 min-h-11 px-2 text-[12.5px] text-muted hover:text-text rounded-[8px]"
             >
               <X size={14} aria-hidden="true" />
-              Limpar
+              {t('Limpar')}
             </button>
           )}
         </div>

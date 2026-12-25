@@ -5,6 +5,7 @@
 //   desenha a 1ª página e passa pelo leitor de print
 // - texto (.txt): lê direto
 import { readReceiptImage, MAX_IMAGE_BYTES } from './receiptReader.js';
+import { t } from '../i18n/idioma.js';
 
 export const MAX_RECEIPT_BYTES = MAX_IMAGE_BYTES; // 8 MB pra qualquer tipo
 const MAX_PDF_PAGES = 3; // comprovante tem 1 ou 2 páginas; extrato inteiro vai pela importação
@@ -26,8 +27,8 @@ export function receiptFileKind(file) {
 
 export function checkReceiptFile(file) {
   const kind = receiptFileKind(file);
-  if (!kind) throw new Error('Esse arquivo não dá pra ler. Use print, foto, PDF ou texto do comprovante.');
-  if (file.size > MAX_RECEIPT_BYTES) throw new Error('Arquivo grande demais (máximo de 8 MB).');
+  if (!kind) throw new Error(t('Esse arquivo não dá pra ler. Use print, foto, PDF ou texto do comprovante.'));
+  if (file.size > MAX_RECEIPT_BYTES) throw new Error(t('Arquivo grande demais (máximo de 8 MB).'));
   return kind;
 }
 
@@ -120,7 +121,8 @@ export async function readReceiptFile(file, { onProgress } = {}) {
   try {
     return await readPdf(file, onProgress);
   } catch (error) {
-    if (/demorou demais|Não deu pra ler/.test(error?.message)) throw error;
-    throw new Error('Não deu pra ler esse PDF. Tente um print do comprovante ou lance pelos botões.', { cause: error });
+    // Erro do leitor de print (PDF escaneado) já vem explicado
+    if (error?.code === 'receipt-timeout' || error?.code === 'receipt-read') throw error;
+    throw new Error(t('Não deu pra ler esse PDF. Tente um print do comprovante ou lance pelos botões.'), { cause: error });
   }
 }

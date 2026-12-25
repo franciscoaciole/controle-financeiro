@@ -1,24 +1,26 @@
 // Metas: os ícones e cores da lista fechada (iguais aos do servidor) e as contas da tela.
 import { Plane, PiggyBank, Smartphone, Car, Home, GraduationCap, Gift, Target } from 'lucide-react';
+import { msg } from '../i18n/idioma.js';
 
 // Ordem = ordem na grade de escolha. name: sugestão de nome que o toque preenche
+// (marcado com msg: a tela traduz com t(p.name))
 export const GOAL_PRESETS = [
-  { icon: 'viagem', name: 'Viagem', Icon: Plane },
-  { icon: 'reserva', name: 'Reserva', Icon: PiggyBank },
-  { icon: 'celular', name: 'Celular novo', Icon: Smartphone },
-  { icon: 'carro', name: 'Carro', Icon: Car },
-  { icon: 'casa', name: 'Casa', Icon: Home },
-  { icon: 'estudos', name: 'Estudos', Icon: GraduationCap },
-  { icon: 'presente', name: 'Presente', Icon: Gift },
-  { icon: 'outra', name: 'Outra meta', Icon: Target },
+  { icon: 'viagem', name: msg('Viagem'), Icon: Plane },
+  { icon: 'reserva', name: msg('Reserva'), Icon: PiggyBank },
+  { icon: 'celular', name: msg('Celular novo'), Icon: Smartphone },
+  { icon: 'carro', name: msg('Carro'), Icon: Car },
+  { icon: 'casa', name: msg('Casa'), Icon: Home },
+  { icon: 'estudos', name: msg('Estudos'), Icon: GraduationCap },
+  { icon: 'presente', name: msg('Presente'), Icon: Gift },
+  { icon: 'outra', name: msg('Outra meta'), Icon: Target },
 ];
 
 // Só cores da paleta do app (sem cor nova)
 export const GOAL_COLORS = [
-  { key: 'lime', label: 'Verde-lima', text: 'text-lime', bar: 'bg-lime', soft: 'bg-lime/12' },
-  { key: 'pos', label: 'Verde', text: 'text-pos', bar: 'bg-pos', soft: 'bg-pos/12' },
-  { key: 'warn', label: 'Amarelo', text: 'text-warn', bar: 'bg-warn', soft: 'bg-warn/12' },
-  { key: 'accent', label: 'Creme', text: 'text-accent', bar: 'bg-accent', soft: 'bg-accent/12' },
+  { key: 'lime', label: msg('Verde-lima'), text: 'text-lime', bar: 'bg-lime', soft: 'bg-lime/12' },
+  { key: 'pos', label: msg('Verde'), text: 'text-pos', bar: 'bg-pos', soft: 'bg-pos/12' },
+  { key: 'warn', label: msg('Amarelo'), text: 'text-warn', bar: 'bg-warn', soft: 'bg-warn/12' },
+  { key: 'accent', label: msg('Creme'), text: 'text-accent', bar: 'bg-accent', soft: 'bg-accent/12' },
 ];
 
 export const presetOf = (icon) => GOAL_PRESETS.find((p) => p.icon === icon) || GOAL_PRESETS[GOAL_PRESETS.length - 1];

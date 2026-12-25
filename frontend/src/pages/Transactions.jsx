@@ -38,13 +38,14 @@ import {
   LIST_PAGE,
   listPage,
 } from '../lib/transactionGroups';
+import { t, msg, locale } from '../i18n/idioma';
 
 const UNDO_MS = 5000;
 
 const TYPE_FILTERS = [
-  { key: 'ALL', label: 'Todas' },
-  { key: 'INCOME', label: 'Receitas' },
-  { key: 'EXPENSE', label: 'Despesas' },
+  { key: 'ALL', label: msg('Todas') },
+  { key: 'INCOME', label: msg('Receitas') },
+  { key: 'EXPENSE', label: msg('Despesas') },
 ];
 
 // Mês inicial: o da URL (vindo do Dashboard), senão o mês atual se tiver
@@ -111,7 +112,7 @@ function Transactions() {
       })
       .catch((error) => {
         if (ignore) return;
-        showToast(getErrorMessage(error, 'Não foi possível carregar as transações.'));
+        showToast(getErrorMessage(error, t('Não foi possível carregar as transações.')));
         setMonths([]);
         setMonth((m) => m ?? initialMonth(searchParams.get('month'), []));
       });
@@ -133,12 +134,12 @@ function Transactions() {
       .then((data) => {
         if (ignore) return;
         // Quem está no prazo do "Desfazer" continua escondido mesmo após recarregar
-        setList({ key: scope, items: data.filter((t) => !isDeletePending(t.id)) });
+        setList({ key: scope, items: data.filter((tx) => !isDeletePending(tx.id)) });
       })
       .catch((error) => {
         if (ignore) return;
         setList({ key: scope, items: [] });
-        showToast(getErrorMessage(error, 'Não foi possível carregar as transações.'));
+        showToast(getErrorMessage(error, t('Não foi possível carregar as transações.')));
       });
     return () => {
       ignore = true;
@@ -177,7 +178,7 @@ function Transactions() {
   const [editSeen, setEditSeen] = useState(null);
   if (editId && scope !== null && !listLoading && editSeen !== editId) {
     setEditSeen(editId);
-    const found = transactions.find((t) => String(t.id) === editId);
+    const found = transactions.find((tx) => String(tx.id) === editId);
     if (found) {
       setEditingTransaction(found);
       setModalOpen(true);
@@ -204,13 +205,13 @@ function Transactions() {
       }
       setModalOpen(false);
       showToast(
-        editingTransaction ? 'Transação atualizada.' : 'Transação criada.',
+        editingTransaction ? t('Transação atualizada.') : t('Transação criada.'),
         'success'
       );
       reload();
     } catch (error) {
       console.error('Erro ao salvar transação.');
-      showToast(getErrorMessage(error, 'Não foi possível salvar a transação.'));
+      showToast(getErrorMessage(error, t('Não foi possível salvar a transação.')));
     }
   }
 
@@ -219,14 +220,16 @@ function Transactions() {
     try {
       const { imported } = await importTransactions(payload);
       showToast(
-        `${imported} ${imported === 1 ? 'transação importada' : 'transações importadas'}.`,
+        imported === 1
+          ? t('{n} transação importada.', { n: imported })
+          : t('{n} transações importadas.', { n: imported }),
         'success'
       );
       reload();
       return true;
     } catch (error) {
       console.error('Erro ao importar extrato.');
-      showToast(getErrorMessage(error, 'Não foi possível importar o extrato.'));
+      showToast(getErrorMessage(error, t('Não foi possível importar o extrato.')));
       return false;
     }
   }
@@ -235,10 +238,10 @@ function Transactions() {
   // depois de 5 segundos. Se a pessoa desfizer, nada é enviado.
   const handleDelete = useCallback(
     (id) => {
-      const transaction = transactions.find((t) => t.id === id);
+      const transaction = transactions.find((tx) => tx.id === id);
       if (!transaction) return;
 
-      setList((l) => ({ ...l, items: l.items.filter((t) => t.id !== id) }));
+      setList((l) => ({ ...l, items: l.items.filter((tx) => tx.id !== id) }));
 
       scheduleDelete(id, {
         delay: UNDO_MS,
@@ -251,14 +254,14 @@ function Transactions() {
         removeOnUnload: deleteTransactionOnUnload,
         onFail: (error) => {
           setList((l) => ({ ...l, items: restoreTransaction(l.items, transaction) }));
-          showToast(getErrorMessage(error, 'Não foi possível excluir a transação.'));
+          showToast(getErrorMessage(error, t('Não foi possível excluir a transação.')));
         },
       });
 
-      const toastId = showToast('Transação excluída.', 'success', {
+      const toastId = showToast(t('Transação excluída.'), 'success', {
         duration: UNDO_MS,
         action: {
-          label: 'Desfazer',
+          label: t('Desfazer'),
           onClick: () => {
             undoToasts.current.delete(id);
             // Se o envio já começou, não há mais o que desfazer
@@ -314,11 +317,10 @@ function Transactions() {
   const canPrev = month !== 'all' && month > minMonth;
   const canNext = month !== 'all' && month < maxMonth;
 
-  const periodLabel = searching
-    ? 'em todos os meses'
-    : month === 'all'
-      ? 'em todos os meses'
-      : `em ${formatMonthKey(month)}`;
+  const emptyLabel =
+    month === 'all'
+      ? t('Nenhuma transação em todos os meses.')
+      : t('Nenhuma transação em {mes}.', { mes: formatMonthKey(month) });
 
   return (
     <div className="w-full max-w-[760px]">
@@ -326,7 +328,7 @@ function Transactions() {
       <div className="flex items-start justify-between gap-3 mb-5 md:mb-8">
         <div className="min-w-0">
           <h1 className="font-display text-[22px] font-semibold tracking-tight">
-            Extrato
+            {t('Extrato')}
           </h1>
         </div>
         <button
@@ -334,8 +336,8 @@ function Transactions() {
           className="shrink-0 min-h-11 flex items-center justify-center gap-2 bg-panel-strong border border-panel-border text-text px-4 rounded-[10px] text-[12.5px] font-semibold transition hover:border-accent/60"
         >
           <Upload size={15} aria-hidden="true" />
-          Importar
-          <span className="hidden sm:inline">extrato</span>
+          {t('Importar')}
+          <span className="hidden sm:inline">{t('extrato')}</span>
         </button>
       </div>
 
@@ -348,7 +350,7 @@ function Transactions() {
               type="button"
               onClick={() => setMonth(shiftMonth(month, -1))}
               disabled={!canPrev || searching}
-              aria-label="Mês anterior"
+              aria-label={t('Mês anterior')}
               className="w-9 h-9 flex items-center justify-center rounded-[10px] text-muted hover:text-text hover:bg-panel-strong disabled:opacity-30 disabled:hover:bg-transparent transition"
             >
               <ChevronLeft size={18} />
@@ -359,13 +361,13 @@ function Transactions() {
               }`}
               aria-live="polite"
             >
-              {month === 'all' || searching ? 'Todos os meses' : formatMonthKey(month)}
+              {month === 'all' || searching ? t('Todos os meses') : formatMonthKey(month)}
             </h2>
             <button
               type="button"
               onClick={() => setMonth(shiftMonth(month, 1))}
               disabled={!canNext || searching}
-              aria-label="Próximo mês"
+              aria-label={t('Próximo mês')}
               className="w-9 h-9 flex items-center justify-center rounded-[10px] text-muted hover:text-text hover:bg-panel-strong disabled:opacity-30 disabled:hover:bg-transparent transition"
             >
               <ChevronRight size={18} />
@@ -376,7 +378,7 @@ function Transactions() {
               disabled={searching}
               className="ml-auto lg:ml-1 whitespace-nowrap text-[11.5px] text-muted hover:text-text px-2.5 py-1.5 rounded-full hover:bg-panel-strong transition disabled:opacity-30"
             >
-              {month === 'all' ? 'Ver por mês' : 'Ver todos'}
+              {month === 'all' ? t('Ver por mês') : t('Ver todos')}
             </button>
           </div>
 
@@ -387,20 +389,20 @@ function Transactions() {
             }`}
           >
             <div className="text-left">
-              <dt className="text-[10.5px] text-muted">Entradas</dt>
+              <dt className="text-[10.5px] text-muted">{t('Entradas')}</dt>
               <dd className="money num text-[14px] font-semibold text-pos">
                 {formatCurrency(totals.income)}
               </dd>
             </div>
             <div className="text-left">
-              <dt className="text-[10.5px] text-muted">Saídas</dt>
+              <dt className="text-[10.5px] text-muted">{t('Saídas')}</dt>
               <dd className="money num text-[14px] font-semibold">
                 {formatCurrency(totals.expense)}
               </dd>
             </div>
             <div className="text-left">
               <dt className="text-[10.5px] text-muted">
-                {month === 'all' || searching ? 'Resultado' : 'Resultado do mês'}
+                {month === 'all' || searching ? t('Resultado') : t('Resultado do mês')}
               </dt>
               <dd
                 className={`money num text-[14px] font-semibold ${
@@ -424,7 +426,7 @@ function Transactions() {
                 aria-hidden="true"
               />
               <label htmlFor="transaction-search" className="sr-only">
-                Buscar pela descrição
+                {t('Buscar pela descrição')}
               </label>
               <input
                 id="transaction-search"
@@ -438,7 +440,7 @@ function Transactions() {
                     e.currentTarget.blur();
                   }
                 }}
-                placeholder={searchSpeech.listening ? searchSpeech.interim || 'Ouvindo…' : 'Buscar pela descrição'}
+                placeholder={searchSpeech.listening ? searchSpeech.interim || t('Ouvindo…') : t('Buscar pela descrição')}
                 maxLength={100}
                 className="w-full bg-panel-strong border border-panel-border rounded-[10px] pl-9 pr-12 py-2.5 text-[12.5px] text-text placeholder:text-muted outline-none transition focus:border-accent/60"
               />
@@ -447,7 +449,7 @@ function Transactions() {
                   type="button"
                   onClick={() => (searchSpeech.listening ? searchSpeech.stop() : searchSpeech.start())}
                   aria-pressed={searchSpeech.listening}
-                  aria-label={searchSpeech.listening ? 'Parar de ouvir' : 'Buscar falando'}
+                  aria-label={searchSpeech.listening ? t('Parar de ouvir') : t('Buscar falando')}
                   className={`md:hidden absolute right-0 top-1/2 -translate-y-1/2 h-11 w-11 flex items-center justify-center rounded-[10px] text-accent ${
                     searchSpeech.listening ? 'mic-pulse' : ''
                   }`}
@@ -478,7 +480,7 @@ function Transactions() {
               >
                 {selectedCategory.name}
                 <X size={12} aria-hidden="true" />
-                <span className="sr-only">(remover filtro de categoria)</span>
+                <span className="sr-only">{t('(remover filtro de categoria)')}</span>
               </button>
             )}
             {TYPE_FILTERS.map((f) => (
@@ -492,7 +494,7 @@ function Transactions() {
                     : 'text-muted hover:text-text'
                 }`}
               >
-                {f.label}
+                {t(f.label)}
               </button>
             ))}
           </div>
@@ -506,13 +508,13 @@ function Transactions() {
           <div className="py-10 text-center">
             <p className="text-[13px] text-text">
               {searching
-                ? `Nenhuma transação com “${query.trim()}”.`
-                : `Nenhuma transação ${periodLabel}.`}
+                ? t('Nenhuma transação com “{busca}”.', { busca: query.trim() })
+                : emptyLabel}
             </p>
             <p className="text-[12px] text-muted mt-1">
               {searching
-                ? 'Tente outra palavra ou limpe a busca.'
-                : 'Toque no + para lançar.'}
+                ? t('Tente outra palavra ou limpe a busca.')
+                : t('Toque no + para lançar.')}
             </p>
           </div>
         ) : (
@@ -528,7 +530,8 @@ function Transactions() {
                 onClick={() => setPage({ key: pageKey, shown: pageInfo.shown + LIST_PAGE })}
                 className="mt-4 min-h-12 w-full rounded-[12px] border border-panel-border text-[14px] font-medium transition hover:border-accent/50 active:bg-white/[0.05]"
               >
-                Mostrar mais {pageInfo.next} <span className="text-muted">· faltam {pageInfo.rest.toLocaleString('pt-BR')}</span>
+                {t('Mostrar mais {n}', { n: pageInfo.next })}{' '}
+                <span className="text-muted">{t('· faltam {n}', { n: pageInfo.rest.toLocaleString(locale()) })}</span>
               </button>
             )}
           </>

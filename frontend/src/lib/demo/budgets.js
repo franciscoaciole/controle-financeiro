@@ -1,6 +1,8 @@
 // Cópia, para a demo, das regras de orçamento do servidor
 // (backend/src/lib/budgets.js). Se mudar lá, mude aqui também.
 
+import { locale } from '../../i18n/idioma.js';
+
 const WARNING_RATIO = 0.8;
 const MIN_DAYS_FOR_PROJECTION = 5;
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -36,7 +38,7 @@ export function buildBudgetReport(budgets, spentByCategory, progress = null) {
         projectedOver: projected !== null && spent <= limit && projected > limit,
       };
     })
-    .sort((a, b) => b.percent - a.percent || a.categoryName.localeCompare(b.categoryName, 'pt-BR'));
+    .sort((a, b) => b.percent - a.percent || a.categoryName.localeCompare(b.categoryName, locale()));
 
   const limit = round2(items.reduce((sum, i) => sum + i.limit, 0));
   const spent = round2(items.reduce((sum, i) => sum + i.spent, 0));

@@ -1,4 +1,5 @@
 import { RISK, STATUS_STYLE, barWidth } from '../lib/budget';
+import { t } from '../i18n/idioma';
 
 // Barra do orçamento. A parte cheia é o que já saiu; o trecho tracejado vai até
 // onde o mês deve fechar no ritmo atual. Cor só na exceção: vermelha quando
@@ -14,7 +15,7 @@ function BudgetBar({ percent, status, risk, projected, label, valueText }) {
       aria-valuemax={100}
       aria-valuenow={Math.round(filled)}
       aria-label={label}
-      aria-valuetext={valueText || `${Math.round(percent)}% do limite. ${style.label}.`}
+      aria-valuetext={valueText || t('{pct}% do limite. {estado}.', { pct: Math.round(percent), estado: t(style.label) })}
       className="relative h-2 w-full rounded-full bg-white/[0.06] overflow-hidden"
     >
       {showDash && (

@@ -1,4 +1,5 @@
 import { suggestCategoryForKind, normalize } from './categorySuggestion.js';
+import { t } from '../i18n/idioma.js';
 
 // Leitura de extratos bancários (OFX e CSV) no próprio navegador.
 // Tudo aqui é função pura: recebe texto, devolve lançamentos prontos para a prévia.
@@ -91,7 +92,7 @@ export function parseSignedAmount(raw) {
 
 function cleanDescription(text) {
   const d = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 100).trim();
-  return d || 'Sem descrição';
+  return d || t('Sem descrição');
 }
 
 // Linhas que não são lançamentos: saldos (inclusive "S A L D O" do BB) e totais
@@ -415,7 +416,7 @@ function parseCsv(text) {
 
 export function parseStatement(text) {
   const clean = String(text ?? '').replace(/^\uFEFF/, '');
-  if (!clean.trim()) return { ok: false, message: 'O arquivo está vazio.' };
+  if (!clean.trim()) return { ok: false, message: t('O arquivo está vazio.') };
 
   const isOfx = /<OFX|<STMTTRN>/i.test(clean);
   const parsed = isOfx ? parseOfx(clean) : parseCsv(clean);
@@ -424,16 +425,16 @@ export function parseStatement(text) {
     return {
       ok: false,
       message:
-        'Não reconheci as colunas. O arquivo precisa ter data, descrição e valor (ou débito e crédito).',
+        t('Não reconheci as colunas. O arquivo precisa ter data, descrição e valor (ou débito e crédito).'),
     };
   }
   if (parsed.rows.length === 0) {
-    return { ok: false, message: 'Nenhum lançamento válido foi encontrado no arquivo.' };
+    return { ok: false, message: t('Nenhum lançamento válido foi encontrado no arquivo.') };
   }
   if (parsed.rows.length > MAX_ROWS) {
     return {
       ok: false,
-      message: `O arquivo tem ${parsed.rows.length} lançamentos. O limite é ${MAX_ROWS} por vez: exporte um período menor.`,
+      message: t('O arquivo tem {n} lançamentos. O limite é {max} por vez: exporte um período menor.', { n: parsed.rows.length, max: MAX_ROWS }),
     };
   }
 

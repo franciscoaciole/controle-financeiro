@@ -27,7 +27,7 @@ import { BANK_GUIDES, FORMAT_TIPS, getBankGuide } from '../lib/bankGuides';
 import { CategoryIcon } from '../lib/categoryIcons';
 import { formatCurrency } from '../lib/format';
 import { formatISODate } from '../lib/dates';
-import { plural } from '../lib/plural';
+import { t } from '../i18n/idioma';
 
 const MAX_FILE_BYTES = 1024 * 1024; // 1 MB
 const ACCEPT = '.csv,.ofx,.txt,text/csv';
@@ -106,11 +106,11 @@ function ImportFlow({ onClose, onImport, categories }) {
 
     setError('');
     if (/\.pdf$/i.test(file.name)) {
-      setError('PDF não dá pra importar. Baixe o extrato em OFX ou CSV.');
+      setError(t('PDF não dá pra importar. Baixe o extrato em OFX ou CSV.'));
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      setError('Arquivo grande demais (máximo de 1 MB). Escolha um período menor no banco.');
+      setError(t('Arquivo grande demais (máximo de 1 MB). Escolha um período menor no banco.'));
       return;
     }
 
@@ -128,7 +128,7 @@ function ImportFlow({ onClose, onImport, categories }) {
         getTransactions({ from: days[0], to: days[days.length - 1] }),
         getTransactions({ limit: 200 }).catch(() => []),
       ]);
-      setExisting(already.filter((t) => !isDeletePending(t.id)));
+      setExisting(already.filter((tx) => !isDeletePending(tx.id)));
       setHistory(Array.isArray(recent) ? recent : []);
       setParsed({ fileName: file.name, ...result });
       setInverted(false);
@@ -139,7 +139,7 @@ function ImportFlow({ onClose, onImport, categories }) {
       setStep('review');
     } catch (err) {
       console.error('Erro ao ler extrato.');
-      setError(getErrorMessage(err, 'Não foi possível ler o arquivo. Tente de novo.'));
+      setError(getErrorMessage(err, t('Não foi possível ler o arquivo. Tente de novo.')));
     } finally {
       setLoading(false);
     }
@@ -167,9 +167,13 @@ function ImportFlow({ onClose, onImport, categories }) {
   }
 
   const titles = {
-    bank: 'Importar extrato',
-    guide: guide ? `Extrato do ${guide.id === 'outro' ? 'seu banco' : guide.name}` : 'Como baixar',
-    review: 'Conferir antes de importar',
+    bank: t('Importar extrato'),
+    guide: guide
+      ? guide.id === 'outro'
+        ? t('Extrato do seu banco')
+        : t('Extrato do {banco}', { banco: guide.name })
+      : t('Como baixar'),
+    review: t('Conferir antes de importar'),
   };
 
   return (
@@ -192,7 +196,7 @@ function ImportFlow({ onClose, onImport, categories }) {
 
       {loading && (
         <p className="flex items-center gap-2 text-[12.5px] text-muted mb-3" role="status">
-          <Loader2 size={15} className="animate-spin" aria-hidden="true" /> Lendo o arquivo…
+          <Loader2 size={15} className="animate-spin" aria-hidden="true" /> {t('Lendo o arquivo…')}
         </p>
       )}
 
@@ -245,10 +249,9 @@ function BankStep({ onChoose, onFile }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[13px] text-muted leading-relaxed">
-        Escolha seu banco que eu mostro onde baixar o extrato. O arquivo é lido aqui no aparelho e
-        nada é salvo antes de você conferir.
+        {t('Escolha seu banco que eu mostro onde baixar o extrato. O arquivo é lido aqui no aparelho e nada é salvo antes de você conferir.')}
       </p>
-      <ul className="grid grid-cols-2 gap-2.5" aria-label="Bancos">
+      <ul className="grid grid-cols-2 gap-2.5" aria-label={t('Bancos')}>
         {BANK_GUIDES.map((b) => (
           <li key={b.id}>
             <button
@@ -262,7 +265,7 @@ function BankStep({ onChoose, onFile }) {
               >
                 {b.initials}
               </span>
-              <span className="truncate">{b.name}</span>
+              <span className="truncate">{t(b.name)}</span>
             </button>
           </li>
         ))}
@@ -271,7 +274,7 @@ function BankStep({ onChoose, onFile }) {
         onFile={onFile}
         className="flex items-center justify-center gap-2 min-h-12 rounded-[12px] border border-dashed border-white/20 text-[13.5px] text-text transition hover:border-lime/60"
       >
-        <Upload size={16} aria-hidden="true" /> Já tenho o arquivo
+        <Upload size={16} aria-hidden="true" /> {t('Já tenho o arquivo')}
       </FilePicker>
     </div>
   );
@@ -288,14 +291,14 @@ function GuideStep({ guide, mode, onMode, onBack, onFile }) {
         onClick={onBack}
         className="self-start -ml-2 -mt-2 inline-flex items-center gap-1 min-h-11 px-2 text-[13px] text-muted hover:text-text"
       >
-        <ChevronLeft size={16} aria-hidden="true" /> Trocar banco
+        <ChevronLeft size={16} aria-hidden="true" /> {t('Trocar banco')}
       </button>
 
       {both && (
-        <div className="grid grid-cols-2 gap-1 rounded-full bg-white/[0.05] p-1" role="group" aria-label="Onde baixar">
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-white/[0.05] p-1" role="group" aria-label={t('Onde baixar')}>
           {[
-            ['app', 'No app', Smartphone],
-            ['web', 'No computador', Monitor],
+            ['app', t('No app'), Smartphone],
+            ['web', t('No computador'), Monitor],
           ].map(([id, label, Icon]) => (
             <button
               key={id}
@@ -318,7 +321,7 @@ function GuideStep({ guide, mode, onMode, onBack, onFile }) {
         }`}
       >
         {guide.official ? <BadgeCheck size={13} aria-hidden="true" /> : <Info size={13} aria-hidden="true" />}
-        {guide.official ? 'Passos da página de ajuda do banco' : 'Passo geral: os nomes dos menus mudam'}
+        {guide.official ? t('Passos da página de ajuda do banco') : t('Passo geral: os nomes dos menus mudam')}
       </p>
 
       <ol className="flex flex-col gap-3">
@@ -330,18 +333,18 @@ function GuideStep({ guide, mode, onMode, onBack, onFile }) {
             >
               {i + 1}
             </span>
-            <span className="pt-1">{text}</span>
+            <span className="pt-1">{t(text)}</span>
           </li>
         ))}
       </ol>
 
-      {guide.note && <p className="text-[12.5px] text-muted leading-relaxed">{guide.note}</p>}
+      {guide.note && <p className="text-[12.5px] text-muted leading-relaxed">{t(guide.note)}</p>}
 
-      <ul className="flex flex-col gap-1.5 rounded-[12px] border border-panel-border p-3" aria-label="Qual formato escolher">
-        {FORMAT_TIPS.map((t) => (
-          <li key={t.format} className="text-[12px] text-muted leading-snug">
-            <span className={`font-mono mr-1.5 ${t.format === 'PDF' ? 'text-neg' : 'text-text'}`}>{t.format}</span>
-            {t.text}
+      <ul className="flex flex-col gap-1.5 rounded-[12px] border border-panel-border p-3" aria-label={t('Qual formato escolher')}>
+        {FORMAT_TIPS.map((tip) => (
+          <li key={tip.format} className="text-[12px] text-muted leading-snug">
+            <span className={`font-mono mr-1.5 ${tip.format === 'PDF' ? 'text-neg' : 'text-text'}`}>{tip.format}</span>
+            {t(tip.text)}
           </li>
         ))}
       </ul>
@@ -351,7 +354,7 @@ function GuideStep({ guide, mode, onMode, onBack, onFile }) {
           onFile={onFile}
           className="flex items-center justify-center gap-2 min-h-12 rounded-[12px] bg-lime text-bg text-[14px] font-semibold transition hover:opacity-90"
         >
-          <Upload size={16} aria-hidden="true" /> Já baixei, escolher o arquivo
+          <Upload size={16} aria-hidden="true" /> {t('Já baixei, escolher o arquivo')}
         </FilePicker>
       </div>
     </div>
@@ -387,12 +390,17 @@ function ReviewStep({
 }) {
   const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const bankName = parsed.bank ? BANK_NAMES[parsed.bank] : null;
-  const what = parsed.source === 'card' ? 'fatura do cartão' : 'extrato da conta';
+  const what = parsed.source === 'card' ? t('fatura do cartão') : t('extrato da conta');
+  const count = total === 1 ? t('{n} lançamento', { n: total }) : t('{n} lançamentos', { n: total });
+  const skipped =
+    parsed.skipped === 1
+      ? t('{n} linha de saldo ignorada', { n: parsed.skipped })
+      : t('{n} linhas de saldo ignoradas', { n: parsed.skipped });
 
   const filters = [
-    ['all', `Todos · ${total}`],
-    ['missing', `Sem categoria · ${missing}`],
-    ['repeated', `Repetidos · ${repeated}`],
+    ['all', t('Todos · {n}', { n: total })],
+    ['missing', t('Sem categoria · {n}', { n: missing })],
+    ['repeated', t('Repetidos · {n}', { n: repeated })],
   ];
 
   return (
@@ -400,19 +408,18 @@ function ReviewStep({
       <div className="flex items-start justify-between gap-3">
         <p className="text-[12.5px] text-muted leading-snug pt-0.5">
           {bankName ? `${bankName} · ` : ''}
-          {what} · {plural(total, 'lançamento', 'lançamentos')}
-          {parsed.skipped > 0 &&
-            ` · ${plural(parsed.skipped, 'linha de saldo ignorada', 'linhas de saldo ignoradas')}`}
+          {what} · {count}
+          {parsed.skipped > 0 && ` · ${skipped}`}
         </p>
         <FilePicker
           onFile={onFile}
           className="text-[12.5px] text-lime whitespace-nowrap min-h-11 -mt-3 inline-flex items-center rounded-full"
         >
-          Trocar arquivo
+          {t('Trocar arquivo')}
         </FilePicker>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar lista">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filtrar lista')}>
         {filters.map(([id, label]) => (
           <button
             key={id}
@@ -429,7 +436,7 @@ function ReviewStep({
       </div>
 
       {rows.length === 0 ? (
-        <p className="text-[13px] text-muted py-6 text-center">Nada nesse filtro.</p>
+        <p className="text-[13px] text-muted py-6 text-center">{t('Nada nesse filtro.')}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {rows.map((row) => {
@@ -444,7 +451,7 @@ function ReviewStep({
                 <button
                   type="button"
                   aria-pressed={row.selected}
-                  aria-label={`Importar ${row.description}`}
+                  aria-label={t('Importar {descricao}', { descricao: row.description })}
                   onClick={() => onToggle(row)}
                   className="grid place-items-center w-11 h-11 -m-1.5 flex-shrink-0 rounded-[10px] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/60"
                 >
@@ -478,7 +485,11 @@ function ReviewStep({
                       type="button"
                       onClick={() => onPick(row.id)}
                       data-pick={row.id}
-                      aria-label={`Categoria de ${row.description}: ${cat ? cat.name : 'nenhuma'}. Trocar`}
+                      aria-label={
+                        cat
+                          ? t('Categoria de {descricao}: {categoria}. Trocar', { descricao: row.description, categoria: cat.name })
+                          : t('Categoria de {descricao}: nenhuma. Trocar', { descricao: row.description })
+                      }
                       className={`min-h-9 inline-flex items-center gap-1.5 rounded-full border px-3 text-[12.5px] transition ${
                         cat
                           ? 'border-panel-border text-text hover:border-lime/50'
@@ -492,13 +503,13 @@ function ReviewStep({
                           <CategoryIcon name={cat.name} size={14} aria-hidden="true" /> {cat.name}
                         </>
                       ) : (
-                        'Escolher categoria'
+                        t('Escolher categoria')
                       )}
                     </button>
-                    {cat && row.suggested && <Tag>sugerida</Tag>}
-                    {row.duplicateKind === 'same' && <Tag tone="neg">já lançado</Tag>}
-                    {row.duplicateKind === 'similar' && <Tag tone="warn">parecido com um já lançado</Tag>}
-                    {row.cardPayment && <Tag>pagamento da fatura</Tag>}
+                    {cat && row.suggested && <Tag>{t('sugerida')}</Tag>}
+                    {row.duplicateKind === 'same' && <Tag tone="neg">{t('já lançado')}</Tag>}
+                    {row.duplicateKind === 'similar' && <Tag tone="warn">{t('parecido com um já lançado')}</Tag>}
+                    {row.cardPayment && <Tag>{t('pagamento da fatura')}</Tag>}
                   </div>
                 </div>
               </li>
@@ -514,13 +525,15 @@ function ReviewStep({
         className="self-start inline-flex items-center gap-2 min-h-11 text-[12.5px] text-muted hover:text-text"
       >
         <ArrowLeftRight size={15} aria-hidden="true" />
-        {inverted ? 'Desfazer a troca de entradas e saídas' : 'Entradas e saídas trocadas? Inverter'}
+        {inverted ? t('Desfazer a troca de entradas e saídas') : t('Entradas e saídas trocadas? Inverter')}
       </button>
 
       <div className="sticky bottom-0 -mx-5 md:-mx-6 px-5 md:px-6 pt-3 bg-[#111115] flex flex-col gap-2">
         {missing > 0 && (
           <p className="text-[12px] text-warn">
-            {plural(missing, 'marcado está', 'marcados estão')} sem categoria. Escolha uma ou desmarque.
+            {missing === 1
+              ? t('{n} marcado está sem categoria. Escolha uma ou desmarque.', { n: missing })
+              : t('{n} marcados estão sem categoria. Escolha uma ou desmarque.', { n: missing })}
           </p>
         )}
         <button
@@ -530,8 +543,10 @@ function ReviewStep({
           className="min-h-12 rounded-[12px] bg-lime text-bg text-[14px] font-semibold transition hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {isSubmitting
-            ? 'Importando…'
-            : `Importar ${payloadCount} ${payloadCount === 1 ? 'lançamento' : 'lançamentos'}`}
+            ? t('Importando…')
+            : payloadCount === 1
+              ? t('Importar {n} lançamento', { n: payloadCount })
+              : t('Importar {n} lançamentos', { n: payloadCount })}
         </button>
       </div>
     </div>
@@ -565,11 +580,11 @@ function CategoryPicker({ row, categories, onChoose, onBack }) {
         onClick={onBack}
         className="self-start -ml-2 -mt-2 inline-flex items-center gap-1 min-h-11 px-2 text-[13px] text-muted hover:text-text"
       >
-        <ChevronLeft size={16} aria-hidden="true" /> Voltar para a lista
+        <ChevronLeft size={16} aria-hidden="true" /> {t('Voltar para a lista')}
       </button>
       <p className="text-[13px] text-muted">
-        Categoria de <span className="text-text">{row.description}</span>
-        <span className="block text-[11.5px] mt-0.5">Vale também para os outros com o mesmo nome.</span>
+        {t('Categoria de')} <span className="text-text">{row.description}</span>
+        <span className="block text-[11.5px] mt-0.5">{t('Vale também para os outros com o mesmo nome.')}</span>
       </p>
       <ul className="grid grid-cols-2 gap-2">
         {categories.map((c) => (

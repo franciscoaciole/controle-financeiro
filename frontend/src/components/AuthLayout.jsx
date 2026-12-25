@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import LanguageSwitch from './LanguageSwitch';
+import { t } from '../i18n/idioma';
 
 function AuthLayout({ title, subtitle, children, footer }) {
   useEffect(() => {
@@ -7,7 +9,7 @@ function AuthLayout({ title, subtitle, children, footer }) {
   }, [title]);
 
   return (
-    <div className="min-h-dvh bg-bg text-text grid lg:grid-cols-2">
+    <div className="relative min-h-dvh bg-bg text-text grid lg:grid-cols-2">
       {/* Lado do formulário */}
       <div className="flex items-center justify-center px-6 py-10">
         <div className="w-full max-w-sm">
@@ -15,7 +17,7 @@ function AuthLayout({ title, subtitle, children, footer }) {
           <Link
             to="/"
             className="inline-flex items-center gap-2.5 mb-12 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-            aria-label="Finan+, voltar para a página inicial"
+            aria-label={t('Finan+, voltar para a página inicial')}
           >
             <img src="/logo.svg" alt="" className="w-9 h-9" />
             <span className="font-display text-[15px] font-semibold">Finan+</span>
@@ -32,7 +34,7 @@ function AuthLayout({ title, subtitle, children, footer }) {
           <div className="mt-8 text-center text-[12.5px] text-muted">{footer}</div>
           <p className="mt-4 text-center text-[12px] text-muted">
             <Link to="/privacidade" className="inline-flex min-h-11 items-center hover:text-text underline-offset-4 hover:underline">
-              Como cuidamos dos seus dados
+              {t('Como cuidamos dos seus dados')}
             </Link>
           </p>
         </div>
@@ -54,10 +56,14 @@ function AuthLayout({ title, subtitle, children, footer }) {
             Finan+
           </h2>
           <p className="text-muted text-[14px] mt-2 max-w-xs">
-            Suas receitas e despesas em um só lugar, de forma simples.
+            {t('Suas receitas e despesas em um só lugar, de forma simples.')}
           </p>
         </div>
       </div>
+
+      {/* Idioma no canto de cima: no celular fica à direita da marca, no
+          computador sobre o lado da marca, sem cobrir o formulário */}
+      <LanguageSwitch className="absolute top-3 right-3 z-20 lg:top-5 lg:right-5" />
     </div>
   );
 }

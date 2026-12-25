@@ -7,6 +7,7 @@ import { buildBudgetReport } from './budgets.js';
 import { buildBillsOverview, nextOccurrence, demoToday } from './bills.js';
 import { buildDigest } from './digest.js';
 import { handleProfileRequest } from './profile.js';
+import { t, locale } from '../../i18n/idioma.js';
 
 const MAX_IMPORT = 500;
 const MAX_AMOUNT = 99999999.99;
@@ -94,21 +95,21 @@ function summary(db) {
 function filterList(list, params = {}) {
   const { month, from, to, limit } = params;
   if (month !== undefined) {
-    if (!parseMonth(month)) return { error: 'Mês inválido. Use o formato AAAA-MM.' };
+    if (!parseMonth(month)) return { error: t('Mês inválido. Use o formato AAAA-MM.') };
     list = list.filter((t) => t.date.slice(0, 7) === month);
   }
   const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
   if (from !== undefined || to !== undefined) {
-    if (month !== undefined) return { error: 'Use mês ou intervalo, não os dois.' };
+    if (month !== undefined) return { error: t('Use mês ou intervalo, não os dois.') };
     if ((from !== undefined && !isDay(from)) || (to !== undefined && !isDay(to))) {
-      return { error: 'Data inválida. Use o formato AAAA-MM-DD.' };
+      return { error: t('Data inválida. Use o formato AAAA-MM-DD.') };
     }
     if (from !== undefined) list = list.filter((t) => t.date.slice(0, 10) >= from);
     if (to !== undefined) list = list.filter((t) => t.date.slice(0, 10) <= to);
   }
   if (limit !== undefined) {
     const n = Number(limit);
-    if (!Number.isInteger(n) || n < 1 || n > 200) return { error: 'O limite deve ser um número de 1 a 200.' };
+    if (!Number.isInteger(n) || n < 1 || n > 200) return { error: t('O limite deve ser um número de 1 a 200.') };
     list = list.slice(0, n);
   }
   return { list };
@@ -117,7 +118,7 @@ function filterList(list, params = {}) {
 function monthInsight(db, body, now) {
   const monthKey = body?.month ?? currentMonthKey(now);
   const range = parseMonth(monthKey);
-  if (!range) return { status: 400, data: { error: 'Mês inválido. Use o formato AAAA-MM.' } };
+  if (!range) return { status: 400, data: { error: t('Mês inválido. Use o formato AAAA-MM.') } };
 
   const rows = db.transactions
     .map((t) => ({ ...t, date: new Date(t.date), category: withCategory(db, t).category }))
@@ -125,7 +126,7 @@ function monthInsight(db, body, now) {
   const current = rows.filter((t) => t.date >= range.start);
   const previous = rows.filter((t) => t.date < range.start);
   if (current.length === 0) {
-    return { status: 422, data: { error: 'Não há transações nesse mês para resumir.' } };
+    return { status: 422, data: { error: t('Não há transações nesse mês para resumir.') } };
   }
 
   const stats = buildMonthStats(current, previous);
@@ -144,7 +145,7 @@ function monthInsight(db, body, now) {
 
 function budgetReport(db, monthKey, now) {
   const range = parseMonth(monthKey);
-  if (!range) return { status: 400, data: { error: 'Mês inválido. Use o formato AAAA-MM.' } };
+  if (!range) return { status: 400, data: { error: t('Mês inválido. Use o formato AAAA-MM.') } };
 
   const typeOf = (id) => db.categories.find((c) => c.id === id)?.type;
   const spent = {};
@@ -196,7 +197,7 @@ function digestPreview(db, now) {
 
   const key = (d) => d.toISOString().slice(0, 10);
   const { subject, text, greeting, sections } = buildDigest({
-    name: 'Visitante',
+    name: t('Visitante'),
     weekStart: key(start),
     weekEnd: key(new Date(today.getTime() - DAY_MS)),
     week,
@@ -225,29 +226,29 @@ function validateBill(db, body, partial) {
   const has = (key) => !partial || body[key] !== undefined;
   if (has('description')) {
     data.description = parseDescription(body.description);
-    if (!data.description) return { error: 'Informe uma descrição de até 100 caracteres.' };
+    if (!data.description) return { error: t('Informe uma descrição de até 100 caracteres.') };
   }
   if (has('amount')) {
     const amount = parseAmount(body.amount);
-    if (amount === null) return { error: 'O valor deve estar entre R$ 0,01 e R$ 99.999.999,99.' };
+    if (amount === null) return { error: t('O valor deve estar entre R$ 0,01 e R$ 99.999.999,99.') };
     data.amount = amount.toFixed(2);
   }
   if (has('dueDay')) {
     const day = Number(body.dueDay);
-    if (!Number.isInteger(day) || day < 1 || day > 31) return { error: 'O dia de vencimento deve ser de 1 a 31.' };
+    if (!Number.isInteger(day) || day < 1 || day > 31) return { error: t('O dia de vencimento deve ser de 1 a 31.') };
     data.dueDay = day;
   }
   if (has('categoryId')) {
     const category = db.categories.find((c) => c.id === body.categoryId);
-    if (!category) return { error: 'Categoria não encontrada.', status: 404 };
-    if (category.type !== 'EXPENSE') return { error: 'Conta fixa só pode usar categoria de despesa.' };
+    if (!category) return { error: t('Categoria não encontrada.'), status: 404 };
+    if (category.type !== 'EXPENSE') return { error: t('Conta fixa só pode usar categoria de despesa.') };
     data.categoryId = body.categoryId;
   }
   if (body.active !== undefined) {
-    if (typeof body.active !== 'boolean') return { error: 'O campo ativa deve ser verdadeiro ou falso.' };
+    if (typeof body.active !== 'boolean') return { error: t('O campo ativa deve ser verdadeiro ou falso.') };
     data.active = body.active;
   }
-  if (partial && Object.keys(data).length === 0) return { error: 'Nada para atualizar.' };
+  if (partial && Object.keys(data).length === 0) return { error: t('Nada para atualizar.') };
   return { data };
 }
 
@@ -259,23 +260,23 @@ function validateTransaction(db, body, partial) {
   const data = {};
   if (!partial || body.description !== undefined) {
     data.description = parseDescription(body.description);
-    if (!data.description) return { error: 'Informe uma descrição de até 100 caracteres.' };
+    if (!data.description) return { error: t('Informe uma descrição de até 100 caracteres.') };
   }
   if (!partial || body.amount !== undefined) {
     const amount = parseAmount(body.amount);
-    if (amount === null) return { error: 'O valor deve estar entre R$ 0,01 e R$ 99.999.999,99.' };
+    if (amount === null) return { error: t('O valor deve estar entre R$ 0,01 e R$ 99.999.999,99.') };
     data.amount = amount.toFixed(2);
   }
   if (!partial || body.date !== undefined) {
     data.date = parseDate(body.date);
-    if (!data.date) return { error: 'Data inválida.' };
+    if (!data.date) return { error: t('Data inválida.') };
   }
   if (!partial || body.categoryId !== undefined) {
     if (typeof body.categoryId !== 'string' || !body.categoryId) {
-      return { error: 'Categoria é obrigatória.' };
+      return { error: t('Categoria é obrigatória.') };
     }
     if (!db.categories.some((c) => c.id === body.categoryId)) {
-      return { error: 'Categoria não encontrada.', status: 404 };
+      return { error: t('Categoria não encontrada.'), status: 404 };
     }
     data.categoryId = body.categoryId;
   }
@@ -322,13 +323,13 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
   if (path === '/transactions/import' && method === 'POST') {
     const list = body.transactions;
     if (!Array.isArray(list) || list.length === 0) {
-      return fail(400, 'Envie ao menos uma transação para importar.', db);
+      return fail(400, t('Envie ao menos uma transação para importar.'), db);
     }
-    if (list.length > MAX_IMPORT) return fail(400, `Máximo de ${MAX_IMPORT} transações por importação.`, db);
+    if (list.length > MAX_IMPORT) return fail(400, t('Máximo de {n} transações por importação.', { n: MAX_IMPORT }), db);
     const created = [];
     for (let i = 0; i < list.length; i += 1) {
       const parsed = validateTransaction(db, list[i] || {}, false);
-      if (parsed.error) return fail(parsed.status || 400, `Linha ${i + 1}: ${parsed.error}`, dbIn || db);
+      if (parsed.error) return fail(parsed.status || 400, t('Linha {n}: {erro}', { n: i + 1, erro: parsed.error }), dbIn || db);
       let id;
       [id, db] = nextId(db, 'tx');
       created.push({ id, ...parsed.data, createdAt: stamp, userId: 'demo' });
@@ -341,7 +342,7 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
   if (txMatch) {
     const id = decodeURIComponent(txMatch[1]);
     const current = db.transactions.find((t) => t.id === id);
-    if (!current) return fail(404, 'Transação não encontrada.', db);
+    if (!current) return fail(404, t('Transação não encontrada.'), db);
     if (method === 'DELETE') {
       return ok(204, '', {
         ...db,
@@ -361,14 +362,14 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
 
   // ---- Categorias ----
   if (path === '/categories' && method === 'GET') {
-    const list = [...db.categories].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    const list = [...db.categories].sort((a, b) => a.name.localeCompare(b.name, locale()));
     return ok(200, list, db);
   }
   if (path === '/categories' && method === 'POST') {
     const name = parseName(body.name);
-    if (!name) return fail(400, 'Informe um nome de até 40 caracteres.', db);
-    if (!VALID_TYPES.includes(body.type)) return fail(400, 'O tipo deve ser INCOME ou EXPENSE.', db);
-    if (db.categories.length >= 50) return fail(409, 'Limite de 50 categorias por conta atingido.', db);
+    if (!name) return fail(400, t('Informe um nome de até 40 caracteres.'), db);
+    if (!VALID_TYPES.includes(body.type)) return fail(400, t('O tipo deve ser INCOME ou EXPENSE.'), db);
+    if (db.categories.length >= 50) return fail(409, t('Limite de 50 categorias por conta atingido.'), db);
     let id;
     [id, db] = nextId(db, 'cat');
     const category = { id, name, type: body.type, createdAt: stamp, userId: 'demo' };
@@ -380,19 +381,19 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
   if (catMatch) {
     const id = decodeURIComponent(catMatch[1]);
     const current = db.categories.find((c) => c.id === id);
-    if (!current) return fail(404, 'Categoria não encontrada.', db);
+    if (!current) return fail(404, t('Categoria não encontrada.'), db);
     if (method === 'DELETE') {
       if ((db.bills || []).some((b) => b.categoryId === id)) {
         return fail(
           409,
-          'Esta categoria é usada por uma conta fixa. Mude a categoria da conta antes de apagá-la.',
+          t('Esta categoria é usada por uma conta fixa. Mude a categoria da conta antes de apagá-la.'),
           db,
         );
       }
       if (db.transactions.some((t) => t.categoryId === id)) {
         return fail(
           409,
-          'Esta categoria tem transações. Mude ou exclua essas transações antes de apagá-la.',
+          t('Esta categoria tem transações. Mude ou exclua essas transações antes de apagá-la.'),
           db,
         );
       }
@@ -406,10 +407,10 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
       const data = {};
       if (body.name !== undefined) {
         data.name = parseName(body.name);
-        if (!data.name) return fail(400, 'Informe um nome de até 40 caracteres.', db);
+        if (!data.name) return fail(400, t('Informe um nome de até 40 caracteres.'), db);
       }
       if (body.type !== undefined) {
-        if (!VALID_TYPES.includes(body.type)) return fail(400, 'O tipo deve ser INCOME ou EXPENSE.', db);
+        if (!VALID_TYPES.includes(body.type)) return fail(400, t('O tipo deve ser INCOME ou EXPENSE.'), db);
         data.type = body.type;
       }
       const updated = { ...current, ...data };
@@ -430,16 +431,16 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
     const budgets = db.budgets || [];
     if (method === 'PUT') {
       const amount = parseAmount(body.amount);
-      if (amount === null) return fail(400, 'O limite deve estar entre R$ 0,01 e R$ 99.999.999,99.', db);
+      if (amount === null) return fail(400, t('O limite deve estar entre R$ 0,01 e R$ 99.999.999,99.'), db);
       const category = db.categories.find((c) => c.id === categoryId);
-      if (!category) return fail(404, 'Categoria não encontrada.', db);
-      if (category.type !== 'EXPENSE') return fail(400, 'O orçamento vale só para categorias de despesa.', db);
+      if (!category) return fail(404, t('Categoria não encontrada.'), db);
+      if (category.type !== 'EXPENSE') return fail(400, t('O orçamento vale só para categorias de despesa.'), db);
       const budget = { categoryId, amount: amount.toFixed(2), userId: 'demo' };
       db = { ...db, budgets: [...budgets.filter((b) => b.categoryId !== categoryId), budget] };
       return ok(200, budget, db);
     }
     if (method === 'DELETE') {
-      if (!budgets.some((b) => b.categoryId === categoryId)) return fail(404, 'Orçamento não encontrado.', db);
+      if (!budgets.some((b) => b.categoryId === categoryId)) return fail(404, t('Orçamento não encontrado.'), db);
       return ok(204, '', { ...db, budgets: budgets.filter((b) => b.categoryId !== categoryId) });
     }
   }
@@ -450,7 +451,7 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
   if (path === '/bills' && method === 'POST') {
     const parsed = validateBill(db, body, false);
     if (parsed.error) return fail(parsed.status || 400, parsed.error, db);
-    if ((db.bills || []).length >= MAX_BILLS) return fail(409, 'Limite de contas fixas atingido.', db);
+    if ((db.bills || []).length >= MAX_BILLS) return fail(409, t('Limite de contas fixas atingido.'), db);
     let id;
     [id, db] = nextId(db, 'bill');
     const bill = { id, ...parsed.data, active: true, createdAt: stamp, userId: 'demo' };
@@ -462,7 +463,7 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
   if (payMatch) {
     const id = decodeURIComponent(payMatch[1]);
     const bill = (db.bills || []).find((b) => b.id === id);
-    if (!bill) return fail(404, 'Conta fixa não encontrada.', db);
+    if (!bill) return fail(404, t('Conta fixa não encontrada.'), db);
     const payments = db.billPayments || [];
 
     if (method === 'POST' && !payMatch[2]) {
@@ -470,14 +471,14 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
       const month =
         body.month ??
         nextOccurrence(bill, new Set(payments.filter((p) => p.billId === id).map((p) => p.month)), today).month;
-      if (!MONTH_RE.test(month)) return fail(400, 'Mês inválido. Use o formato AAAA-MM.', db);
+      if (!MONTH_RE.test(month)) return fail(400, t('Mês inválido. Use o formato AAAA-MM.'), db);
       if (payments.some((p) => p.billId === id && p.month === month)) {
-        return fail(409, 'Essa conta já está paga nesse mês.', db);
+        return fail(409, t('Essa conta já está paga nesse mês.'), db);
       }
       const amount = body.amount === undefined ? Number(bill.amount) : parseAmount(body.amount);
-      if (amount === null) return fail(400, 'O valor deve estar entre R$ 0,01 e R$ 99.999.999,99.', db);
+      if (amount === null) return fail(400, t('O valor deve estar entre R$ 0,01 e R$ 99.999.999,99.'), db);
       const date = body.date === undefined ? today.toISOString() : parseDate(body.date);
-      if (!date) return fail(400, 'Data inválida.', db);
+      if (!date) return fail(400, t('Data inválida.'), db);
 
       let txId;
       let payId;
@@ -500,7 +501,7 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
     if (method === 'DELETE' && payMatch[2]) {
       const month = decodeURIComponent(payMatch[2]);
       const payment = payments.find((p) => p.billId === id && p.month === month);
-      if (!payment) return fail(404, 'Pagamento não encontrado.', db);
+      if (!payment) return fail(404, t('Pagamento não encontrado.'), db);
       return ok(204, '', {
         ...db,
         transactions: db.transactions.filter((t) => t.id !== payment.transactionId),
@@ -513,7 +514,7 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
   if (billMatch) {
     const id = decodeURIComponent(billMatch[1]);
     const current = (db.bills || []).find((b) => b.id === id);
-    if (!current) return fail(404, 'Conta fixa não encontrada.', db);
+    if (!current) return fail(404, t('Conta fixa não encontrada.'), db);
     if (method === 'PUT') {
       const parsed = validateBill(db, body, true);
       if (parsed.error) return fail(parsed.status || 400, parsed.error, db);
@@ -537,7 +538,7 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
   }
   if (path === '/digest/settings' && method === 'PUT') {
     if (typeof body.weeklyDigest !== 'boolean') {
-      return fail(400, 'O campo weeklyDigest deve ser verdadeiro ou falso.', db);
+      return fail(400, t('O campo weeklyDigest deve ser verdadeiro ou falso.'), db);
     }
     db = { ...db, weeklyDigest: body.weeklyDigest };
     return ok(200, { email: 'visitante@demo.finan', weeklyDigest: body.weeklyDigest, sending: false }, db);
@@ -569,5 +570,5 @@ export function handleDemoRequest(dbIn, request, now = new Date()) {
   const profileResult = handleProfileRequest(db, { method, path, body, params: request.params }, now);
   if (profileResult) return profileResult;
 
-  return fail(404, 'Rota não disponível na demonstração.', db);
+  return fail(404, t('Rota não disponível na demonstração.'), db);
 }

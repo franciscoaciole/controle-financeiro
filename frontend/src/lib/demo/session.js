@@ -1,12 +1,17 @@
 // Modo demonstração: a conta "Visitante" vive só nesta aba do navegador.
 // Nada vai para o servidor: os dados ficam no sessionStorage e somem ao fechar a aba.
 
+import { t } from '../../i18n/idioma.js';
+
 const FLAG_KEY = 'finan-demo';
 export const DB_KEY = 'finan-demo-db';
 
 export const DEMO_USER = Object.freeze({
   id: 'demo',
-  name: 'Visitante',
+  // Nome no idioma da hora em que a tela lê
+  get name() {
+    return t('Visitante');
+  },
   email: 'demo@finan.plus',
   demo: true,
 });

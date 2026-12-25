@@ -5,7 +5,10 @@ import { buildDemoData } from '../../lib/demo/seed';
 import { formatCurrency } from '../../lib/format';
 import { formatISODate } from '../../lib/dates';
 import { prefersReducedMotion } from './useReveal';
+import { t, locale } from '../../i18n/idioma';
 
+// As frases ficam em português em todo idioma: são a entrada do leitor de frases,
+// que entende português (igual à voz do app, que escuta em pt-BR).
 const EXAMPLES = ['gastei 87,50 no mercado', 'uber 23 ontem', 'farmácia 32,90 dia 3', 'netflix 44,90', 'gasolina 150'];
 
 // Número que "corre" até o valor novo (some com a preferência de pouca animação)
@@ -24,12 +27,12 @@ function useAnimatedNumber(target) {
     const start = performance.now();
     let frame;
     function step(now) {
-      const t = Math.min((now - start) / 700, 1);
-      const eased = 1 - Math.pow(1 - t, 3);
+      const progress = Math.min((now - start) / 700, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
       const current = from + (target - from) * eased;
       setValue(current);
       fromRef.current = current;
-      if (t < 1) frame = requestAnimationFrame(step);
+      if (progress < 1) frame = requestAnimationFrame(step);
     }
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
@@ -75,7 +78,19 @@ function useTypewriter(active) {
   return text;
 }
 
-const monthName = (d) => d.toLocaleDateString('pt-BR', { month: 'long' });
+const monthName = (d) => d.toLocaleDateString(locale(), { month: 'long' });
+
+// Põe um elemento no lugar de {nome} dentro de um texto já traduzido
+function withSlot(text, slot, node) {
+  const [before, after = ''] = text.split(`{${slot}}`);
+  return (
+    <>
+      {before}
+      {node}
+      {after}
+    </>
+  );
+}
 
 // O momento-assinatura da página: a pessoa toca numa frase como se falasse
 // no microfone, vê o Finan+ separar valor, data e categoria e o saldo se mexer.
@@ -88,8 +103,8 @@ function LiveEntry() {
 
   const [entries, setEntries] = useState(() =>
     seed.transactions
-      .filter((t) => t.date.startsWith(monthPrefix))
-      .map((t) => ({ ...t, amount: Number(t.amount) })),
+      .filter((item) => item.date.startsWith(monthPrefix))
+      .map((item) => ({ ...item, amount: Number(item.amount) })),
   );
   const [spoken, setSpoken] = useState(null);
   const [lastId, setLastId] = useState(null);
@@ -108,12 +123,12 @@ function LiveEntry() {
   const totals = useMemo(() => {
     let income = 0;
     const expense = {};
-    for (const t of entries) {
-      const cat = byId[t.categoryId];
-      if (cat?.type === 'INCOME') income += t.amount;
+    for (const item of entries) {
+      const cat = byId[item.categoryId];
+      if (cat?.type === 'INCOME') income += item.amount;
       else {
-        const name = cat?.name || 'Outros';
-        expense[name] = (expense[name] || 0) + t.amount;
+        const name = cat?.name || t('Outros');
+        expense[name] = (expense[name] || 0) + item.amount;
       }
     }
     const spent = Object.values(expense).reduce((a, b) => a + b, 0);
@@ -125,15 +140,15 @@ function LiveEntry() {
 
   const balance = useAnimatedNumber(totals.balance);
   const maxBar = totals.bars[0]?.[1] || 1;
-  const lastEntry = entries.find((t) => t.id === lastId);
-  const lastCategory = lastEntry ? byId[lastEntry.categoryId]?.name || 'Outros' : null;
+  const lastEntry = entries.find((item) => item.id === lastId);
+  const lastCategory = lastEntry ? byId[lastEntry.categoryId]?.name || t('Outros') : null;
   const lastIsIncome = lastEntry ? byId[lastEntry.categoryId]?.type === 'INCOME' : false;
   const topExpense = totals.bars[0]?.[0];
 
   function add(text) {
     const result = parseQuickEntry(text, categories, now);
     if (!result.ok) {
-      const text = result.message || 'Tente algo como "gastei 87,50 no mercado".';
+      const text = result.message || t('Tente algo como "gastei 87,50 no mercado".');
       setError(text);
       setMessage(text);
       return;
@@ -146,7 +161,11 @@ function LiveEntry() {
     setLastId(id);
     const category = byId[entry.categoryId]?.name;
     setMessage(
-      `${entry.description}: ${formatCurrency(entry.amount)} em ${category || 'Outros'}. Resultado atualizado.`,
+      t('{descricao}: {valor} em {categoria}. Resultado atualizado.', {
+        descricao: entry.description,
+        valor: formatCurrency(entry.amount),
+        categoria: category || t('Outros'),
+      }),
     );
   }
 
@@ -169,7 +188,7 @@ function LiveEntry() {
       <div className="relative rounded-[22px] border border-white/10 bg-[#0e0e13]/85 backdrop-blur-2xl shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] overflow-hidden">
         <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-white/[0.06]">
           <span className="font-mono text-[10.5px] tracking-[0.14em] uppercase text-muted">
-            O que você diria no microfone
+            {t('O que você diria no microfone')}
           </span>
           <span className="flex gap-1.5" aria-hidden="true">
             <span className="w-2 h-2 rounded-full bg-white/10" />
@@ -204,8 +223,8 @@ function LiveEntry() {
             </p>
           </div>
 
-          <p className="mt-3 text-[11px] text-muted">Toque numa frase, como se falasse:</p>
-          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Frases de exemplo para lançar">
+          <p className="mt-3 text-[11px] text-muted">{t('Toque numa frase, como se falasse:')}</p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t('Frases de exemplo para lançar')}>
             {EXAMPLES.slice(0, 4).map((ex) => (
               <button
                 key={ex}
@@ -228,7 +247,7 @@ function LiveEntry() {
               <span className="px-2 py-1 rounded-md bg-neg/10 text-neg">{formatCurrency(preview.amount)}</span>
               <span className="px-2 py-1 rounded-md bg-white/[0.05] text-muted">{formatISODate(preview.date)}</span>
               <span className="px-2 py-1 rounded-md bg-lime/10 text-lime">
-                {byId[preview.categoryId]?.name || 'sem categoria'}
+                {byId[preview.categoryId]?.name || t('sem categoria')}
               </span>
             </div>
           ) : null}
@@ -237,7 +256,7 @@ function LiveEntry() {
         {/* Saldo e categorias se mexendo */}
         <div className="px-5 pt-3 pb-5">
           <p className="text-[11px] text-muted">
-            Resultado de {monthName(now)} até agora
+            {t('Resultado de {mes} até agora', { mes: monthName(now) })}
           </p>
           <p className="num text-[34px] font-semibold tracking-tight leading-tight">
             {formatCurrency(balance)}
@@ -282,11 +301,11 @@ function LiveEntry() {
       {/* Cartão de vidro flutuante: o resumo por IA */}
       <div className="float-slow hidden sm:block relative ml-auto mt-5 sm:mr-[-1.5rem] lg:mr-[-4rem] w-[230px] rounded-[16px] border border-white/10 bg-white/[0.06] backdrop-blur-xl p-3.5 shadow-2xl">
         <p className="flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.14em] uppercase text-lime">
-          <Sparkles size={11} aria-hidden="true" /> Resumo do mês · IA
+          <Sparkles size={11} aria-hidden="true" /> {t('Resumo do mês · IA')}
         </p>
         <p className="mt-1.5 text-[11.5px] leading-snug text-text/85">
-          O maior gasto até agora é <span className="text-text">{topExpense}</span>. E cada valor que a IA cita é
-          conferido antes de aparecer.
+          {withSlot(t('O maior gasto até agora é {categoria}.'), 'categoria', <span className="text-text">{topExpense}</span>)}{' '}
+          {t('E cada valor que a IA cita é conferido antes de aparecer.')}
         </p>
       </div>
     </div>

@@ -1,9 +1,10 @@
 import { CategoryIcon } from '../../lib/categoryIcons';
 import { tap } from '../../lib/tapInputs';
+import { t } from '../../i18n/idioma';
 
 // Grade de categorias com ícone: um toque escolhe. Alvos de 84px de altura,
 // três por linha, para o polegar acertar sem mirar.
-function ChoiceGrid({ items, value, onChange, label = 'Categoria', disabled = false, empty = 'Nada para escolher.' }) {
+function ChoiceGrid({ items, value, onChange, label = t('Categoria'), disabled = false, empty = t('Nada para escolher.') }) {
   if (items.length === 0) {
     return <p className="text-[13px] text-muted py-4 text-center">{empty}</p>;
   }

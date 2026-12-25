@@ -11,6 +11,7 @@ import { suggestCategory } from '../lib/categorySuggestion';
 import { formatCurrency } from '../lib/format';
 import { amountFromText, textFromAmount } from '../lib/quickAdd';
 import { billPresets } from '../lib/tapInputs';
+import { t } from '../i18n/idioma';
 
 // Cadastro e edição de conta fixa (aluguel, internet, assinatura)
 function BillModal({ isOpen, ...props }) {
@@ -27,7 +28,7 @@ function BillForm({ bill, bills = [], categories, onClose, onSave, onDelete }) {
   const [amountText, setAmountText] = useState(bill ? textFromAmount(bill.amount) : '');
   const [dueDay, setDueDay] = useState(bill?.dueDay ?? null);
   const [categoryId, setCategoryId] = useState(
-    bill?.category?.id ?? expenseCategories.find((c) => c.name === 'Moradia')?.id ?? expenseCategories[0]?.id ?? '',
+    bill?.category?.id ?? expenseCategories.find((c) => c.name === 'Moradia' || c.name === t('Moradia'))?.id ?? expenseCategories[0]?.id ?? '',
   );
   const [categoryTouched, setCategoryTouched] = useState(Boolean(bill));
   const [active, setActive] = useState(bill?.active ?? true);
@@ -39,13 +40,13 @@ function BillForm({ bill, bills = [], categories, onClose, onSave, onDelete }) {
   const presets = billPresets(bills.filter((b) => b.id !== bill?.id));
   const ready = Boolean(description.trim()) && amount > 0 && Boolean(dueDay) && Boolean(category);
   const missing = !description.trim()
-    ? 'Falta o nome'
+    ? t('Falta o nome')
     : !(amount > 0)
-      ? 'Falta o valor'
+      ? t('Falta o valor')
       : !dueDay
-        ? 'Falta o dia'
+        ? t('Falta o dia')
         : !category
-          ? 'Falta a categoria'
+          ? t('Falta a categoria')
           : '';
 
   function toggle(row) {
@@ -94,7 +95,7 @@ function BillForm({ bill, bills = [], categories, onClose, onSave, onDelete }) {
 
   return (
     <Modal
-      title={bill ? 'Editar conta fixa' : 'Nova conta fixa'}
+      title={bill ? t('Editar conta fixa') : t('Nova conta fixa')}
       onClose={onClose}
       variant="sheet"
       className="max-w-md px-5 pt-5 sm:p-6"
@@ -103,26 +104,26 @@ function BillForm({ bill, bills = [], categories, onClose, onSave, onDelete }) {
       <form onSubmit={handleSubmit}>
         <div className="border-t border-panel-border">
           <EditRow
-            label="Conta"
+            label={t('Conta fixa')}
             value={description}
-            placeholder="Escolher"
+            placeholder={t('Escolher')}
             missing
             open={open === 'description'}
             onToggle={() => toggle('description')}
           >
             <SpokenText
-              label="Nome da conta"
+              label={t('Nome da conta')}
               value={description}
               onChange={changeDescription}
               suggestions={presets}
-              speakHint="Fale o nome, como “Faculdade”"
+              speakHint={t('Fale o nome, como “Faculdade”')}
             />
           </EditRow>
 
           <EditRow
-            label="Valor"
+            label={t('Valor')}
             value={amount > 0 ? formatCurrency(amount) : ''}
-            placeholder="Tocar para pôr"
+            placeholder={t('Tocar para pôr')}
             missing
             open={open === 'amount'}
             onToggle={() => toggle('amount')}
@@ -139,9 +140,9 @@ function BillForm({ bill, bills = [], categories, onClose, onSave, onDelete }) {
           </EditRow>
 
           <EditRow
-            label="Vence todo dia"
+            label={t('Vence todo dia')}
             value={dueDay ? String(dueDay) : ''}
-            placeholder="Escolher"
+            placeholder={t('Escolher')}
             missing
             open={open === 'day'}
             onToggle={() => toggle('day')}
@@ -156,14 +157,14 @@ function BillForm({ bill, bills = [], categories, onClose, onSave, onDelete }) {
           </EditRow>
 
           <EditRow
-            label="Categoria"
+            label={t('Categoria')}
             value={category?.name}
-            placeholder="Escolher"
+            placeholder={t('Escolher')}
             missing
             open={open === 'category'}
             onToggle={() => toggle('category')}
           >
-            <p className="text-[11.5px] text-muted mb-3">Ao marcar como paga, a despesa entra nesta categoria.</p>
+            <p className="text-[11.5px] text-muted mb-3">{t('Ao marcar como paga, a despesa entra nesta categoria.')}</p>
             <ChoiceGrid
               items={expenseCategories}
               value={categoryId}
@@ -172,7 +173,7 @@ function BillForm({ bill, bills = [], categories, onClose, onSave, onDelete }) {
                 setCategoryTouched(true);
                 setOpen(null);
               }}
-              empty="Crie uma categoria de despesa primeiro."
+              empty={t('Crie uma categoria de despesa primeiro.')}
             />
           </EditRow>
 
@@ -181,8 +182,8 @@ function BillForm({ bill, bills = [], categories, onClose, onSave, onDelete }) {
               <Switch
                 checked={active}
                 onChange={setActive}
-                label="Avisar sobre o vencimento"
-                hint="Desligue para pausar a conta sem apagar."
+                label={t('Avisar sobre o vencimento')}
+                hint={t('Desligue para pausar a conta sem apagar.')}
               />
             </div>
           )}
@@ -196,7 +197,7 @@ function BillForm({ bill, bills = [], categories, onClose, onSave, onDelete }) {
               onClick={() => run(() => onDelete(bill))}
               className="h-14 px-5 rounded-[14px] border border-panel-border text-[13px] font-medium text-muted hover:text-neg transition disabled:opacity-50"
             >
-              Apagar
+              {t('Apagar')}
             </button>
           )}
           <button
@@ -205,7 +206,7 @@ function BillForm({ bill, bills = [], categories, onClose, onSave, onDelete }) {
             className="h-14 flex-1 rounded-[14px] bg-lime text-bg text-[14px] font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-40"
           >
             <Check size={18} aria-hidden="true" />
-            {isSubmitting ? 'Salvando…' : ready ? 'Salvar conta' : missing}
+            {isSubmitting ? t('Salvando…') : ready ? t('Salvar conta') : missing}
           </button>
         </div>
       </form>

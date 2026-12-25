@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import { House, Receipt, ChartColumn, Ellipsis, Plus, LogOut, Eye, EyeOff, Keyboard, FlaskConical, ArrowLeft } from 'lucide-react';
+import { House, Receipt, ChartColumn, Ellipsis, Plus, LogOut, Eye, EyeOff, Keyboard, FlaskConical, ArrowLeft, Languages } from 'lucide-react';
 import { toggleHidden } from '../lib/privacy';
 import { shortcutFor } from '../lib/shortcuts';
 import { useHideValues } from '../hooks/useHideValues';
@@ -17,11 +17,13 @@ import { takeSharedReceipt, canAutoSaveShared, cleanSharedText, sharedTextFromUr
 import { shortcutKeyFromUrl, isStandalone } from '../lib/shortcutKey';
 import { checkShortcutKey } from '../services/account';
 import { showToast, getErrorMessage } from '../lib/toast';
+import { t } from '../i18n/idioma';
+import LanguageSwitch from './LanguageSwitch';
 
 // Botão do olho: esconde ou mostra todos os valores em reais
 function PrivacyButton({ className = '', showLabel = false }) {
   const hidden = useHideValues();
-  const label = hidden ? 'Mostrar valores' : 'Esconder valores';
+  const label = hidden ? t('Mostrar valores') : t('Esconder valores');
   const Icon = hidden ? EyeOff : Eye;
   return (
     <button
@@ -64,10 +66,10 @@ function Layout({ children }) {
 
   // Quatro destinos e o + no meio: o registro fica a um toque de qualquer tela
   const navItems = [
-    { to: '/dashboard', label: 'Hoje', icon: House },
-    { to: '/transactions', label: 'Extrato', icon: Receipt },
-    { to: '/month', label: 'Mês', icon: ChartColumn },
-    { to: '/more', label: 'Mais', icon: Ellipsis, also: ['/categories', '/perfil'] },
+    { to: '/dashboard', label: t('Hoje'), icon: House },
+    { to: '/transactions', label: t('Extrato'), icon: Receipt },
+    { to: '/month', label: t('Mês'), icon: ChartColumn },
+    { to: '/more', label: t('Mais'), icon: Ellipsis, also: ['/categories', '/perfil'] },
   ];
   const isActiveItem = (item) => location.pathname === item.to || item.also?.includes(location.pathname);
 
@@ -81,7 +83,7 @@ function Layout({ children }) {
           const [categories, transactions] = await Promise.all([getCategories(), getTransactions({ limit: 200 })]);
           setQuickAdd({ id: Date.now(), type, voice, receipt, categories, transactions });
         } catch (error) {
-          showToast(getErrorMessage(error, 'Não foi possível abrir o registro.'));
+          showToast(getErrorMessage(error, t('Não foi possível abrir o registro.')));
         }
       }),
     []
@@ -177,7 +179,7 @@ function Layout({ children }) {
 
   // Título da aba por página: ajuda no histórico, nas abas e em leitores de tela
   const pageLabel =
-    location.pathname === '/categories' ? 'Categorias' : location.pathname === '/perfil' ? 'Perfil' : navItems.find(isActiveItem)?.label;
+    location.pathname === '/categories' ? t('Categorias') : location.pathname === '/perfil' ? t('Perfil') : navItems.find(isActiveItem)?.label;
   useEffect(() => {
     document.title = pageLabel ? `${pageLabel} · Finan+` : 'Finan+';
   }, [pageLabel]);
@@ -208,7 +210,7 @@ function Layout({ children }) {
         <Link
           to={isDemo ? '/' : '/dashboard'}
           onClick={leaveDemoFromBrand}
-          aria-label={isDemo ? 'Voltar ao site do Finan+' : 'Finan+, ir para Hoje'}
+          aria-label={isDemo ? t('Voltar ao site do Finan+') : t('Finan+, ir para Hoje')}
           className="flex items-center gap-[9px] px-2 mb-8 self-start rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
           <img src="/logo.svg" alt="" className="w-9 h-9 flex-shrink-0" />
@@ -221,11 +223,11 @@ function Layout({ children }) {
         <button
           type="button"
           onClick={() => openQuickAdd()}
-          title="Registrar (N)"
+          title={`${t('Registrar')} (N)`}
           className="mb-5 h-11 rounded-[12px] bg-lime text-bg text-[13.5px] font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
           <Plus size={17} aria-hidden="true" />
-          Registrar
+          {t('Registrar')}
         </button>
 
         {/* Navegação */}
@@ -260,12 +262,20 @@ function Layout({ children }) {
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
-              title="Atalhos do teclado (?)"
+              title={`${t('Atalhos do teclado')} (?)`}
               className="flex items-center gap-2 px-[10px] py-2 rounded-lg text-[12.5px] text-muted hover:text-text transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             >
               <Keyboard size={14} />
-              Atalhos do teclado
+              {t('Atalhos do teclado')}
             </button>
+            {/* Idioma: a sigla abre a lista para cima, sem sair da tela */}
+            <div className="flex items-center justify-between pl-[10px]">
+              <span className="flex items-center gap-2 text-[12.5px] text-muted">
+                <Languages size={14} aria-hidden="true" />
+                {t('Idioma')}
+              </span>
+              <LanguageSwitch up />
+            </div>
           </div>
           <Link
             to="/perfil"
@@ -274,7 +284,7 @@ function Layout({ children }) {
             <Avatar name={shownName} version={profile?.avatarUpdatedAt} size={32} />
             <div className="min-w-0">
               <p className="text-xs font-semibold truncate">{shownName}</p>
-              <p className="text-[10.5px] text-muted">{isDemo ? 'Demonstração' : 'Seu perfil'}</p>
+              <p className="text-[10.5px] text-muted">{isDemo ? t('Demonstração') : t('Seu perfil')}</p>
             </div>
           </Link>
           <button
@@ -282,7 +292,7 @@ function Layout({ children }) {
             className="flex items-center gap-2 px-[10px] py-2 rounded-lg text-[12.5px] text-muted hover:text-neg transition"
           >
             <LogOut size={14} />
-            {isDemo ? 'Sair da demonstração' : 'Sair'}
+            {isDemo ? t('Sair da demonstração') : t('Sair')}
           </button>
         </div>
       </aside>
@@ -298,7 +308,7 @@ function Layout({ children }) {
           <Link
             to={isDemo ? '/' : '/dashboard'}
             onClick={leaveDemoFromBrand}
-            aria-label={isDemo ? 'Voltar ao site do Finan+' : 'Finan+, ir para Hoje'}
+            aria-label={isDemo ? t('Voltar ao site do Finan+') : t('Finan+, ir para Hoje')}
             className="flex items-center gap-[9px] min-h-11 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
           >
             <img src="/logo.svg" alt="" className="w-8 h-8" />
@@ -307,17 +317,18 @@ function Layout({ children }) {
             </span>
             {isDemo && (
               <span className="rounded-full border border-lime/40 px-2 py-0.5 text-[10.5px] font-semibold text-lime">
-                Demo
+                {t('Demo')}
               </span>
             )}
           </Link>
 
           {/* Sair mora na aba Mais: aqui ficaria a um toque de distância, no canto */}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
+            <LanguageSwitch />
             <PrivacyButton className="w-11 h-11 justify-center" />
             <Link
               to="/perfil"
-              aria-label="Seu perfil"
+              aria-label={t('Seu perfil')}
               className="w-11 h-11 flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             >
               <Avatar name={shownName} version={profile?.avatarUpdatedAt} size={32} />
@@ -329,7 +340,7 @@ function Layout({ children }) {
           {isDemo && (
             <div
               role="region"
-              aria-label="Modo demonstração"
+              aria-label={t('Modo demonstração')}
               className="flex items-center gap-2 px-3 md:px-10 py-1.5 border-b border-panel-border bg-[#0d0f08]/95 backdrop-blur-xl text-[12.5px]"
             >
               <button
@@ -338,18 +349,18 @@ function Layout({ children }) {
                 className="min-h-11 inline-flex items-center gap-1.5 px-2 -ml-1 rounded-lg text-text font-medium hover:text-lime transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/60"
               >
                 <ArrowLeft size={16} aria-hidden="true" />
-                Voltar ao site
+                {t('Voltar ao site')}
               </button>
               <span className="hidden sm:flex items-center gap-2 text-muted min-w-0">
                 <FlaskConical size={14} className="text-lime shrink-0" aria-hidden="true" />
-                <span className="truncate">Demonstração com dados fictícios. Nada aqui é salvo.</span>
+                <span className="truncate">{t('Demonstração com dados fictícios. Nada aqui é salvo.')}</span>
               </span>
               <button
                 type="button"
                 onClick={() => handleLogout('/register')}
                 className="ml-auto min-h-11 inline-flex items-center px-4 rounded-full bg-lime text-bg font-semibold transition active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
               >
-                Criar minha conta
+                {t('Criar minha conta')}
               </button>
             </div>
           )}
@@ -375,7 +386,7 @@ function Layout({ children }) {
                   <button
                     type="button"
                     onClick={() => openQuickAdd()}
-                    aria-label="Registrar gasto ou receita"
+                    aria-label={t('Registrar gasto ou receita')}
                     className="w-12 h-12 rounded-[14px] bg-lime text-bg flex items-center justify-center transition active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
                   >
                     <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
@@ -410,8 +421,8 @@ function Layout({ children }) {
           className="fixed inset-0 z-[60] grid place-items-center bg-bg/80 backdrop-blur-sm pointer-events-none"
         >
           <div className="rounded-[18px] border-2 border-dashed border-lime/70 bg-lime/[0.06] px-8 py-6 text-center">
-            <p className="text-[16px] font-semibold text-text">Solte o print ou PDF pra registrar</p>
-            <p className="mt-1 text-[13px] text-muted">A leitura é feita aqui no aparelho</p>
+            <p className="text-[16px] font-semibold text-text">{t('Solte o print ou PDF pra registrar')}</p>
+            <p className="mt-1 text-[13px] text-muted">{t('A leitura é feita aqui no aparelho')}</p>
           </div>
         </div>
       )}

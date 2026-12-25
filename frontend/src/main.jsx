@@ -18,17 +18,30 @@ import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { setupPwa } from './lib/pwa.js'
+import { startLang } from './i18n/idioma.js'
+import { useIdioma } from './i18n/useIdioma.js'
 
 setupPwa()
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <BrowserRouter>
-      <ErrorBoundary>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </ErrorBoundary>
-    </BrowserRouter>
-  </StrictMode>,
-)
+// Trocar o idioma redesenha as telas no novo idioma, sem recarregar e sem
+// sair da página (a sessão e o endereço ficam; só as telas são refeitas)
+function Root() {
+  const { lang } = useIdioma()
+  return <App key={lang} />
+}
+
+// O idioma (escolha guardada ou o do navegador) vem antes do primeiro desenho:
+// quem lê inglês não vê o português piscar
+startLang().finally(() => {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <BrowserRouter>
+        <ErrorBoundary>
+          <AuthProvider>
+            <Root />
+          </AuthProvider>
+        </ErrorBoundary>
+      </BrowserRouter>
+    </StrictMode>,
+  )
+})

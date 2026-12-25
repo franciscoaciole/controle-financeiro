@@ -3,6 +3,7 @@ import { FileText, Sparkles } from 'lucide-react';
 import { getMonthInsight } from '../services/insights';
 import { formatMonthKey } from '../lib/months';
 import { getErrorMessage } from '../lib/toast';
+import { t } from '../i18n/idioma';
 
 // "outubro de 2026" -> "Outubro de 2026" (o CSS capitalize deixaria "De" maiúsculo)
 const capitalizeFirst = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -34,7 +35,7 @@ function MonthInsight({ months = [], compact = false }) {
         [selected]: { summary: data.summary, source: data.source },
       }));
     } catch (err) {
-      setError(getErrorMessage(err, 'Não foi possível gerar o resumo.'));
+      setError(getErrorMessage(err, t('Não foi possível gerar o resumo.')));
     } finally {
       setLoadingMonth('');
     }
@@ -50,7 +51,7 @@ function MonthInsight({ months = [], compact = false }) {
         <div className="flex items-center justify-between gap-3 mb-1.5">
           <h2 id="month-insight-title" className="font-mono text-[11px] tracking-[0.12em] uppercase text-muted flex items-center gap-1.5">
             <Sparkles size={12} aria-hidden="true" />
-            Resumo
+            {t('Resumo')}
           </h2>
           {!summary && (
             <button
@@ -59,14 +60,14 @@ function MonthInsight({ months = [], compact = false }) {
               disabled={isLoading}
               className="min-h-9 px-3 -mr-1 rounded-lg text-[12.5px] font-semibold text-text border border-panel-border hover:bg-white/[0.03] disabled:opacity-60"
             >
-              {isLoading ? 'Gerando…' : 'Gerar resumo'}
+              {isLoading ? t('Gerando…') : t('Gerar resumo')}
             </button>
           )}
         </div>
         <div aria-live="polite" aria-busy={isLoading}>
           {error && <p className="text-neg text-[12.5px]">{error}</p>}
           {!error && !summary && !isLoading && (
-            <p className="text-muted text-[13px]">Duas linhas sobre o mês, escritas por IA a partir dos seus totais.</p>
+            <p className="text-muted text-[13px]">{t('Duas linhas sobre o mês, escritas por IA a partir dos seus totais.')}</p>
           )}
           {!error && isLoading && (
             <div className="space-y-2" aria-hidden="true">
@@ -87,7 +88,7 @@ function MonthInsight({ months = [], compact = false }) {
                 aria-expanded={expanded}
                 className="min-h-9 text-[12.5px] text-muted hover:text-text"
               >
-                {expanded ? 'Mostrar menos' : 'Ler tudo'}
+                {expanded ? t('Mostrar menos') : t('Ler tudo')}
               </button>
             </>
           )}
@@ -106,14 +107,14 @@ function MonthInsight({ months = [], compact = false }) {
           <FileText size={16} className="text-accent shrink-0" aria-hidden="true" />
           <div>
             <h2 id="month-insight-title" className="text-[13px] font-semibold">
-              Resumo do mês
+              {t('Resumo do mês')}
             </h2>
-            <p className="text-[11px] text-muted">Um panorama escrito por IA a partir dos seus totais</p>
+            <p className="text-[11px] text-muted">{t('Um panorama escrito por IA a partir dos seus totais')}</p>
           </div>
         </div>
 
         <div className="flex gap-2">
-          <label htmlFor="insight-month" className="sr-only">Mês do resumo</label>
+          <label htmlFor="insight-month" className="sr-only">{t('Mês do resumo')}</label>
           <select
             id="insight-month"
             value={selected}
@@ -136,7 +137,7 @@ function MonthInsight({ months = [], compact = false }) {
             disabled={isLoading}
             className="bg-accent text-bg px-4 py-2 rounded-[10px] text-[12.5px] font-semibold whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:opacity-60"
           >
-            {isLoading ? 'Gerando resumo…' : summary ? 'Atualizar' : 'Gerar resumo'}
+            {isLoading ? t('Gerando resumo…') : summary ? t('Atualizar') : t('Gerar resumo')}
           </button>
         </div>
       </div>
@@ -162,11 +163,11 @@ function MonthInsight({ months = [], compact = false }) {
             {result.source === 'ai' ? (
               <p className="flex items-center gap-1.5 text-[11px] text-muted pt-1">
                 <Sparkles size={12} aria-hidden="true" />
-                Escrito por IA (Gemini) a partir dos totais do mês. Os valores são conferidos pelo servidor.
+                {t('Escrito por IA (Gemini) a partir dos totais do mês. Os valores são conferidos pelo servidor.')}
               </p>
             ) : (
               <p className="text-[11px] text-muted pt-1">
-                Calculado a partir das transações registradas no mês.
+                {t('Calculado a partir das transações registradas no mês.')}
               </p>
             )}
           </div>
@@ -174,7 +175,7 @@ function MonthInsight({ months = [], compact = false }) {
 
         {!error && !isLoading && paragraphs.length === 0 && (
           <p className="text-muted text-[12.5px]">
-            Escolha um mês e gere um resumo com receitas, gastos e uma sugestão para o próximo mês.
+            {t('Escolha um mês e gere um resumo com receitas, gastos e uma sugestão para o próximo mês.')}
           </p>
         )}
       </div>

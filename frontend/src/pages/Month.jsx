@@ -11,11 +11,12 @@ import { formatCurrency } from '../lib/format';
 import { currentMonthKey } from '../lib/months';
 import { onDataChanged } from '../lib/quickAddEvents';
 import { showToast, getErrorMessage } from '../lib/toast';
+import { t, msg, locale } from '../i18n/idioma';
 
 const TABS = [
-  { id: 'orcamento', label: 'Orçamento' },
-  { id: 'contas', label: 'Contas' },
-  { id: 'analise', label: 'Análise' },
+  { id: 'orcamento', label: msg('Orçamento') },
+  { id: 'contas', label: msg('Contas') },
+  { id: 'analise', label: msg('Análise') },
 ];
 
 // Entradas e saídas de cada dia, para a dica do gráfico
@@ -36,7 +37,7 @@ function Analysis({ refreshKey }) {
       .catch((error) => {
         if (!alive) return;
         setData({ summary: null, transactions: [] });
-        showToast(getErrorMessage(error, 'Não foi possível carregar a análise.'));
+        showToast(getErrorMessage(error, t('Não foi possível carregar a análise.')));
       });
     return () => {
       alive = false;
@@ -52,7 +53,7 @@ function Analysis({ refreshKey }) {
     );
   }
 
-  const monthLabel = new Date().toLocaleDateString('pt-BR', { month: 'long' });
+  const monthLabel = new Date().toLocaleDateString(locale(), { month: 'long' });
   const dailyData = data.summary?.dailyData || [];
 
   return (
@@ -103,7 +104,7 @@ function Month() {
     tabRefs.current[next.id]?.focus();
   }
 
-  const monthName = new Date().toLocaleDateString('pt-BR', { month: 'long' });
+  const monthName = new Date().toLocaleDateString(locale(), { month: 'long' });
   const title = monthName.charAt(0).toUpperCase() + monthName.slice(1);
 
   return (
@@ -112,12 +113,12 @@ function Month() {
         <h1 className="font-display text-[22px] font-semibold tracking-tight">{title}</h1>
         {balance !== null && (
           <p className="text-muted text-[12.5px]">
-            Saldo total <span className="money num text-text">{formatCurrency(balance)}</span>
+            {t('Saldo total')} <span className="money num text-text">{formatCurrency(balance)}</span>
           </p>
         )}
       </div>
 
-      <div role="tablist" aria-label="Partes do mês" onKeyDown={handleKeyDown} className="flex gap-6 border-b border-panel-border mb-4">
+      <div role="tablist" aria-label={t('Partes do mês')} onKeyDown={handleKeyDown} className="flex gap-6 border-b border-panel-border mb-4">
         {TABS.map((tab) => {
           const selected = tab.id === active;
           return (
@@ -135,7 +136,7 @@ function Month() {
                 selected ? 'border-accent text-text font-semibold' : 'border-transparent text-muted hover:text-text'
               }`}
             >
-              {tab.label}
+              {t(tab.label)}
             </button>
           );
         })}

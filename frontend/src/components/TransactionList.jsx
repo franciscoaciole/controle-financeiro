@@ -2,6 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { CategoryIcon } from '../lib/categoryIcons';
 import { formatCurrency } from '../lib/format';
 import { groupByDay, dayLabel } from '../lib/transactionGroups';
+import { t } from '../i18n/idioma';
 
 function Amount({ transaction, className = '' }) {
   const isIncome = transaction.category.type === 'INCOME';
@@ -43,7 +44,7 @@ function Actions({ transaction, onEdit, onDelete }) {
         <button
           type="button"
           onClick={() => onEdit(transaction)}
-          aria-label={`Editar ${transaction.description}`}
+          aria-label={t('Editar {descricao}', { descricao: transaction.description })}
           className="p-2.5 text-muted hover:text-text transition"
         >
           <Pencil size={17} />
@@ -53,7 +54,7 @@ function Actions({ transaction, onEdit, onDelete }) {
         <button
           type="button"
           onClick={() => onDelete(transaction.id)}
-          aria-label={`Excluir ${transaction.description}`}
+          aria-label={t('Excluir {descricao}', { descricao: transaction.description })}
           className="p-2.5 text-muted hover:text-neg transition"
         >
           <Trash2 size={17} />
@@ -81,24 +82,24 @@ function TransactionList({ transactions, onEdit, onDelete }) {
               {group.items.length > 1 && <DayNet value={group.net} />}
             </div>
             <ul>
-              {group.items.map((t) => (
-                <li key={t.id} className="border-t border-panel-border">
+              {group.items.map((tx) => (
+                <li key={tx.id} className="border-t border-panel-border">
                   {/* A linha inteira abre a edição: um alvo grande em vez de dois ícones pequenos */}
                   <button
                     type="button"
-                    onClick={onEdit ? () => onEdit(t) : undefined}
+                    onClick={onEdit ? () => onEdit(tx) : undefined}
                     disabled={!onEdit}
-                    aria-label={onEdit ? `Editar ${t.description}` : undefined}
+                    aria-label={onEdit ? t('Editar {descricao}', { descricao: tx.description }) : undefined}
                     className="w-full flex items-center gap-3 py-3 text-left disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 rounded-lg"
                   >
-                    <IconBox name={t.category.name} />
+                    <IconBox name={tx.category.name} />
 
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-medium truncate">{t.description}</p>
-                      <p className="text-[11px] text-muted mt-0.5 truncate">{t.category.name}</p>
+                      <p className="text-[13px] font-medium truncate">{tx.description}</p>
+                      <p className="text-[11px] text-muted mt-0.5 truncate">{tx.category.name}</p>
                     </div>
 
-                    <Amount transaction={t} className="text-[13px]" />
+                    <Amount transaction={tx} className="text-[13px]" />
                   </button>
                 </li>
               ))}
@@ -112,10 +113,10 @@ function TransactionList({ transactions, onEdit, onDelete }) {
         <table className="w-full text-left">
           <thead className="sr-only">
             <tr>
-              <th>Transação</th>
-              <th>Categoria</th>
-              <th>Valor</th>
-              {hasActions && <th>Ações</th>}
+              <th>{t('Transação')}</th>
+              <th>{t('Categoria')}</th>
+              <th>{t('Valor')}</th>
+              {hasActions && <th>{t('Ações')}</th>}
             </tr>
           </thead>
           {groups.map((group) => (
@@ -133,26 +134,26 @@ function TransactionList({ transactions, onEdit, onDelete }) {
                 </td>
                 {hasActions && <td />}
               </tr>
-              {group.items.map((t) => (
-                <tr key={t.id} className="border-t border-panel-border">
+              {group.items.map((tx) => (
+                <tr key={tx.id} className="border-t border-panel-border">
                   <td className="py-3">
                     <div className="flex items-center gap-2.5">
-                      <IconBox name={t.category.name} />
-                      <span className="text-[12.5px] font-medium">{t.description}</span>
+                      <IconBox name={tx.category.name} />
+                      <span className="text-[12.5px] font-medium">{tx.description}</span>
                     </div>
                   </td>
                   <td className="py-3">
                     <span className="text-[10.5px] text-muted bg-panel-strong border border-panel-border px-2 py-1 rounded-full whitespace-nowrap">
-                      {t.category.name}
+                      {tx.category.name}
                     </span>
                   </td>
                   <td className="py-3 text-right">
-                    <Amount transaction={t} className="text-[12.5px]" />
+                    <Amount transaction={tx} className="text-[12.5px]" />
                   </td>
                   {hasActions && (
                     <td className="py-3 w-[96px]">
                       <div className="flex justify-end">
-                        <Actions transaction={t} onEdit={onEdit} onDelete={onDelete} />
+                        <Actions transaction={tx} onEdit={onEdit} onDelete={onDelete} />
                       </div>
                     </td>
                   )}

@@ -1,6 +1,8 @@
 // Cópia, para a demo, das regras de contas fixas do servidor
 // (backend/src/lib/bills.js). Se mudar lá, mude aqui também.
 
+import { locale } from '../../i18n/idioma.js';
+
 const DUE_SOON_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -86,7 +88,7 @@ export function buildBillsOverview(bills, payments, today) {
     (a, b) =>
       STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
       a.dueDate.localeCompare(b.dueDate) ||
-      a.description.localeCompare(b.description, 'pt-BR'),
+      a.description.localeCompare(b.description, locale()),
   );
 
   const active = items.filter((i) => i.active);

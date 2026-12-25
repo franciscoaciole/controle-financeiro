@@ -1,8 +1,9 @@
 import { MONTH_DAYS, tap } from '../../lib/tapInputs';
+import { t } from '../../i18n/idioma';
 
 // Dia do vencimento numa grade de calendário (7 por linha, como a folhinha):
 // um toque escolhe, sem teclado e sem número fora de 1 a 31.
-function DayGrid({ value, onChange, label = 'Dia do vencimento' }) {
+function DayGrid({ value, onChange, label = t('Dia do vencimento') }) {
   return (
     <div>
       <div role="radiogroup" aria-label={label} className="grid grid-cols-7 gap-1">
@@ -12,7 +13,7 @@ function DayGrid({ value, onChange, label = 'Dia do vencimento' }) {
             type="button"
             role="radio"
             aria-checked={day === value}
-            aria-label={`Dia ${day}`}
+            aria-label={t('Dia {dia}', { dia: day })}
             onClick={() => {
               tap();
               onChange(day);
@@ -26,7 +27,7 @@ function DayGrid({ value, onChange, label = 'Dia do vencimento' }) {
         ))}
       </div>
       {value >= 29 && (
-        <p className="text-[11.5px] text-muted mt-2">Nos meses mais curtos, vence no último dia do mês.</p>
+        <p className="text-[11.5px] text-muted mt-2">{t('Nos meses mais curtos, vence no último dia do mês.')}</p>
       )}
     </div>
   );

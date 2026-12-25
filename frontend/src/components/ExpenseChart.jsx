@@ -1,13 +1,21 @@
 import { useState } from 'react';
 import { AreaChart, Area, XAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { formatCurrency } from '../lib/format';
+import { t, msg, locale } from '../i18n/idioma';
 
+// label e text marcados com msg: traduzidos com t(...) ao desenhar
 const PERIODS = [
-  { key: '1M', label: '1M', months: 1, text: 'no último mês' },
-  { key: '3M', label: '3M', months: 3, text: 'nos últimos 3 meses' },
-  { key: '6M', label: '6M', months: 6, text: 'nos últimos 6 meses' },
-  { key: '1A', label: '1A', months: 12, text: 'no último ano' },
+  { key: '1M', label: '1M', months: 1, text: msg('no último mês') },
+  { key: '3M', label: '3M', months: 3, text: msg('nos últimos 3 meses') },
+  { key: '6M', label: '6M', months: 6, text: msg('nos últimos 6 meses') },
+  { key: '1A', label: msg('1A'), months: 12, text: msg('no último ano') },
 ];
+
+// "2026-12-16" -> "16/12" (em inglês "12/16")
+function shortDate(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+}
 
 // Data de corte (AAAA-MM-DD) pelo relógio local, N meses atrás
 function cutoffDate(months) {
@@ -24,7 +32,7 @@ function DayTooltip({ active, payload, dayTotals }) {
   const point = payload[0].payload;
   const totals = dayTotals?.[point.date];
   const [y, m, d] = point.date.split('-').map(Number);
-  const label = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('pt-BR', {
+  const label = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -35,18 +43,18 @@ function DayTooltip({ active, payload, dayTotals }) {
     <div className="bg-[#15151b]/95 backdrop-blur-xl border border-white/10 rounded-[10px] px-3 py-2.5 text-[12px] min-w-[160px] shadow-lg">
       <p className="text-muted text-[11px] mb-1.5 first-letter:uppercase">{label}</p>
       <div className="flex justify-between gap-4">
-        <span className="text-[#D9D8D3]">Saldo</span>
+        <span className="text-[#D9D8D3]">{t('Saldo')}</span>
         <span className="money num font-semibold">{formatCurrency(point.balance)}</span>
       </div>
       {totals?.income > 0 && (
         <div className="flex justify-between gap-4 mt-1">
-          <span className="text-muted">Entrou</span>
+          <span className="text-muted">{t('Entrou')}</span>
           <span className="money num text-pos">+{formatCurrency(totals.income)}</span>
         </div>
       )}
       {totals?.expense > 0 && (
         <div className="flex justify-between gap-4 mt-1">
-          <span className="text-muted">Saiu</span>
+          <span className="text-muted">{t('Saiu')}</span>
           <span className="money num">-{formatCurrency(totals.expense)}</span>
         </div>
       )}
@@ -71,16 +79,16 @@ function ExpenseChart({ data, dayTotals }) {
 
   const formattedData = inRange.map((item) => ({
     ...item,
-    displayDate: item.date.split('-').reverse().slice(0, 2).join('/'),
+    displayDate: shortDate(item.date),
   }));
 
   return (
     <div className="bg-panel border border-panel-border rounded-[18px] backdrop-blur-xl p-5 md:p-6 min-w-0 flex flex-1 flex-col min-h-[300px]">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
         <div>
-          <p className="text-[13px] font-semibold">Evolução do saldo</p>
+          <p className="text-[13px] font-semibold">{t('Evolução do saldo')}</p>
           <p className="text-[11px] text-muted mt-0.5">
-            Variação {current.text}:{' '}
+            {t('Variação {periodo}:', { periodo: t(current.text) })}{' '}
             <span className={`money num font-medium ${change >= 0 ? 'text-pos' : 'text-neg'}`}>
               {change >= 0 ? '+' : '-'}
               {formatCurrency(Math.abs(change))}
@@ -101,7 +109,7 @@ function ExpenseChart({ data, dayTotals }) {
                   : 'text-muted hover:text-text'
               }`}
             >
-              {p.label}
+              {t(p.label)}
             </button>
           ))}
         </div>
@@ -109,7 +117,7 @@ function ExpenseChart({ data, dayTotals }) {
 
       {formattedData.length < 2 ? (
         <p className="text-muted text-[12.5px] py-10 text-center">
-          Poucas movimentações {current.text} para desenhar o gráfico.
+          {t('Poucas movimentações {periodo} para desenhar o gráfico.', { periodo: t(current.text) })}
         </p>
       ) : (
         // Altura fixa: com height="100%" dentro de um flex-1 sem altura definida o

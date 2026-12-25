@@ -1,10 +1,13 @@
 // Atalhos de teclado do app. Ficam desligados enquanto a pessoa digita
 // ou quando há uma janela (modal) aberta.
+// label: marcado com msg(); a tela traduz com t(s.label).
+import { msg } from '../i18n/idioma.js';
+
 export const SHORTCUTS = [
-  { key: 'n', action: 'new-transaction', label: 'Nova transação' },
-  { key: 'b', action: 'search', label: 'Buscar transações' },
-  { key: 'h', action: 'toggle-values', label: 'Esconder ou mostrar valores' },
-  { key: '?', action: 'help', label: 'Ver os atalhos' },
+  { key: 'n', action: 'new-transaction', label: msg('Nova transação') },
+  { key: 'b', action: 'search', label: msg('Buscar transações') },
+  { key: 'h', action: 'toggle-values', label: msg('Esconder ou mostrar valores') },
+  { key: '?', action: 'help', label: msg('Ver os atalhos') },
 ];
 
 export function isTypingTarget(el) {

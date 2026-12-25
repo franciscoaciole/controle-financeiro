@@ -11,6 +11,7 @@ import { todayLocal } from '../lib/dates';
 import { formatCurrency } from '../lib/format';
 import { amountFromText, rankCategories, textFromAmount } from '../lib/quickAdd';
 import { descriptionSuggestions } from '../lib/tapInputs';
+import { t } from '../i18n/idioma';
 
 // O formulário é remontado a cada abertura (key), então o estado inicial
 // vem direto das props e não precisa de useEffect para "resetar".
@@ -80,13 +81,13 @@ function TransactionForm({ onClose, onSave, onDelete, categories, transactions =
     }
   }
 
-  const missing = !amount ? 'Falta o valor' : !category ? 'Falta a categoria' : '';
+  const missing = !amount ? t('Falta o valor') : !category ? t('Falta a categoria') : '';
   const isIncome = category?.type === 'INCOME';
   const amountDone = () => amount > 0 && setOpen(category ? null : 'category');
 
   return (
     <Modal
-      title={transaction ? 'Editar lançamento' : 'Novo lançamento'}
+      title={transaction ? t('Editar lançamento') : t('Novo lançamento')}
       onClose={onClose}
       variant="sheet"
       className="max-w-md px-5 pt-5 sm:p-6"
@@ -95,9 +96,9 @@ function TransactionForm({ onClose, onSave, onDelete, categories, transactions =
       <form onSubmit={handleSubmit}>
         <div className="border-t border-panel-border">
           <EditRow
-            label="Valor"
+            label={t('Valor')}
             value={amount > 0 ? `${isIncome ? '+ ' : ''}${formatCurrency(amount)}` : ''}
-            placeholder="Tocar para pôr"
+            placeholder={t('Tocar para pôr')}
             missing
             open={open === 'amount'}
             onToggle={() => toggle('amount')}
@@ -109,23 +110,23 @@ function TransactionForm({ onClose, onSave, onDelete, categories, transactions =
               disabled={amount <= 0}
               className="mt-3 h-12 w-full rounded-[12px] border border-panel-border text-[13px] font-semibold transition hover:border-accent/50 disabled:opacity-40"
             >
-              OK
+              {t('OK')}
             </button>
           </EditRow>
 
           <EditRow
-            label="Categoria"
+            label={t('Categoria')}
             value={category?.name}
-            placeholder="Escolher"
+            placeholder={t('Escolher')}
             missing
             open={open === 'category'}
             onToggle={() => toggle('category')}
           >
             {/* Gasto ou receita: troca a grade, como no registro rápido */}
-            <div role="radiogroup" aria-label="Tipo" className="flex gap-6 mb-3">
+            <div role="radiogroup" aria-label={t('Tipo')} className="flex gap-6 mb-3">
               {[
-                ['EXPENSE', 'Gasto'],
-                ['INCOME', 'Receita'],
+                ['EXPENSE', t('Gasto')],
+                ['INCOME', t('Receita')],
               ].map(([value, label]) => (
                 <button
                   key={value}
@@ -145,34 +146,38 @@ function TransactionForm({ onClose, onSave, onDelete, categories, transactions =
               items={ranked}
               value={categoryId}
               onChange={pickCategory}
-              empty={`Sem categorias de ${type === 'EXPENSE' ? 'gasto' : 'receita'}. Crie uma em Categorias.`}
+              empty={
+                type === 'EXPENSE'
+                  ? t('Sem categorias de gasto. Crie uma em Categorias.')
+                  : t('Sem categorias de receita. Crie uma em Categorias.')
+              }
             />
           </EditRow>
           {wasSuggested && open !== 'category' && (
             <p className="flex items-center gap-1.5 text-[11.5px] text-lime pt-2">
               <Sparkles size={12} aria-hidden="true" />
-              Categoria escolhida pela descrição. Toque em Categoria para trocar.
+              {t('Categoria escolhida pela descrição. Toque em Categoria para trocar.')}
             </p>
           )}
 
           <div className="flex flex-col gap-2 py-3 border-b border-panel-border">
-            <span className="text-[13px] text-muted">Quando</span>
+            <span className="text-[13px] text-muted">{t('Quando')}</span>
             <DateChips date={date} onChange={setDate} />
           </div>
 
           <EditRow
-            label="Descrição"
+            label={t('Descrição')}
             value={description}
-            placeholder={category ? `${category.name} (padrão)` : 'Opcional'}
+            placeholder={category ? t('{categoria} (padrão)', { categoria: category.name }) : t('Opcional')}
             open={open === 'description'}
             onToggle={() => toggle('description')}
           >
             <SpokenText
-              label="Descrição"
+              label={t('Descrição')}
               value={description}
               onChange={changeDescription}
               suggestions={suggestions}
-              speakHint="Fale algo como “mercado do mês”"
+              speakHint={t('Fale algo como “mercado do mês”')}
               allowClear
             />
           </EditRow>
@@ -184,7 +189,7 @@ function TransactionForm({ onClose, onSave, onDelete, categories, transactions =
           className="mt-5 h-14 w-full rounded-[14px] bg-lime text-bg text-[14px] font-semibold flex items-center justify-center gap-2 transition active:scale-[0.98] disabled:opacity-40"
         >
           <Check size={18} aria-hidden="true" />
-          {isSubmitting ? 'Salvando…' : ready ? 'Salvar' : missing}
+          {isSubmitting ? t('Salvando…') : ready ? t('Salvar') : missing}
         </button>
         {/* No celular a linha do extrato abre esta tela: excluir fica aqui, com Desfazer */}
         {transaction && onDelete && (
@@ -193,7 +198,7 @@ function TransactionForm({ onClose, onSave, onDelete, categories, transactions =
             onClick={() => onDelete(transaction.id)}
             className="mt-2 w-full min-h-11 rounded-[10px] text-[13px] font-medium text-muted hover:text-neg transition"
           >
-            Excluir lançamento
+            {t('Excluir lançamento')}
           </button>
         )}
       </form>

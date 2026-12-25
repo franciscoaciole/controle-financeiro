@@ -1,5 +1,7 @@
 // Pega (e apaga na hora) o comprovante que o app do banco compartilhou com o
 // Finan+. O service worker guarda por segundos em /compartilhar; ver public/sw.js.
+import { t } from '../i18n/idioma.js';
+
 const SHARE_CACHE = 'finan-compartilhado';
 
 export async function takeSharedReceipt() {
@@ -119,14 +121,14 @@ export function receiptDevice(nav = typeof navigator === 'undefined' ? null : na
 export function receiptHint(device) {
   switch (device) {
     case 'android':
-      return 'Print ou PDF. Ou compartilhe do app do banco.';
+      return t('Print ou PDF. Ou compartilhe do app do banco.');
     case 'ios':
-      return 'Print ou PDF. Ou pelo atalho no Compartilhar.';
+      return t('Print ou PDF. Ou pelo atalho no Compartilhar.');
     case 'mac':
-      return 'Print ou PDF: escolha, cole com ⌘V ou arraste pra cá';
+      return t('Print ou PDF: escolha, cole com ⌘V ou arraste pra cá');
     case 'desktop':
-      return 'Print ou PDF: escolha, cole com Ctrl+V ou arraste';
+      return t('Print ou PDF: escolha, cole com Ctrl+V ou arraste');
     default:
-      return 'Print, foto ou PDF: Pix, notificação ou compra';
+      return t('Print, foto ou PDF: Pix, notificação ou compra');
   }
 }
