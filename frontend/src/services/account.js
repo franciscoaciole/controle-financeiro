@@ -50,10 +50,24 @@ export async function checkShortcutKey(key) {
 }
 
 // Idioma do app: o resumo do mês e o semanal por e-mail saem nele.
+// Manda só quando muda (por pessoa), para não gastar requisição a cada tela.
 // Falhar aqui não atrapalha nada (tenta de novo na próxima abertura).
-export async function saveLanguage(language) {
+const SAVED_KEY = 'finan-idioma-na-conta';
+
+export async function saveLanguage(language, userId) {
+  const mark = `${userId}:${language}`;
+  try {
+    if (localStorage.getItem(SAVED_KEY) === mark) return;
+  } catch {
+    // sem armazenamento: manda mesmo assim
+  }
   try {
     await api.put('/account/language', { language });
+    try {
+      localStorage.setItem(SAVED_KEY, mark);
+    } catch {
+      // sem armazenamento
+    }
   } catch {
     // sem conexão ou servidor acordando: fica para a próxima
   }

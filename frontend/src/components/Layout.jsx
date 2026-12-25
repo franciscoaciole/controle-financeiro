@@ -186,9 +186,10 @@ function Layout({ children }) {
 
   // Conta guarda o idioma do app (o Layout é refeito a cada troca de idioma):
   // assim o e-mail semanal, que sai sem o app aberto, vem no idioma certo
+  const userId = user && !user.demo ? user.id : null;
   useEffect(() => {
-    if (user && !user.demo) saveLanguage(getLang());
-  }, [user]);
+    if (userId) saveLanguage(getLang(), userId);
+  }, [userId]);
 
   const { profile } = useProfile();
   const shownName = displayName(profile, user) || user?.name || '';
