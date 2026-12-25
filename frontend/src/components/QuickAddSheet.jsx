@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import Modal from './Modal';
 import DateChips from './inputs/DateChips';
 import SpokenText from './inputs/SpokenText';
-import { descriptionSuggestions, displayAmount } from '../lib/tapInputs';
+import { descriptionSuggestions, displayAmount, decimalKeyLabel } from '../lib/tapInputs';
 import { createTransaction, deleteTransaction } from '../services/transactions';
 import { CategoryIcon } from '../lib/categoryIcons';
 import { formatCurrency } from '../lib/format';
@@ -476,7 +476,7 @@ function QuickAddSheet({
                 aria-label={key === 'back' ? t('Apagar último número') : key === ',' ? t('Vírgula') : key}
                 className="h-[58px] border-t border-panel-border text-[24px] num flex items-center justify-center transition active:bg-white/[0.06] select-none"
               >
-                {key === 'back' ? <Delete size={22} aria-hidden="true" /> : key}
+                {key === 'back' ? <Delete size={22} aria-hidden="true" /> : key === ',' ? decimalKeyLabel() : key}
               </button>
             ))}
           </div>

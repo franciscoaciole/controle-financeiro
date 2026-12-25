@@ -36,7 +36,7 @@ export default {
   Exemplo: 'Sample',
   'Usar {valor}': 'Use {valor}',
   'Apagar último número': 'Delete last digit',
-  Vírgula: 'Decimal comma',
+  Vírgula: 'Decimal point',
   'Parar de ouvir': 'Stop listening',
   'Falar o valor': 'Say the amount',
   Continuar: 'Continue',

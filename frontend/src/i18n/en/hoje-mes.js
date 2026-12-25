@@ -203,7 +203,7 @@ export default {
   'Pago': 'Paid',
   'Em aberto': 'Outstanding',
   'Nenhuma conta fixa ainda. Cadastre a primeira e o painel passa a avisar quando ela estiver para vencer.': 'No bills yet. Add your first one and you\'ll get a heads-up when it\'s coming due.',
-  'Paga · volta dia {dia}': 'Paid · back on day {dia}',
+  'Paga · volta dia {dia}': 'Paid · due again on day {dia}',
   'Desfazer o pagamento de {nome}': 'Undo payment for {nome}',
   'Desfazer pagamento': 'Undo payment',
   'Marcar {nome} como paga': 'Mark {nome} as paid',

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Delete } from 'lucide-react';
 import { pressKey, amountSizeClass } from '../../lib/quickAdd';
 import { formatCurrency } from '../../lib/format';
-import { tap, displayAmount } from '../../lib/tapInputs';
+import { tap, displayAmount, decimalKeyLabel } from '../../lib/tapInputs';
 import { t } from '../../i18n/idioma';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'];
@@ -92,7 +92,7 @@ function AmountPad({ value, onChange, quick = [], onQuick, label: labelProp, siz
             aria-label={key === 'back' ? t('Apagar último número') : key === ',' ? t('Vírgula') : key}
             className={`${big ? 'h-[58px]' : 'h-[52px]'} border-t border-panel-border text-[22px] num flex items-center justify-center transition active:bg-white/[0.06] select-none focus-visible:outline-none focus-visible:bg-white/[0.06]`}
           >
-            {key === 'back' ? <Delete size={22} aria-hidden="true" /> : key}
+            {key === 'back' ? <Delete size={22} aria-hidden="true" /> : key === ',' ? decimalKeyLabel() : key}
           </button>
         ))}
       </div>

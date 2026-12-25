@@ -1,6 +1,7 @@
 // Regras dos campos sem digitar: sugestões em botões, limpeza do que foi falado
 // e valores prontos. Funções puras, testadas à parte (test/tapInputs.test.js).
 import { normalize } from './categorySuggestion.js';
+import { getLang } from '../i18n/idioma.js';
 
 // Frase falada vira texto de campo: sem espaço sobrando, sem ponto final,
 // primeira letra maiúscula e no máximo maxLength letras.
@@ -117,10 +118,15 @@ export function tap() {
   globalThis.navigator?.vibrate?.(8);
 }
 
-// "1234,5" -> "1.234,5": separa os milhares enquanto a pessoa toca
-export function displayAmount(text) {
+// "1234,5" -> "1.234,5": separa os milhares enquanto a pessoa toca.
+// Em inglês só a escrita muda ("1,234.5"); por dentro continua a vírgula.
+export function displayAmount(text, lang = getLang()) {
   if (!text) return '0';
+  const [thousands, decimal] = lang === 'en' ? [',', '.'] : ['.', ','];
   const [integer, decimals] = text.split(',');
-  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return decimals === undefined ? grouped : `${grouped},${decimals}`;
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, thousands);
+  return decimals === undefined ? grouped : `${grouped}${decimal}${decimals}`;
 }
+
+// Tecla decimal do teclado de valor: vírgula, ou ponto em inglês
+export const decimalKeyLabel = (lang = getLang()) => (lang === 'en' ? '.' : ',');

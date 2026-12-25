@@ -203,7 +203,7 @@ export default {
   'Pago': 'Pagado',
   'Em aberto': 'Pendiente',
   'Nenhuma conta fixa ainda. Cadastre a primeira e o painel passa a avisar quando ela estiver para vencer.': 'Aún no hay facturas. Agrega la primera y te avisaremos cuando esté por vencer.',
-  'Paga · volta dia {dia}': 'Pagada · vuelve el día {dia}',
+  'Paga · volta dia {dia}': 'Pagada · vence de nuevo el día {dia}',
   'Desfazer o pagamento de {nome}': 'Deshacer el pago de {nome}',
   'Desfazer pagamento': 'Deshacer pago',
   'Marcar {nome} como paga': 'Marcar {nome} como pagada',

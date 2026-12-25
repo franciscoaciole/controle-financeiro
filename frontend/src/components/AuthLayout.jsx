@@ -63,7 +63,9 @@ function AuthLayout({ title, subtitle, children, footer }) {
 
       {/* Idioma no canto de cima: no celular fica à direita da marca, no
           computador sobre o lado da marca, sem cobrir o formulário */}
-      <LanguageSwitch className="absolute top-3 right-3 z-20 lg:top-5 lg:right-5" />
+      <div className="absolute top-3 right-3 z-20 lg:top-5 lg:right-5">
+        <LanguageSwitch />
+      </div>
     </div>
   );
 }
