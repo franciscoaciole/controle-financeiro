@@ -25,6 +25,9 @@ import { openQuickAdd, onDataChanged } from '../lib/quickAddEvents';
 import { showToast, getErrorMessage } from '../lib/toast';
 import { t, locale } from '../i18n/idioma';
 
+// Só a primeira letra em minúscula: "Vence 8 de jan." -> "vence…", sem estragar "Jan" em inglês
+const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
+
 // "terça, 16 de dez." -> "terça, 16 de dez" (em inglês "Wednesday, Dec 16")
 function todayLabel() {
   return new Date()
@@ -137,7 +140,7 @@ function Dashboard() {
             className={bill.status === 'overdue' ? 'text-neg' : bill.status === 'upcoming' ? 'text-muted' : 'text-warn'}
           />
           <span className="flex-1 min-w-0 truncate">
-            {bill.description} <span className="text-muted">· {dueLabel(bill).toLowerCase()}</span>
+            {bill.description} <span className="text-muted">· {lowerFirst(dueLabel(bill))}</span>
           </span>
           <span className="money num">{formatCurrency(bill.amount)}</span>
         </Link>

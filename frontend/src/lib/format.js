@@ -18,7 +18,8 @@ export function formatCurrency(value) {
 // Mostrar em UTC evita que "11 de out." vire "10 de out." no fuso do Brasil.
 export function formatShortDate(value) {
   return new Date(value).toLocaleDateString(locale(), {
-    day: '2-digit',
+    // "08 de out." no português; "Oct 8" e "8 oct" nos outros
+    day: locale() === 'pt-BR' ? '2-digit' : 'numeric',
     month: 'short',
     timeZone: 'UTC',
   });
