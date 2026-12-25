@@ -17,10 +17,16 @@ import './index.css'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { setupPwa } from './lib/pwa.js'
-import { startLang } from './i18n/idioma.js'
+import { startLang, subscribe } from './i18n/idioma.js'
+import { isDemo, restartDemoData } from './lib/demo/session.js'
 import Root from './Root.jsx'
 
 setupPwa()
+
+// Demo aberta e idioma trocado: os dados de exemplo recomeçam no idioma novo
+subscribe(() => {
+  if (isDemo()) restartDemoData()
+})
 
 // O idioma (escolha guardada ou o do navegador) vem antes do primeiro desenho:
 // quem lê inglês não vê o português piscar

@@ -42,3 +42,11 @@ export function endDemoSession() {
   s?.removeItem(DB_KEY);
   s?.removeItem('profile'); // perfil da demo (ver profileStore): a próxima demo começa do zero
 }
+
+// Troca de idioma no meio da demo: os dados de exemplo voltam ao começo, já no
+// idioma novo (sem isso, as categorias ficariam no idioma em que a demo abriu)
+export function restartDemoData() {
+  const s = storage();
+  s?.removeItem(DB_KEY);
+  s?.removeItem('profile');
+}
